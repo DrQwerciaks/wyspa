@@ -1,0 +1,660 @@
+# Polish (pl).
++{} background	+{} w tle
++{} more	+{} więcej
+0 min	0 min
+1 event	1 wydarzenie
+7 days	7 dni
+A note before events	Powiadomienie przed wydarzeniami
+A thin strip at the end of the dock	Cienki pasek na końcu doku
+AI	AI
+AI apps on this PC, a website, or any program	Aplikacje AI z tego komputera, strona albo dowolny program
+About this PC	Ten komputer
+Accent colour	Kolor akcentu
+Accessibility	Dostępność
+Activation	Aktywacja
+Add a reminder, e.g. Meeting 15:30	Dodaj przypomnienie, np. Spotkanie 15:30
+Add a task, e.g. Pay rent friday	Dodaj zadanie, np. Zapłacić czynsz w piątek
+Add a time, like 6pm or tomorrow	Dodaj porę, np. 18:00 albo jutro
+Add your own	Dodaj własne
+Airplane mode	Tryb samolotowy
+All	Wszystko
+All apps	Wszystkie aplikacje
+All day	Cały dzień
+Allow it in Windows Settings › Privacy & security › Notifications	Zezwól w Ustawieniach Windows › Prywatność i zabezpieczenia › Powiadomienia
+Alt+Space	Alt+Spacja
+Always	Zawsze
+Animation speed	Szybkość animacji
+Anime	Anime
+App	Aplikacja
+Appearance	Wygląd
+Apps listed in the Task Manager tab	Aplikacje widoczne w zakładce Menedżer zadań
+Apps not kept	Pomijane aplikacje
+Apps on each screen	Aplikacje na każdym ekranie
+Apps show up here once they play something.	Aplikacje pojawią się tu, gdy coś odtworzą.
+Apps, Windows settings and your files, by name	Aplikacje, ustawienia Windows i Twoje pliki, po nazwie
+Area	Obszar
+Assistants	Asystenci
+Auto	Auto
+Auto-hide	Autoukrywanie
+Automatic	Automatycznie
+Background	Tło
+Battery opens	Bateria otwiera
+Behaviour	Zachowanie
+Black	Czarny
+Bluetooth	Bluetooth
+Bluetooth and devices	Bluetooth i urządzenia
+Bluetooth devices	Urządzenia Bluetooth
+Bluetooth is off	Bluetooth jest wyłączony
+Bottom	Dół
+Brightness	Jasność
+Brightness can't be changed on this screen	Nie można zmienić jasności tego ekranu
+Built-in screen	Wbudowany ekran
+Busy	Zajęte
+CPU	CPU
+Calendar	Kalendarz
+Calm	Spokojnie
+Camera	Aparat
+Can't be read	Nie można odczytać
+Cancel	Anuluj
+Caps Lock	Caps Lock
+Cast	Rzutowanie
+Changing…	Zmieniam…
+Check for updates	Sprawdź aktualizacje
+Checking the link…	Sprawdzam link…
+Choose files	Wybierz pliki
+City	Miasto
+Clear	Wyczyść
+Clear all	Wyczyść wszystko
+Clear all?	Wyczyścić wszystko?
+Clear sky	Bezchmurnie
+Clear unpinned?	Wyczyścić nieprzypięte?
+Clear?	Wyczyścić?
+Click one to show or hide it in the AI tab	Kliknij, aby pokazać lub ukryć w zakładce AI
+Click to add	Kliknij, aby dodać
+Clicking an item also pastes it where you were typing	Kliknięcie elementu wkleja go też tam, gdzie piszesz
+Clipboard	Schowek
+Clipboard history	Historia schowka
+Clipboard settings	Ustawienia schowka
+Clock	Zegar
+Clock on the dock	Zegar na doku
+Close after leaving	Zamykanie po odsunięciu myszy
+Close all windows	Zamknij wszystkie okna
+Close window	Zamknij okno
+Closed corners	Rogi zamkniętej
+Closed height	Wysokość zamkniętej
+Closed width	Szerokość zamkniętej
+Closing…	Zamykam…
+Cloudy	Pochmurno
+Color filters	Filtry kolorów
+Colors	Kolory
+Colours of the island	Kolory wyspy
+Connect	Połącz
+Connected	Połączono
+Connected, secured	Połączono, zabezpieczona
+Convert	Konwertuj
+Convert files	Konwertuj pliki
+Converted	Przekonwertowano
+Copied, and kept in the Tools tab	Skopiowano i zachowano w zakładce Narzędzia
+Copy	Kopiuj
+Copy screenshots	Kopiuj zrzuty ekranu
+Copy text, links, pictures or files and they show up here	Skopiuj tekst, link, obraz lub pliki, a pojawią się tutaj
+Copy the ICS link, then press Paste link.	Skopiuj link ICS, potem naciśnij Wklej link.
+Copy the link, then press Paste link.	Skopiuj link, potem naciśnij Wklej link.
+Copy “Secret address in iCal format”, then press Paste link.	Skopiuj „Tajny adres w formacie iCal”, potem naciśnij Wklej link.
+Couldn't be opened	Nie udało się otworzyć
+Couldn't keep a copy of your own wallpaper, so nothing was changed	Nie udało się zachować kopii Twojej tapety, więc nic nie zmieniono
+Couldn't save the picture	Nie udało się zapisać obrazu
+Couldn't save the picture: {}	Nie udało się zapisać obrazu: {}
+Counts an app's new notifications on its icon	Liczy nowe powiadomienia aplikacji na jej ikonie
+Ctrl+Print Screen	Ctrl+Print Screen
+Ctrl+Shift+S	Ctrl+Shift+S
+Ctrl+Space	Ctrl+Spacja
+DISK	DYSK
+Daily	Codziennie
+Data & about	Dane i informacje
+Data folder	Folder danych
+Data usage	Użycie danych
+Date and time	Data i godzina
+Default apps	Aplikacje domyślne
+Delete it?	Usunąć?
+Desktop PCs only	Tylko komputery stacjonarne
+Disconnect	Rozłącz
+Display	Ekran
+Down and up beside the icon, every second	Pobieranie i wysyłanie obok ikony, co sekundę
+Drag all	Przeciągnij wszystko
+Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Zaznacz obszar lub kliknij okno  ·  Enter bierze wszystko  ·  Esc
+Drives	Dyski
+Drizzle	Mżawka
+Drop files here	Upuść tu pliki
+Drop pictures, videos or documents here	Upuść tu obrazy, filmy lub dokumenty
+Duplicate	Duplikuj
+Empty pill	Pusta wyspa
+End	Koniec
+End task	Zakończ zadanie
+Energy saver	Oszczędzanie
+Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter otwiera  ·  Ctrl+Enter pokazuje folder  ·  Esc zamyka
+Events from the calendars you use	Wydarzenia z Twoich kalendarzy
+Every screen	Każdy ekran
+Extend	Rozszerz
+Fetched from LRCLIB using only the song title and artist	Pobierane z LRCLIB tylko na podstawie tytułu i wykonawcy
+File shelf	Półka
+Files	Pliki
+Find an app	Znajdź aplikację
+Find “Calendar Subscription URL” (or a project's “Project calendar feed”).	Znajdź „Calendar Subscription URL” (albo „Project calendar feed” projektu).
+Fit	Dopasuj
+Fitted to its apps, or along the whole edge like Windows' taskbar	Dopasowany do aplikacji albo wzdłuż całej krawędzi, jak pasek zadań Windows
+Floating	Unosząca się
+Floating shape only	Tylko dla unoszącej się
+Fog	Mgła
+Folder	Folder
+Folder with 1 item	Folder z 1 elementem
+Folder with 10,000 items or more	Folder z co najmniej 10 000 elementów
+Folder with {} items	Folder, elementów: {}
+Folders	Foldery
+Follow mouse	Podążaj za myszą
+Fonts	Czcionki
+For the weather in the Widgets tab	Do pogody w zakładce Widżety
+Force end	Wymuś zamknięcie
+Forest	Las
+Found 1 event in {} ✓	Znaleziono 1 wydarzenie w {} ✓
+Found {} events in {} ✓	Znaleziono wydarzeń: {} w {} ✓
+From the section you switch "Daily" on for in the Wallpapers tab	Z działu, w którym włączysz „Codziennie” w zakładce Tapety
+Full over maximised windows	Pełna nad zmaksymalizowanymi oknami
+Full width	Pełna szerokość
+GPU	GPU
+Game Mode	Tryb gry
+Games and videos get the whole screen	Gry i filmy dostają cały ekran
+Gap from edge	Odstęp od krawędzi
+Gap from top	Odstęp od góry
+General	Ogólne
+Get LibreOffice	Pobierz LibreOffice
+Getting today's pictures…	Pobieram dzisiejsze zdjęcia…
+Ghibli	Ghibli
+GitHub couldn't be asked	Nie udało się zapytać GitHuba
+Glass	Szkło
+Google Calendar, Outlook or Todoist, by their secret link	Kalendarz Google, Outlook lub Todoist, przez tajny link
+Graphite	Grafit
+Hang from the edge like the notch, or float above it	Wisi przy krawędzi albo unosi się nad nią
+Hanging	Wisząca
+Hanging joins the top edge like a laptop notch	Wisząca łączy się z górną krawędzią jak wcięcie w laptopie
+Heavy rain	Ulewa
+Hidden (password). Click to copy it again.	Ukryte (hasło). Kliknij, aby skopiować ponownie.
+Hidden on screen and encrypted for your Windows account	Ukryte na ekranie i zaszyfrowane dla Twojego konta Windows
+Hide in fullscreen	Ukrywaj na pełnym ekranie
+Hide the dock	Ukryj dok
+Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Ukrywa pasek zadań Windows. Kliknij dok prawym przyciskiem, aby go pokazać.
+Hold it down and drag	Przytrzymaj i przeciągnij
+How fast the dock moves	Jak szybko porusza się dok
+How large the app icons are	Jak duże są ikony aplikacji
+How long the pointer rests before it opens	Ile kursor musi spoczywać, zanim się otworzy
+How long volume, caps lock… popups stay	Jak długo widać głośność, caps lock…
+How quickly the island opens and closes	Jak szybko wyspa się otwiera i zamyka
+How thick the dock is	Jak gruby jest dok
+How thick the line is over maximised windows	Jak gruba jest kreska nad zmaksymalizowanymi oknami
+Icon size	Rozmiar ikon
+Icon zoom	Powiększanie ikon
+Icons grow under the pointer	Ikony rosną pod kursorem
+Images	Obrazy
+In Explorer and on the desktop; arrow keys go on, Space or Esc closes	W Eksploratorze i na pulpicie; strzałki idą dalej, Spacja lub Esc zamyka
+In {} days	Za {} dni
+Install and restart	Zainstaluj i uruchom ponownie
+Install update	Zainstaluj aktualizację
+Installed apps	Zainstalowane aplikacje
+Into Word it needs Office or LibreOffice	Do Worda potrzebny jest Office lub LibreOffice
+Into another format	Na inny format
+Island	Wyspa
+Island in the music's colour	Wyspa w kolorze muzyki
+It couldn't be saved	Nie udało się zapisać
+It is in the AI tab already.	Jest już w zakładce AI.
+It stays on your PC. Off in Settings, Tabs.	Zostaje na Twoim komputerze. Wyłączysz w Ustawieniach, Zakładki.
+Items to keep	Ile elementów trzymać
+Its level; a click opens the volume, the wheel over it turns it	Poziom; kliknięcie otwiera głośność, kółko ją zmienia
+Keep on the shelf	Zostaw na półce
+Keep password copies	Zachowuj skopiowane hasła
+Keep pill	Zostaw wyspę
+Keep room for the island	Zostaw miejsce na wyspę
+Keep what you copy	Zachowuj to, co kopiujesz
+Kept in the Tools tab	Zachowano w zakładce Narzędzia
+Keyboard language	Język klawiatury
+Language	Język
+Language and region	Język i region
+Last: {}	Ostatnio: {}
+Last: {} · {}	Ostatnio: {} · {}
+Left	Lewa
+Length	Długość
+LibreOffice couldn't convert that file	LibreOffice nie przekonwertował tego pliku
+LibreOffice isn't there any more	LibreOffice już tam nie ma
+LibreOffice took too long	LibreOffice trwało za długo
+Light	Jasny
+Line on Show desktop	Kreska na Pokaż pulpit
+Links	Linki
+Live captions	Napisy na żywo
+Loading controls…	Wczytuję przełączniki…
+Location	Lokalizacja
+Lock screen	Ekran blokady
+Look for updates	Szukaj aktualizacji
+Looking for apps on this PC…	Szukam aplikacji na tym komputerze…
+Looking outside…	Sprawdzam pogodę…
+Looking…	Szukam…
+Looking… Windows may ask for your location first	Szukam… Windows może najpierw zapytać o lokalizację
+Lyrics and colours while something plays	Tekst i kolory, gdy coś gra
+Magnifier	Lupa
+Main screen	Główny ekran
+Make it…	Zamień na…
+Make them… (one PDF for all)	Zamień na… (jeden PDF ze wszystkich)
+Maximised and snapped windows stop below it	Zmaksymalizowane i przypięte okna kończą się pod nią
+Measuring…	Mierzę…
+Memory	Pamięć
+Microphone	Mikrofon
+Microphone in use	Mikrofon w użyciu
+Microphone is muted	Mikrofon jest wyciszony
+Microphone mute	Wyciszenie mikrofonu
+Microphone on the dock	Mikrofon na doku
+Minimal	Minimalny
+Mirror Windows notifications in the island	Pokazuj powiadomienia Windows na wyspie
+Mobile hotspot	Mobilny hotspot
+Mobile hotspot isn't available on this connection	Mobilny hotspot nie działa na tym połączeniu
+Mono	Mono
+Mono audio	Dźwięk mono
+More Bluetooth settings	Więcej ustawień Bluetooth
+More Wi-Fi settings	Więcej ustawień Wi-Fi
+More accessibility settings	Więcej ułatwień dostępu
+More apps	Więcej aplikacji
+More display settings	Więcej ustawień ekranu
+More files	Więcej plików
+Mostly clear	Przeważnie bezchmurnie
+Mouse	Mysz
+Move	Przenieś
+Multitasking	Wielozadaniowość
+Music	Muzyka
+Muted	Wyciszono
+Muted apps	Wyciszone aplikacje
+NET	SIEĆ
+Narrator	Narrator
+Nature	Natura
+Nearby sharing	Udostępnianie w pobliżu
+Needs Office or LibreOffice (free)	Wymaga Office lub LibreOffice (darmowy)
+Needs a password: opening Windows' Wi-Fi list	Wymaga hasła: otwieram listę Wi-Fi Windows
+Network and internet	Sieć i internet
+Network on the dock	Sieć na doku
+Network speed always shown	Prędkość sieci zawsze widoczna
+Never	Nigdy
+New note	Nowa notatka
+New notifications drop down from the island	Nowe powiadomienia wysuwają się z wyspy
+New notifications from your apps show up here	Tu pojawią się nowe powiadomienia z aplikacji
+New wallpaper every day	Codziennie nowa tapeta
+Next to the original, which is unchanged	Obok oryginału, który się nie zmienia
+Next: {}	Następne: {}
+Night light	Światło nocne
+Night light can't be changed on this Windows build	Ta wersja Windows nie pozwala zmienić światła nocnego
+No AI apps found on this PC.	Nie znaleziono aplikacji AI na tym komputerze.
+No Wi-Fi adapter	Brak karty Wi-Fi
+No app is playing sound	Żadna aplikacja nie odtwarza dźwięku
+No app matches	Brak pasującej aplikacji
+No lyrics for this track	Brak tekstu tego utworu
+No matches	Brak wyników
+No more fit	Więcej się nie zmieści
+No networks found	Nie znaleziono sieci
+No output device	Brak wyjścia dźwięku
+No paired devices	Brak sparowanych urządzeń
+No place by that name	Nie ma takiego miejsca
+No screenshot	Brak zrzutu ekranu
+No sound device	Brak urządzenia dźwiękowego
+No wireless displays found	Nie znaleziono ekranów bezprzewodowych
+None. Use the bell-off button on a notification to mute its app.	Brak. Aplikację wyciszysz przyciskiem dzwonka przy powiadomieniu.
+None. Use the button on a clipboard item to skip its app.	Brak. Aplikację pominiesz przyciskiem przy elemencie schowka.
+Normal	Normalny
+Not adjustable on this screen	Nie do zmiany na tym ekranie
+Not all converted	Nie wszystko przekonwertowano
+Not available	Niedostępne
+Not connected	Nie połączono
+Not converted	Nie przekonwertowano
+Not converted: {}	Nie przekonwertowano: {}
+Not converted: {} and {} more	Nie przekonwertowano: {} i {} więcej
+Not read yet	Jeszcze nie odczytano
+Not set up	Nie skonfigurowano
+Not supported on this Windows build	Nieobsługiwane w tej wersji Windows
+Not there now	Teraz go nie ma
+Notch	Wyspa
+Notes	Notatki
+Nothing came out of that file	Z tego pliku nic nie wyszło
+Nothing copied yet	Nic jeszcze nie skopiowano
+Nothing counted here yet	Nic tu jeszcze nie policzono
+Nothing on this day	Tego dnia nic nie ma
+Nothing playing	Nic nie gra
+Nothing to do	Nic do zrobienia
+Notification access is off	Dostęp do powiadomień jest wyłączony
+Notifications	Powiadomienia
+Notifications couldn't be set up: {}	Nie udało się skonfigurować powiadomień: {}
+Notifications need your permission	Powiadomienia wymagają Twojej zgody
+Notifications: not set up yet: see the Notifications tab	Powiadomienia: jeszcze nieskonfigurowane, zobacz zakładkę Powiadomienia
+Notifications: set up	Powiadomienia: skonfigurowane
+Ocean	Ocean
+Of the words in the island, the dock and Settings	Napisów na wyspie, doku i w Ustawieniach
+Off	Wył.
+Off: nothing is counted. It never leaves your PC.	Wyłączone: nic nie jest liczone. Dane nigdy nie opuszczają komputera.
+Off: the Windows key still opens Start	Wyłączone: klawisz Windows nadal otwiera Start
+Office couldn't be started	Nie udało się uruchomić Office
+Office couldn't convert that file	Office nie przekonwertował tego pliku
+Office took too long	Office trwało za długo
+On	Wł.
+On GitHub, every 10 minutes; they are installed when you say so	Na GitHubie, co 10 minut; instalowane, gdy się zgodzisz
+On the island, 10 minutes before each one starts	Na wyspie, 10 minut przed każdym
+On the left, under “Settings for my calendars”, pick a calendar.	Po lewej, w „Ustawieniach moich kalendarzy”, wybierz kalendarz.
+Only icons on the buttons	Tylko ikony na przyciskach
+Only read: Wyspa never changes your calendar.	Tylko odczyt: Wyspa nigdy nie zmienia Twojego kalendarza.
+Only that screen's	Tylko z tego ekranu
+Open	Otwórz
+Open Google Calendar's settings with the button below.	Otwórz ustawienia Kalendarza Google przyciskiem poniżej.
+Open Outlook's shared calendar settings with the button below.	Otwórz ustawienia udostępnionych kalendarzy Outlooka przyciskiem poniżej.
+Open Wyspa when you sign in	Otwieraj wyspę po zalogowaniu
+Open Todoist's integration settings with the button below.	Otwórz ustawienia integracji Todoist przyciskiem poniżej.
+Open after hovering	Otwieranie po najechaniu
+Open config file	Otwórz plik ustawień
+Open corners	Rogi otwartej
+Open data folder	Otwórz folder danych
+Open height	Wysokość otwartej
+Open network	Otwarta sieć
+Open width	Szerokość otwartej
+Open {}	Otwórz {}
+Opens Windows' search	Otwiera wyszukiwanie Windows
+Opens the Search tab from any app	Otwiera zakładkę Szukaj z każdej aplikacji
+Or copy a website's link or a program's path, then press Paste link.	Albo skopiuj link do strony lub ścieżkę programu, potem naciśnij Wklej link.
+Over maximised windows	Nad zmaksymalizowanymi oknami
+PC screen only	Tylko ekran komputera
+Paired	Sparowane
+Partly cloudy	Częściowe zachmurzenie
+Paste link	Wklej link
+Paste on click	Wklejaj po kliknięciu
+Pause notch	Wstrzymaj wyspę
+Paused	Wstrzymano
+Permission wasn't given	Nie udzielono zgody
+Photos	Zdjęcia
+Pick an area or a window, from any app	Zaznacz obszar lub okno, z każdej aplikacji
+Pin to taskbar	Przypnij do paska zadań
+Pinned items are always kept	Przypięte elementy zostają zawsze
+Wyspa Settings	Ustawienia wyspy
+Wyspa's controls on the island, or Windows' quick settings	Przełączniki na wyspie albo szybkie ustawienia Windows
+Wyspa's own dock	Własny dok Wyspa
+Player to follow	Śledzony odtwarzacz
+Pop up when Windows' banners are off	Wysuwaj, gdy banery Windows są wyłączone
+Popup time	Czas wyświetlania
+Popups	Dymki
+Power and battery	Zasilanie i bateria
+Press Enter to save	Naciśnij Enter, aby zapisać
+Preview files with Space	Podgląd plików Spacją
+Printers and scanners	Drukarki i skanery
+Privacy and security	Prywatność i zabezpieczenia
+Project	Wyświetlanie
+Project page	Strona projektu
+Push the pointer against the edge to bring the dock back	Dosuń kursor do krawędzi, aby przywołać dok
+Quick	Szybko
+Quick Controls	Przełączniki
+Quick settings	Szybkie ustawienia
+Quick settings button	Przycisk szybkich ustawień
+Quit	Zakończ
+RAM	RAM
+Rain	Deszcz
+Ready to paste; each one is saved in your Screenshots folder too	Gotowe do wklejenia; każdy trafia też do folderu Zrzuty ekranu
+Recent	Ostatnie
+Recovery	Odzyskiwanie
+Reminder	Przypomnienie
+Remote Desktop	Pulpit zdalny
+Restart	Uruchom ponownie
+Right	Prawa
+Rose	Różowy
+Same as Windows	Jak w Windows
+Saved as {}	Zapisano jako {}
+Saved just now	Zapisano przed chwilą
+Saved {} ago	Zapisano {} temu
+Say Yes when Windows asks	Kliknij Tak, gdy Windows zapyta
+Screen	Ekran
+Screen time	Czas przed ekranem
+Screen {}	Ekran {}
+Screens	Ekrany
+Screenshot	Zrzut ekranu
+Screenshot key	Skrót zrzutu ekranu
+Screenshot taken	Zrobiono zrzut ekranu
+Scroll over the dock to turn the volume	Kółko nad dokiem zmienia głośność
+Search	Szukaj
+Search key	Skrót wyszukiwania
+Search on the dock	Szukanie na doku
+Search the web for “{}”	Szukaj w sieci „{}”
+Second screen only	Tylko drugi ekran
+Secured	Zabezpieczona
+Set up	Skonfiguruj
+Setting up	Konfiguruję
+Settings	Ustawienia
+Settings and clipboard history live here	Tu są ustawienia i historia schowka
+Settings error	Błąd ustawień
+Shape	Kształt
+Show Windows taskbar	Pokaż pasek zadań Windows
+Show Windows' taskbar	Pokaż pasek zadań Windows
+Show desktop	Pokaż pulpit
+Show hidden icons	Pokaż ukryte ikony
+Show it	Pokaż
+Show notch	Pokaż wyspę
+Show notifications	Pokazuj powiadomienia
+Show tray icon	Pokaż ikonę w zasobniku
+Showers	Przelotne opady
+Shown when you have more than one; a click switches	Widoczne, gdy masz kilka; kliknięcie przełącza
+Shows when it's muted or in use; a click opens its settings	Widoczne, gdy jest wyciszony lub w użyciu; kliknięcie otwiera ustawienia
+Shrink to a thin line so it never covers tabs	Zwija się w cienką kreskę, żeby nie zasłaniać kart
+Side	Strona
+Sign-in options	Opcje logowania
+Size	Rozmiar
+Snow	Śnieg
+Solid when closed	Jednolita po zamknięciu
+Song title on the closed island	Tytuł utworu na zamkniętej wyspie
+Sound	Dźwięk
+Sound on the dock	Dźwięk na doku
+Sound output	Wyjście dźwięku
+Space	Spacja
+Space between an island dock and the screen edge	Odstęp między dokiem a krawędzią ekranu
+Speakers	Głośniki
+Start	Start
+Start button	Przycisk Start
+Start on the dock	Start na doku
+Start settings	Ustawienia Startu
+Start with Windows	Uruchamiaj z Windows
+Startup apps	Aplikacje autostartu
+Startup, updates and where the island shows	Start, aktualizacje i miejsce wyspy
+Sticky keys	Klawisze trwałe
+Sticky keys aren't available	Klawisze trwałe są niedostępne
+Stopped; the rest wasn't converted	Zatrzymano; reszty nie przekonwertowano
+Storage	Pamięć
+Sunset	Zachód słońca
+Support PixelPerch	Wesprzyj PixelPerch
+Synced lyrics	Tekst utworu na żywo
+Tabs	Zakładki
+Task Manager	Menedżer zadań
+Task Manager order	Kolejność w Menedżerze zadań
+Task Manager rows	Wiersze Menedżera zadań
+Taskbar	Pasek zadań
+Taskbar settings	Ustawienia paska zadań
+Tasks	Zadania
+Temperature	Temperatura
+Text	Tekst
+Text size	Rozmiar tekstu
+That PDF can't be read	Nie można odczytać tego PDF
+That calendar is here already.	Ten kalendarz już tu jest.
+That device can only be connected from Windows' Bluetooth settings	To urządzenie połączysz tylko w ustawieniach Bluetooth Windows
+That file can't be read	Nie można odczytać tego pliku
+That file has a password	Ten plik ma hasło
+That file has no name	Ten plik nie ma nazwy
+That folder can't be written to	W tym folderze nie można zapisywać
+That isn't a calendar link: copy the link first, then press Paste link.	To nie jest link do kalendarza: najpierw skopiuj link, potem naciśnij Wklej link.
+That kind of file can't be converted	Tego rodzaju pliku nie da się przekonwertować
+That link gives a web page, not a calendar: copy the secret (iCal) address.	Ten link to strona, nie kalendarz: skopiuj tajny adres (iCal).
+That picture couldn't be written	Nie udało się zapisać tego obrazu
+That time is over	Ta pora już minęła
+The AI tab is full: hide one to add another.	Zakładka AI jest pełna: ukryj coś, aby dodać kolejne.
+The Windows logo in your accent colour, or in Windows' blue	Logo Windows w Twoim akcencie albo w niebieskim Windows
+The clipboard has no link or program path.	W schowku nie ma linku ani ścieżki programu.
+The closed island stays a thin line; hover it to see the music	Zamknięta wyspa zostaje cienką kreską; najedź, aby zobaczyć muzykę
+The dock sits in the middle of this edge	Dok stoi na środku tej krawędzi
+The last ones show here	Tu widać ostatnie
+The link didn't answer: check the internet connection, or copy it again.	Link nie odpowiada: sprawdź internet albo skopiuj go ponownie.
+The notch already shows the time when nothing is playing	Wyspa i tak pokazuje godzinę, gdy nic nie gra
+The one playing	Ten, który gra
+The picture service didn't answer	Serwis ze zdjęciami nie odpowiada
+The shelf is full	Półka jest pełna
+The weather service didn't answer	Serwis pogodowy nie odpowiada
+Their copies stay out of the history	Ich kopie nie trafiają do historii
+Theme	Motyw
+Theme, shape and size of the island	Motyw, kształt i rozmiar wyspy
+Themes	Motywy
+Then go to another folder or app and drag them out again	Potem przejdź do innego folderu lub aplikacji i wyciągnij je stąd
+There is no room for the pictures	Brak miejsca na zdjęcia
+There is no room to work in	Brak miejsca do pracy
+There is no update	Brak aktualizacji
+There is no wallpaper of your own to go back to	Nie ma Twojej tapety, do której można wrócić
+These never pop up	Te nigdy się nie wysuwają
+Thin line	Cienka kreska
+Thin line thickness	Grubość cienkiej kreski
+Thin line while music plays	Cienka kreska także podczas muzyki
+This file can't be made into that format	Tego pliku nie da się zapisać w tym formacie
+This file couldn't be converted	Nie udało się przekonwertować tego pliku
+This is the newest	To najnowsza wersja
+This needs Microsoft Office or LibreOffice	Do tego potrzebny jest Microsoft Office lub LibreOffice
+Thunderstorm	Burza
+Time's up	Koniec czasu
+Timer	Minutnik
+To drag out again anywhere	Aby wyciągnąć gdziekolwiek
+To {}  ·  {}%	Na {}  ·  {}%
+Today	Dziś
+Today {} to {}	Dziś od {} do {}
+Today's	Dzisiejsze
+Todo	Do zrobienia
+Tomorrow	Jutro
+Tools	Narzędzia
+Top	Góra
+Touchpad	Touchpad
+Town or city	Miasto lub miejscowość
+Troubleshoot	Rozwiąż problemy
+Try again	Spróbuj ponownie
+Try another word, or another tab	Spróbuj innego słowa albo innej zakładki
+Turn auto-hide off	Wyłącz autoukrywanie
+Turn auto-hide on	Włącz autoukrywanie
+Turn off an app's banners in Windows to see it only here	Wyłącz banery aplikacji w Windows, aby widzieć je tylko tutaj
+Turn on location for desktop apps to see networks	Włącz lokalizację dla aplikacji klasycznych, aby zobaczyć sieci
+Turn on the color filter shortcut in Settings once	Włącz raz skrót filtrów kolorów w Ustawieniach
+Type your town to see it here	Wpisz swoje miasto, aby zobaczyć pogodę
+Typing	Pisanie
+Under the record: the apps' icons, without their names	Na przyciskach same ikony aplikacji, bez nazw
+Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	W „Opublikuj kalendarz” wybierz kalendarz i „Może wyświetlać wszystkie szczegóły”, potem Opublikuj.
+Unknown title	Nieznany tytuł
+Unpin from taskbar	Odepnij od paska zadań
+Unread badges	Liczniki nieprzeczytanych
+Until {}	Do {}
+Untitled window	Okno bez tytułu
+Up to 8 calendars can be followed.	Można śledzić do 8 kalendarzy.
+Update	Aktualizuj
+Update ready	Aktualizacja gotowa
+Updates	Aktualizacje
+Updates come from the Microsoft Store	Aktualizacje pochodzą ze sklepu Microsoft Store
+Use Wyspa's taskbar	Używaj paska Wyspa
+VPN	VPN
+Version {}	Wersja {}
+Violet	Fioletowy
+Voice access	Dostęp głosowy
+Volume	Głośność
+Volume mixer	Mikser głośności
+Volume per app	Głośność aplikacji
+Volume with the wheel	Głośność kółkiem
+Volume, Wi-Fi and more in one click	Głośność, Wi-Fi i inne pod ręką
+Wait for this one first	Najpierw poczekaj na to
+Wallpaper	Tapeta
+Wallpapers	Tapety
+Weather	Pogoda
+Website	Strona
+What drops down from the island	Co wysuwa się z wyspy
+What the closed island shows	Co pokazuje zamknięta wyspa
+What you copy, kept for later	To, co kopiujesz, zachowane na później
+Whatever you start shows up here	Cokolwiek włączysz, pojawi się tutaj
+When nothing is playing	Gdy nic nie gra
+When several apps have music, the island shows this one	Gdy gra kilka aplikacji, wyspa pokazuje tę
+Where things are kept, and the version	Gdzie trzymane są dane i która to wersja
+Which assistants the AI tab shows	Których asystentów pokazuje zakładka AI
+Which monitor shows the island	Na którym monitorze jest wyspa
+Which tabs the open island has, and their keys	Jakie zakładki ma otwarta wyspa i ich skróty
+While something plays	Gdy coś gra
+Wi-Fi	Wi-Fi
+Wi-Fi is off	Wi-Fi jest wyłączone
+Wi-Fi or cable; a click shows how fast it is	Wi-Fi lub kabel; kliknięcie pokazuje prędkość
+Wider while music plays, with the title and artist beside the cover	Szersza podczas muzyki, z tytułem i wykonawcą obok okładki
+Widgets	Widżety
+Windows	Windows
+Windows Security	Zabezpieczenia Windows
+Windows Update	Windows Update
+Windows asks once; Wyspa then restarts	Windows zapyta raz, potem Wyspa uruchomi się ponownie
+Windows behind don't show through; music colours still do	Okna z tyłu nie prześwitują; kolory muzyki tak
+Windows blue	Niebieski Windows
+Windows can't read that picture	Windows nie może odczytać tego obrazu
+Windows couldn't join {}	Windows nie połączył się z {}
+Windows couldn't list Wi-Fi networks	Windows nie podał listy sieci Wi-Fi
+Windows couldn't switch the display mode	Windows nie przełączył trybu ekranu
+Windows didn't allow it just now	Windows teraz na to nie pozwolił
+Windows didn't change the mobile hotspot	Windows nie zmienił mobilnego hotspotu
+Windows didn't take the picture	Windows nie przyjął obrazu
+Windows didn't turn {} on	Windows nie włączył: {}
+Windows go under the dock	Okna wchodzą pod dok
+Windows has no support for this file's format	Windows nie obsługuje formatu tego pliku
+Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows nie znalazł Twoich urządzeń Bluetooth. Jeśli jego strona Bluetooth też wciąż szuka, Windows może poszukać problemu.
+Windows kept {} on	Windows zostawił włączone: {}
+Windows notifications in the island	Powiadomienia Windows na wyspie
+Windows refused the change	Windows odrzucił zmianę
+Windows refused the change ({})	Windows odrzucił zmianę ({})
+Windows' folder wasn't found	Nie znaleziono folderu Windows
+Windows' picture support is missing	Brak obsługi obrazów Windows
+Windows' search isn't running, so files are left out	Wyszukiwanie Windows nie działa, więc plików tu nie ma
+Wired	Przewodowe
+With Auto-hide off: maximised windows fill the screen	Bez autoukrywania: zmaksymalizowane okna wypełniają ekran
+With Auto-hide on	Z autoukrywaniem
+With more than one screen	Przy kilku ekranach
+Without it, right-click the island for Settings and Quit	Bez niej kliknij wyspę prawym przyciskiem: Ustawienia i Zakończ
+Without it, the strip lights up only under the pointer	Bez niego pasek rozjaśnia się tylko pod kursorem
+Working on it…	Pracuję nad tym…
+Write something down…	Zapisz coś…
+W{}	Tydz. {}
+Yesterday	Wczoraj
+You're all caught up	Wszystko przeczytane
+Your calendars	Twoje kalendarze
+Your info	Twoje dane
+Your {} minute timer	Twój minutnik na {} min
+Yours	Własne
+admin	administrator
+min	min
+not on this PC yet	jeszcze nie na tym komputerze
+now	teraz
+under 1 min	poniżej 1 min
+{} PDFs	Pliki PDF: {}
+{} a day	{} dziennie
+{} bytes	{} B
+{} days ago	{} dni temu
+{} documents	Dokumenty: {}
+{} done	Gotowe: {}
+{} events	Wydarzenia: {}
+{} files saved	Zapisane pliki: {}
+{} free	{} wolne
+{} h	{} godz.
+{} h {} min	{} godz. {} min
+{} is out of range	{} jest poza zakresem
+{} is ready	{} jest gotowe
+{} is taken by another app. Pick other keys in Settings, Tabs.	{} zajmuje inna aplikacja. Wybierz inny skrót w Ustawieniach, Zakładki.
+{} min	{} min
+{} more, scroll here	Jeszcze {}, przewiń tutaj
+{} on the shelf	Na półce: {}
+{} pictures	Obrazy: {}
+{} presentations	Prezentacje: {}
+{} sound files	Pliki dźwiękowe: {}
+{} spreadsheets	Arkusze: {}
+{} videos	Filmy: {}
+{} — {} windows	{} — okna: {}
+{}, feels like {}	{}, odczuwalna {}
+{}: open the island and click Update	{}: otwórz wyspę i kliknij Aktualizuj
+{}d	{} d
+{}h	{} godz.
+{}m	{} min
+Copying to {}	Kopiuję do: {}
+Moving to {}	Przenoszę do: {}
