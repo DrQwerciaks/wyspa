@@ -40,11 +40,11 @@ pub struct Feel {
     pub period: i64,
 }
 
-/// The island opens like something that flows: some seven frames at 60 Hz, a little past its size and back. (PixelPerch's 45 ms were
-/// two or three frames of real movement, which looks like a stutter as soon as one is late.)
-pub const OPENS: Feel = Feel { damping: 0.8, period: 1_300_000 };
+/// The island opens like something that flows: some twelve frames at 60 Hz, hardly past its size. (PixelPerch's 45 ms were
+/// two or three frames of real movement, which looks like a stutter as soon as one is late; seven still looked abrupt.)
+pub const OPENS: Feel = Feel { damping: 0.86, period: 2_100_000 };
 /// It closes a little sooner, and without going past.
-pub const CLOSES: Feel = Feel { damping: 0.96, period: 1_100_000 };
+pub const CLOSES: Feel = Feel { damping: 1.0, period: 1_800_000 };
 /// Highlights and the like: slightly under-damped, quick.
 const QUICK: Feel = Feel { damping: SPRING_DAMPING, period: SPRING_PERIOD_100NS };
 const SPRING_DAMPING: f32 = 0.82;

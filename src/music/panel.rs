@@ -380,6 +380,15 @@ impl MusicPanel {
 
 }
 
+/// The closed island's ring moves on this often.
+const LIVE_MS: u32 = 1000;
+
+/// Until the next line of the lyrics is sung, or the ring moves on.
+fn until_next_line(lines: &[LyricLine], pos_ms: u64) -> u32 {
+    let next = lines.iter().map(|l| l.at_ms as u64).find(|at| *at > pos_ms);
+    next.map_or(LIVE_MS, |at| (at - pos_ms).clamp(30, LIVE_MS as u64) as u32)
+}
+
 impl Panel for MusicPanel {
     fn id(&self) -> PanelId {
         PanelId::Music
@@ -554,12 +563,16 @@ impl Panel for MusicPanel {
         if !s.playing || !super::is_player(&s.app_id) {
             return None;
         }
+        let pos = estimate_position(s, now_ms());
         Some(Live {
             art: self.art.clone(),
             color: self.art_accent.filter(|_| self.cover_colour).or(self.bars).unwrap_or(Rgba(0xFF, 0xFF, 0xFF, 0xFF)),
             playing: true,
             title: s.title.clone(),
             artist: s.artist.clone(),
+            lyric: self.lyric_pair(s, pos).map(|(now, _)| now).filter(|l| !l.trim().is_empty()),
+            part: (s.duration_ms > 0).then(|| pos as f32 / s.duration_ms as f32),
+            next_ms: self.lines_for(&(s.title.clone(), s.artist.clone())).filter(|_| self.lyrics_on).map_or(LIVE_MS, |l| until_next_line(l, pos)),
         })
     }
 }
@@ -691,12 +704,21 @@ mod tests {
 
     #[test]
     fn only_music_players_show_themselves_on_the_closed_island() {
-        for id in ["Spotify.exe", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "velopack.rustyfiles", "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"] {
+        for id in ["Spotify.exe", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "velopack.rustyfiles", "Rustify-Jam-6-windows-x86_64.exe", "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"] {
             assert!(crate::music::is_player(id), "{id}");
         }
         for id in ["MSEdge", "Chrome", "308046B0AF4A39CB", "Opera.exe", "GTA5.exe", "vlc.exe", "Discord.exe", ""] {
             assert!(!crate::music::is_player(id), "{id}");
         }
+    }
+
+    #[test]
+    fn the_closed_island_waits_for_the_next_line() {
+        let l = |at_ms, text: &str| LyricLine { at_ms, text: text.into() };
+        let lines = [l(5_000, "a"), l(5_400, "b"), l(20_000, "c")];
+        assert_eq!(until_next_line(&lines, 5_100), 300);
+        assert_eq!(until_next_line(&lines, 6_000), LIVE_MS, "the ring moves meanwhile");
+        assert_eq!(until_next_line(&lines, 30_000), LIVE_MS);
     }
 
     #[test]

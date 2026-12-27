@@ -32,9 +32,9 @@ pub fn rest_size(presence: Presence, live: bool, idle: Idle, music_line: bool, m
     match (presence, live, idle) {
         (Presence::Slim, _, _) | (_, false, Idle::Line) => SizeClass::Slim,
         (_, true, _) if music_line => SizeClass::Slim,
+        (_, true, _) if music_title => SizeClass::Music,
         (Presence::Tucked, true, _) => SizeClass::Collapsed,
         (Presence::Tucked, false, _) => SizeClass::Slim,
-        (_, true, _) if music_title => SizeClass::Music,
         (_, false, Idle::Clock) => SizeClass::Idle,
         _ => SizeClass::Collapsed,
     }
@@ -136,7 +136,8 @@ mod tests {
 
     #[test]
     fn music_shows_itself_over_a_maximised_window() {
-        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, false, true), SizeClass::Collapsed);
+        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, false, true), SizeClass::Music);
+        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, false, false), SizeClass::Collapsed);
         assert_eq!(rest_size(Presence::Tucked, false, Idle::Clock, false, true), SizeClass::Slim);
         assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, true, true), SizeClass::Slim, "unless a line is wanted");
     }

@@ -179,7 +179,7 @@ impl Default for IslandCfg {
             slim_h: 6.0,
             solid: false,
             music_line: false,
-            music_title: false,
+            music_title: true,
             reserve: false,
         }
     }

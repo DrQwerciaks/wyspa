@@ -277,7 +277,7 @@ mod tests {
                 assert!(s.at < 570.0 && s.at > 197.0 && frames < 60, "{} after {frames}", s.at);
             }
             assert_eq!(s.at, to);
-            assert!((5..=9).contains(&moving), "seen to flow, and not slow: {moving} frames");
+            assert!((9..=14).contains(&moving), "seen to flow, and not slow: {moving} frames");
         }
     }
 

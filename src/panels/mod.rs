@@ -228,6 +228,12 @@ pub struct Live {
     /// The song and who sings it, for the wider closed island.
     pub title: String,
     pub artist: String,
+    /// The line being sung, when the lyrics are on and known.
+    pub lyric: Option<String>,
+    /// How far the song is (0..=1), when its length is known.
+    pub part: Option<f32>,
+    /// When it looks different again (ms).
+    pub next_ms: u32,
 }
 
 #[cfg(test)]

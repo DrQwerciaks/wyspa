@@ -108,6 +108,11 @@ const LIVE_ART: f32 = 22.0;
 const LIVE_BARS_W: f32 = 25.0;
 const LIVE_BARS_H: f32 = 14.0;
 const LIVE_PAD: f32 = 7.0;
+/// Before the cover: how far the song is, as a ring.
+const LIVE_RING: f32 = 18.0;
+const RING_GAP: f32 = 7.0;
+/// The tab last open.
+const TAB_FILE: &str = "tab.json";
 /// The line of what runs keeps clear of the round corners.
 const LINE_PAD: f32 = 14.0;
 const WM_INPUT: u32 = 0x00FF;
@@ -196,8 +201,10 @@ pub struct App {
     shot_whole: bool,
     /// The wallpaper section a new picture comes from every day.
     daily_from: Option<crate::wallpaper::sources::Section>,
-    /// The calendar was opened for want of music, not picked.
-    stood_in: bool,
+    /// Where to be again after a notification opened its own tab.
+    back_to: Option<PanelId>,
+    /// The tab last written down.
+    kept_tab: Option<PanelId>,
     tray: Tray,
     taskbar_created: u32,
     /// Single-instance mutex; released early on Restart.
@@ -220,26 +227,58 @@ fn shape_of(island: &crate::config::IslandCfg, size: SizeClass, scale: f32) -> (
     (corner_radius(island, size, scale), edge, shoulder)
 }
 
+/// The song's cover, after the ring.
+fn live_cover(full: RectF) -> RectF {
+    RectF { x: full.x + LIVE_PAD + 2.0 + LIVE_RING + RING_GAP, y: full.y + (full.h - LIVE_ART) / 2.0, w: LIVE_ART, h: LIVE_ART }
+}
+
+/// The ring and the cover of what plays.
+fn draw_live_song(p: &mut Painter, full: RectF, l: &crate::panels::Live) {
+    let (cx, cy, radius) = (full.x + LIVE_PAD + 2.0 + LIVE_RING / 2.0, full.y + full.h / 2.0, LIVE_RING / 2.0 - 1.25);
+    let c = l.color;
+    p.stroke(&arc(cx, cy, radius, 1.0), 2.5, crate::config::Rgba(c.0, c.1, c.2, 0x40));
+    if let Some(part) = l.part.filter(|v| *v > 0.0) {
+        p.stroke(&arc(cx, cy, radius, part.min(1.0)), 2.5, c);
+    }
+    let r = live_cover(full);
+    match &l.art {
+        Some(bmp) => p.image(bmp, r, 5.0),
+        None => p.icon('\u{E8D6}', r, 13.0, l.color),
+    }
+}
+
+/// From the top clockwise, `part` of the way around.
+fn arc(cx: f32, cy: f32, radius: f32, part: f32) -> Vec<Vector2> {
+    let steps = (part * 60.0).ceil().max(1.0) as usize;
+    let at = |k: usize| std::f32::consts::TAU * part * k as f32 / steps as f32;
+    (0..=steps).map(|k| Vector2 { x: cx + radius * at(k).sin(), y: cy - radius * at(k).cos() }).collect()
+}
+
 /// Between the cover and the moving bars: where the song's title goes.
 fn live_title_area(full: RectF) -> RectF {
     const GAP: f32 = 9.0;
-    let x = full.x + LIVE_PAD + LIVE_ART + GAP;
+    let x = live_cover(full).x + LIVE_ART + GAP;
     let end = full.x + full.w - LIVE_PAD - 4.0 - LIVE_BARS_W - GAP;
     RectF { x, w: (end - x).max(0.0), ..full }
 }
 
-/// The song's title over its artist, each cut short with "…".
+/// The line being sung over the song's name, or its title over its artist; each cut short with "…".
 /// `count`: how far a copy or a timer is, in the artist's place meanwhile.
 fn draw_live_title(p: &mut Painter, area: RectF, l: &crate::panels::Live, theme: &crate::config::Theme, count: Option<&str>) {
     let mid = area.y + area.h / 2.0;
     let title = TextStyle { size: 12.0, weight: 600, color: theme.text, ..TextStyle::default() };
-    if l.artist.is_empty() && count.is_none() {
-        p.text(&l.title, RectF { y: mid - 8.0, h: 16.0, ..area }, &title);
+    let song = if l.artist.is_empty() { l.title.clone() } else { format!("{} · {}", l.title, l.artist) };
+    let (first, second) = match &l.lyric {
+        Some(line) => (line, &song),
+        None => (&l.title, &l.artist),
+    };
+    if second.is_empty() && count.is_none() {
+        p.text(first, RectF { y: mid - 8.0, h: 16.0, ..area }, &title);
         return;
     }
-    p.text(&l.title, RectF { y: mid - 15.0, h: 15.0, ..area }, &title);
+    p.text(first, RectF { y: mid - 15.0, h: 15.0, ..area }, &title);
     let artist = TextStyle { size: 11.0, color: if count.is_some() { theme.accent } else { theme.subtext }, ..TextStyle::default() };
-    p.text(count.unwrap_or(&l.artist), RectF { y: mid, h: 14.0, ..area }, &artist);
+    p.text(count.unwrap_or(second), RectF { y: mid, h: 14.0, ..area }, &artist);
 }
 
 /// Between the cover and the bars where no title is wanted: the time, or how far a copy or a timer is.
@@ -317,6 +356,11 @@ fn make_panel(id: PanelId, tx: &EventSender) -> Box<dyn Panel> {
     }
 }
 
+/// Where the tab called `name` is; the first when it is gone.
+fn kept_index(name: &str, ids: &[PanelId]) -> usize {
+    PanelId::from_config_name(name).and_then(|id| ids.iter().position(|i| *i == id)).unwrap_or(0)
+}
+
 /// The tab the island opens on: a notification's own while one shows.
 fn tab_on_open(popup: Option<&PopupKind>, ids: &[PanelId], active: usize) -> usize {
     match popup {
@@ -391,6 +435,9 @@ impl App {
         crate::music::session::set_player(&cfg.music.player);
         let panels = arrange_panels(&panel_ids(&cfg), Vec::new(), &tx);
         config::watch::spawn(config::data_dir(), tx.clone());
+        let ids: Vec<PanelId> = panels.iter().map(|p| p.id()).collect();
+        let active = kept_index(&crate::kept::load::<String>(&config::data_dir().join(TAB_FILE)), &ids);
+        let kept_tab = ids.get(active).copied();
         let mut app = App {
             cfg: ConfigHolder { current: cfg },
             config_text: read_config_text(),
@@ -415,7 +462,7 @@ impl App {
             tracking_leave: false,
             collapse_pending: false,
             panels,
-            active: 0,
+            active,
             hits: Vec::new(),
             dragging: None,
             recheck_looks: 0,
@@ -441,7 +488,8 @@ impl App {
             picker: None,
             shot_whole: false,
             daily_from: None,
-            stood_in: false,
+            back_to: None,
+            kept_tab,
             tray,
             taskbar_created,
             mutex,
@@ -647,7 +695,7 @@ impl App {
         } else if let Some(idx) = self.panels.iter().position(|p| p.id() == id) {
             // Straight onto the tab (expanding opens it).
             self.active = idx;
-            self.stood_in = false;
+            self.back_to = None;
             self.expand();
         }
         self.size == SizeClass::Expanded && self.panels[self.active].id() == id
@@ -929,11 +977,7 @@ impl App {
                 }
                 SizeClass::Collapsed | SizeClass::Music if live.is_some() => {
                     if let Some(l) = &live {
-                        let r = RectF { x: full.x + LIVE_PAD, y: (full.h - LIVE_ART) / 2.0, w: LIVE_ART, h: LIVE_ART };
-                        match &l.art {
-                            Some(bmp) => p.image(bmp, r, 4.0),
-                            None => p.icon('\u{E8D6}', r, 13.0, l.color),
-                        }
+                        draw_live_song(p, full, l);
                         if size == SizeClass::Music {
                             draw_live_title(p, live_title_area(full), l, &theme, count.as_deref());
                         } else {
@@ -980,7 +1024,9 @@ impl App {
             // (beside music the time is there too)
             if matches!(self.size, SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music) {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
-                SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now() }, None);
+                let song = self.panels.iter().find_map(|p| p.live()).map(|l| l.next_ms);
+                let next = song.into_iter().chain(counting.then_some(COUNTDOWN_MS)).min().unwrap_or_else(clock::delay_now);
+                SetTimer(Some(self.hwnd()), TIMER_IDLE, next, None);
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
             }
@@ -1072,6 +1118,7 @@ impl App {
         }
         let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
         self.with_active(|p, ctx| p.on_close(ctx));
+        self.keep_tab();
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("collapse failed: {e}"));
         }
@@ -1106,11 +1153,28 @@ impl App {
         }
     }
 
-    /// Opened by the pointer: the calendar instead of an empty Music tab.
-    fn pick_first_tab(&mut self) {
-        let at = |id| self.panels.iter().position(|p| p.id() == id);
-        let playing = self.panels.iter().any(|p| p.live().is_some());
-        (self.active, self.stood_in) = first_tab(self.active, at(PanelId::Music), at(PanelId::Calendar), playing, self.stood_in);
+    /// Opened by the pointer: the tab last used, or a notification's own while one shows.
+    fn pick_first_tab(&mut self, now: u64) {
+        let ids: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
+        let to = tab_on_open(self.popups.current(now), &ids, self.active);
+        if to != self.active {
+            self.back_to = Some(ids[self.active]);
+        }
+        self.active = to;
+    }
+
+    /// Closed: the tab to open next time, also after a restart.
+    fn keep_tab(&mut self) {
+        if let Some(i) = self.back_to.take().and_then(|id| self.panels.iter().position(|p| p.id() == id)) {
+            self.active = i;
+        }
+        let id = self.panels[self.active].id();
+        if self.kept_tab != Some(id) {
+            self.kept_tab = Some(id);
+            if let Err(e) = crate::kept::save(&config::data_dir().join(TAB_FILE), &id.config_name()) {
+                log::debug(&format!("keeping the tab failed: {e}"));
+            }
+        }
     }
 
     /// Wheel steps towards the next tab (`delta` > 0) or the one before.
@@ -1123,7 +1187,7 @@ impl App {
     }
 
     fn select_tab(&mut self, id: PanelId) {
-        self.stood_in = false;
+        self.back_to = None;
         let Some(idx) = self.panels.iter().position(|p| p.id() == id) else { return };
         if idx == self.active {
             return;
@@ -1556,9 +1620,7 @@ impl App {
             return;
         }
         if self.dwell.update(inside, now, delay) {
-            self.pick_first_tab();
-            let ids: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
-            self.active = tab_on_open(self.popups.current(now), &ids, self.active);
+            self.pick_first_tab(now);
             self.expand();
             return;
         }
@@ -2188,16 +2250,6 @@ fn held_open(until: Option<u64>, now: u64) -> bool {
     until.is_some_and(|t| now < t)
 }
 
-/// The tab to open with `active` last used, and whether the calendar stands
-/// in for Music: it does while nothing plays, until music is back.
-fn first_tab(active: usize, music: Option<usize>, calendar: Option<usize>, playing: bool, stood_in: bool) -> (usize, bool) {
-    match (music, calendar) {
-        (Some(m), Some(c)) if active == m && !playing => (c, true),
-        (Some(m), Some(c)) if active == c && playing && stood_in => (m, false),
-        _ => (active, stood_in),
-    }
-}
-
 /// What a click on the dock's battery opens.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum ControlsAction {
@@ -2245,7 +2297,22 @@ mod tests {
         let t = live_title_area(full);
         assert!(t.x >= full.x + LIVE_PAD + LIVE_ART, "after the cover");
         assert!(t.x + t.w <= full.x + full.w - LIVE_PAD - LIVE_BARS_W, "before the bars");
-        assert!(t.w > 200.0, "room for a title");
+        assert!(t.w > 180.0, "room for a title");
+    }
+
+    #[test]
+    fn it_opens_where_it_was() {
+        let ids = [PanelId::Music, PanelId::Files, PanelId::Notes];
+        assert_eq!(kept_index("notes", &ids), 2);
+        assert_eq!((kept_index("", &ids), kept_index("tools", &ids)), (0, 0), "none kept, or a tab since removed");
+    }
+
+    #[test]
+    fn the_ring_starts_at_the_top_and_goes_clockwise() {
+        let a = arc(10.0, 10.0, 5.0, 0.25);
+        assert!((a[0].x - 10.0).abs() < 0.01 && (a[0].y - 5.0).abs() < 0.01);
+        let end = a.last().unwrap();
+        assert!((end.x - 15.0).abs() < 0.01 && (end.y - 10.0).abs() < 0.01);
     }
 
     #[test]
@@ -2259,7 +2326,7 @@ mod tests {
     #[test]
     fn picture_closed_with_work() {
         use crate::ui::painter::shot;
-        let live = |art| crate::panels::Live { art, color: Rgba(0xE0, 0x5A, 0x8A, 0xFF), playing: true, title: "A song".into(), artist: "Someone".into() };
+        let live = |art| crate::panels::Live { art, color: Rgba(0xE0, 0x5A, 0x8A, 0xFF), playing: true, title: "A song".into(), artist: "Someone".into(), lyric: None, part: Some(0.43), next_ms: 1000 };
         for (name, count) in [("closed-rest", None), ("closed-copy", Some(0.45))] {
             let words = count.map(|_| "45%".to_string());
             shot::clear(name, 148, 30, |p| {
@@ -2270,7 +2337,7 @@ mod tests {
             shot::clear(&format!("{name}-music"), 200, 34, |p| {
                 let (theme, full) = (p.theme.clone(), RectF { x: 0.0, y: 0.0, w: 200.0, h: 34.0 });
                 let l = live(Some(shot::landscape(p, 44, 44, 1)));
-                p.image(l.art.as_ref().unwrap(), RectF { x: LIVE_PAD, y: 6.0, w: LIVE_ART, h: LIVE_ART }, 4.0);
+                draw_live_song(p, full, &l);
                 draw_live_middle(p, live_title_area(full), &theme, words.as_deref());
                 count.into_iter().for_each(|v| draw_line(p, full, v, &theme));
             });
@@ -2278,6 +2345,12 @@ mod tests {
         shot::clear("closed-title-copy", 350, 34, |p| {
             let (theme, full) = (p.theme.clone(), RectF { x: 0.0, y: 0.0, w: 350.0, h: 34.0 });
             draw_live_title(p, live_title_area(full), &live(None), &theme, Some("45%"));
+        });
+        shot::clear("closed-lyric", 370, 34, |p| {
+            let (theme, full) = (p.theme.clone(), RectF { x: 0.0, y: 0.0, w: 370.0, h: 34.0 });
+            let l = crate::panels::Live { lyric: Some("And here is the line that is sung".into()), ..live(Some(shot::landscape(p, 44, 44, 1))) };
+            draw_live_song(p, full, &l);
+            draw_live_title(p, live_title_area(full), &l, &theme, None);
         });
         shot::clear("popup-done", 380, 60, |p| {
             let done = PopupKind::Done { title: "Copied to Backup".into(), detail: "D:\\Backup".into(), path: "D:/".into() };
@@ -2381,17 +2454,6 @@ mod tests {
         assert!(held_open(Some(6_000), 1_000));
         assert!(!held_open(Some(6_000), 6_000));
         assert!(!held_open(None, 1_000));
-    }
-
-    #[test]
-    fn the_calendar_stands_in_for_silent_music_only() {
-        let (m, c) = (Some(0), Some(1));
-        assert_eq!(first_tab(0, m, c, false, false), (1, true));
-        assert_eq!(first_tab(1, m, c, true, true), (0, false));
-        // Picked by hand, it stays; other tabs always do.
-        assert_eq!(first_tab(1, m, c, true, false), (1, false));
-        assert_eq!(first_tab(4, m, c, false, false), (4, false));
-        assert_eq!(first_tab(0, m, None, false, false), (0, false));
     }
 
     #[test]
