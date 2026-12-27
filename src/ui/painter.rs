@@ -490,6 +490,21 @@ impl Painter<'_> {
         }
     }
 
+    /// How loud or bright it is: a bar of `c`; on glass a tube of glass, without another colour in it.
+    pub fn level(&mut self, r: RectF, value: f32, c: Rgba, muted: bool) {
+        if !self.on_glass() {
+            return self.progress(r, value, c);
+        }
+        const TUBE: f32 = 9.0;
+        let (t, quiet) = (self.theme.text, self.theme.subtext);
+        let tube = RectF { y: r.y + (r.h - TUBE) / 2.0, h: TUBE, ..r };
+        self.glass(tube, TUBE / 2.0, t, 0x1C);
+        if value > 0.0 {
+            let w = (r.w * value.clamp(0.0, 1.0)).max(TUBE);
+            self.glass(RectF { w, ..tube }, TUBE / 2.0, if muted { quiet } else { t }, 0x90);
+        }
+    }
+
     /// Whether what is drawn lies on glass, and so is of glass itself.
     fn on_glass(&self) -> bool {
         self.theme.backdrop == crate::config::Backdrop::Glass

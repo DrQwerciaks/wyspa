@@ -199,7 +199,7 @@ fn draw_small(p: &mut Painter, r: RectF, c: &PopupContent) {
     match c.level {
         Some(level) => {
             let color = if c.muted { theme.subtext } else { theme.accent };
-            p.progress(RectF { y: r.y + (r.h - 5.0) / 2.0, h: 5.0, ..rest }, level, color);
+            p.level(RectF { y: r.y + (r.h - 5.0) / 2.0, h: 5.0, ..rest }, level, color, c.muted);
         }
         None => p.text(&c.title, rest, &TextStyle { align: Align::Left, ..word }),
     }
