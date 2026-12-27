@@ -290,7 +290,6 @@ impl MusicPanel {
         let Some((level, muted)) = self.volume else { return };
         let theme = p.theme.clone();
         p.well(r, BUTTON_RADIUS);
-        p.round_rect_stroke(r, BUTTON_RADIUS, 1.0, faint(theme.text, 0x14));
         let icon = RectF { x: r.x + 2.0, w: 28.0, ..r };
         p.icon(crate::controls::panel::volume_glyph(level, muted), icon, 14.0, theme.subtext);
         hits.push(HitRegion { rect: icon, action: Action::ToggleMute, drag: false });
@@ -299,8 +298,8 @@ impl MusicPanel {
         let st = TextStyle { size: 12.0, weight: 600, color: if muted { theme.subtext } else { theme.text }, align: Align::Right, ..TextStyle::default() };
         p.text(&format!("{}%", (level * 100.0).round()), value, &st);
         // (half the thumb hangs over at both ends)
-        let x = icon.x + icon.w + 9.0;
-        let bar = RectF { x, y: r.y + r.h / 2.0 - 7.0, w: value.x - 9.0 - x, h: 14.0 };
+        let x = icon.x + icon.w + 12.0;
+        let bar = RectF { x, y: r.y + r.h / 2.0 - 7.0, w: value.x - 13.0 - x, h: 14.0 };
         p.slider(bar, level, if muted { theme.subtext } else { theme.text });
         // A taller grab area than the bar; x and width must match the bar.
         hits.push(HitRegion { rect: RectF { y: bar.y - 8.0, h: bar.h + 16.0, ..bar }, action: Action::VolumeBar, drag: true });
