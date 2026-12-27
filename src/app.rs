@@ -36,7 +36,7 @@ use crate::popups::volume_keys::{self, VolumeKeys};
 use crate::setup::identity::Outcome;
 use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
-use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, presence, rest_size};
+use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, presence, rest_size, seen};
 use crate::render::device::RenderDevice;
 use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
@@ -147,6 +147,8 @@ pub struct App {
     /// The strip Windows keeps free for the island, when it does (#28).
     reserved: Option<RectI>,
     paused: bool,
+    /// Whether the window is on the screen now. Nothing is drawn while it isn't.
+    shown: bool,
     polling: bool,
     tracking_leave: bool,
     collapse_pending: bool,
@@ -387,6 +389,7 @@ impl App {
             area: RectI::default(),
             reserved: None,
             paused: false,
+            shown: false,
             polling: false,
             tracking_leave: false,
             collapse_pending: false,
@@ -792,6 +795,10 @@ impl App {
         if moved {
             self.move_window(frame)?;
         }
+        // Before it grows: the shape springs on the screen, not unseen.
+        if self.seen_at(size) {
+            self.show_window(true);
+        }
         let offset = Vector2 { x: (target.left - frame.left) as f32, y: (target.top - frame.top) as f32 };
         self.visual.set_shape(tsize, offset, radius, hang, shoulder, animate && !moved)?;
         self.size = size;
@@ -799,6 +806,10 @@ impl App {
         self.area = area;
         self.keep_room();
         self.update_volume_keys();
+        // An animated one goes once it has shrunk (`finish_shrink`).
+        if (!animate || moved) && !self.seen_at(size) {
+            self.show_window(false);
+        }
         Ok(())
     }
 
@@ -806,13 +817,13 @@ impl App {
     fn island_area(&self) -> RectI {
         let screen = self.monitor.rect;
         let clear = (BAR_CLEAR_DIP * self.monitor.scale).round() as i32;
-        crate::layout::island_space(screen, crate::monitors::work_area(screen), clear, self.cfg.current.island.reserve)
+        crate::layout::island_space(screen, crate::monitors::work_area(screen), clear, self.cfg.current.island.keeps_room())
     }
 
     /// Has Windows keep the strip above the closed island free, or stop (#28).
     fn keep_room(&mut self) {
         let island = &self.cfg.current.island;
-        let want = island.reserve.then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
+        let want = island.keeps_room().then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
         self.reserved = taskbar::appbar::apply(self.hwnd(), taskbar::geometry::Side::Top, self.reserved, want);
         if want.is_some() && self.reserved.is_none() {
             log::debug("island: Windows wouldn't keep room for it");
@@ -842,6 +853,11 @@ impl App {
         if let Err(e) = self.visual.settle_content() {
             log::debug(&format!("content settle failed: {e}"));
         }
+        if !self.seen_at(self.size) {
+            self.show_window(false);
+            let _ = self.visual.set_content_opacity(1.0);
+            return;
+        }
         if self.size != SizeClass::Expanded {
             self.redraw();
             let _ = self.visual.fade_content(1.0, FADE_IN_MS, 0);
@@ -857,6 +873,12 @@ impl App {
 
     /// Redraws the content surface for the current state.
     fn redraw(&mut self) {
+        // Unseen: `apply_visibility` or whoever opens it draws it again.
+        if !self.shown {
+            self.hits.clear();
+            self.update_tick();
+            return;
+        }
         let theme = self.cfg.current.active_theme().clone();
         let (cw, ch) = island_size_dip(&self.cfg.current.island, self.size);
         // Draw inside the body: a hanging notch's shoulders take the outer columns.
@@ -942,7 +964,7 @@ impl App {
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_TICK);
             }
-            if self.size == SizeClass::Idle {
+            if self.size == SizeClass::Idle && self.shown {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now() }, None);
             } else {
@@ -1401,18 +1423,44 @@ impl App {
         self.refresh_rest();
     }
 
-    /// Shows/hides the window for pause and fullscreen, and runs the poll only
-    /// while the island is visible.
+    /// Shows/hides the window for pause, fullscreen and `always_hide`, and runs
+    /// the poll only while the island can open.
     fn apply_visibility(&mut self) {
-        let show = !self.paused && self.presence != Presence::Hidden;
+        let can_open = !self.paused && self.presence != Presence::Hidden;
         self.update_volume_keys();
+        let was_shown = self.shown;
+        self.show_window(self.seen_at(self.size));
+        if self.shown && !was_shown {
+            self.redraw();
+        }
+        self.set_polling(can_open);
+        for p in self.panels.iter_mut() {
+            p.on_visibility(can_open);
+        }
+    }
+
+    /// Whether the island is on the screen at `size`.
+    fn seen_at(&self, size: SizeClass) -> bool {
+        seen(!self.paused && self.presence != Presence::Hidden, self.cfg.current.island.always_hide, size)
+    }
+
+    /// Puts the window on the screen or takes it off. Off, it costs no GPU
+    /// time: Windows composes nothing for it, the glass engine leaves hidden
+    /// windows out and `redraw` does nothing.
+    fn show_window(&mut self, show: bool) {
+        if show == self.shown {
+            return;
+        }
+        self.shown = show;
         let _ = self.visual.set_visible(show);
         unsafe {
             let _ = ShowWindow(self.hwnd(), if show { SW_SHOWNOACTIVATE } else { SW_HIDE });
         }
-        self.set_polling(show);
-        for p in self.panels.iter_mut() {
-            p.on_visibility(show);
+        if show {
+            // The glass's last picture is from before it was hidden.
+            rf_glass::shown(self.hwnd().0 as isize);
+        } else {
+            self.update_tick();
         }
     }
 
