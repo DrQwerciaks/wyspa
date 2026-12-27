@@ -179,6 +179,10 @@ impl Mover {
     fn take(&mut self, c: Cmd) {
         match c {
             Cmd::Go(to, feel) => {
+                // From a rest its time starts now. One put somewhere on its way never came to its end, and would jump ahead by the wait.
+                if self.springs.iter().all(Spring::rests) {
+                    self.last = None;
+                }
                 if let Some(f) = feel {
                     (self.damping, self.omega) = (f.damping, f.omega());
                 }
@@ -290,6 +294,22 @@ mod tests {
         late.step(0.016, feel.damping, omega);
         late.step(0.080, feel.damping, omega);
         assert!((even.at - late.at).abs() < 1.0, "{} {}", even.at, late.at);
+    }
+
+    #[test]
+    fn glass_put_down_on_its_way_starts_the_next_move_afresh() {
+        let feel = Some(crate::render::island::CLOSES);
+        let mut m = Mover::new(0);
+        m.attached = true;
+        m.take(Cmd::Go([0.0, 0.0, 300.0, 100.0, 9.0], None));
+        m.take(Cmd::Go([0.0, 0.0, 500.0, 200.0, 9.0], feel));
+        m.last = Some(Instant::now());
+        m.take(Cmd::Go([0.0, -40.0, 500.0, 200.0, 9.0], None));
+        m.take(Cmd::Go([0.0, 0.0, 100.0, 9.0, 4.0], feel));
+        assert!(m.last.is_none());
+        m.last = Some(Instant::now());
+        m.take(Cmd::Go([0.0, 0.0, 200.0, 9.0, 4.0], feel));
+        assert!(m.last.is_some(), "turned around on the way, it goes on without a stop");
     }
 
     #[test]

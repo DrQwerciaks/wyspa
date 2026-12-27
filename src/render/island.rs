@@ -360,8 +360,13 @@ impl IslandVisual {
 
     /// The glass waits with its next move until `release_glass`. The compositor starts what it was told only when this thread is done
     /// with its turn; the glass, on a thread of its own, would be ahead by the time a tab takes to be read and drawn.
-    pub fn hold_glass(&mut self) {
-        self.held = Some(None);
+    /// Says whether it waits from here on: who is told so lets it go.
+    pub fn hold_glass(&mut self) -> bool {
+        let mine = self.held.is_none();
+        if mine {
+            self.held = Some(None);
+        }
+        mine
     }
 
     pub fn release_glass(&mut self) {

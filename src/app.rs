@@ -992,13 +992,24 @@ impl App {
             self.move_window(frame)?;
         }
         let offset = Vector2 { x: (target.left - frame.left) as f32, y: (target.top - frame.top) as f32 };
-        self.visual.set_shape(tsize, offset, radius, hang, shoulder, animate && !moved)?;
+        // What follows takes a while when a window for the handle is made.
+        let held = self.visual.hold_glass();
+        let put = self.visual.set_shape(tsize, offset, radius, hang, shoulder, animate && !moved);
+        if let Err(e) = put {
+            if held {
+                self.visual.release_glass();
+            }
+            return Err(e);
+        }
         self.size = size;
         self.target_rect = target;
         self.area = area;
         self.keep_room();
         self.update_volume_keys();
         self.update_handle();
+        if held {
+            self.visual.release_glass();
+        }
         Ok(())
     }
 
