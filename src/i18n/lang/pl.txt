@@ -381,7 +381,7 @@ Photos	Zdjęcia
 Pick an area or a window, from any app	Zaznacz obszar lub okno, z każdej aplikacji
 Pin to taskbar	Przypnij do paska zadań
 Pinned items are always kept	Przypięte elementy zostają zawsze
-Ripple Settings	Ustawienia Ripple
+Ripple Island Settings	Ustawienia Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Przełączniki na wyspie albo szybkie ustawienia Windows
 Ripple's own dock	Własny dok Ripple
 Player to follow	Śledzony odtwarzacz

@@ -346,7 +346,7 @@ Photos	Фотографии
 Pick an area or a window, from any app	Выберите область или окно в любом приложении
 Pin to taskbar	Закрепить на панели задач
 Pinned items are always kept	Закрепленные элементы сохраняются всегда
-Ripple Settings	Параметры Ripple
+Ripple Island Settings	Параметры Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Элементы управления Ripple на острове или быстрые параметры Windows
 Ripple's own dock	Собственный док Ripple
 Popup time	Время показа окон

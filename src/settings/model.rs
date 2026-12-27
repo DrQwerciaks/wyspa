@@ -169,9 +169,10 @@ pub fn pages() -> Vec<Page> {
                     Control::Choice {
                         table: "general",
                         key: "follow",
-                        options: &[("follow", k!("Follow mouse")), ("primary", k!("Main screen"))],
+                        options: &[("follow", k!("Follow mouse")), ("every", k!("Every screen")), ("primary", k!("Main screen"))],
                         get: |c| match c.general.follow {
                             FollowMode::Primary => "primary",
+                            FollowMode::Every => "every",
                             _ => "follow",
                         },
                     },

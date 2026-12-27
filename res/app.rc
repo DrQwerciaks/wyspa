@@ -12,8 +12,8 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Ripple"
-      VALUE "ProductName", "Ripple"
+      VALUE "FileDescription", "Ripple Island"
+      VALUE "ProductName", "Ripple Island"
       VALUE "InternalName", "wyspa"
       VALUE "OriginalFilename", "wyspa.exe"
       VALUE "FileVersion", VERSION_TEXT

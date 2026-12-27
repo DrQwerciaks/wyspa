@@ -49,6 +49,8 @@ impl<'de> Deserialize<'de> for Rgba {
 pub enum FollowMode {
     #[default]
     Follow,
+    /// Where the pointer is, with a twin on each of the other screens.
+    Every,
     Primary,
     Fixed,
 }

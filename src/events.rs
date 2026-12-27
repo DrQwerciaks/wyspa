@@ -46,6 +46,8 @@ pub const WM_APP_GLASS: u32 = WM_APP + 15;
 pub const WM_APP_LEVELS: u32 = WM_APP + 16;
 /// The pushed-away island was pulled back.
 pub const WM_APP_PULL: u32 = WM_APP + 17;
+/// The glass under a twin on another screen came or went.
+pub const WM_APP_TWINS: u32 = WM_APP + 18;
 
 #[derive(Debug)]
 pub enum AppEvent {

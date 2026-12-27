@@ -1,4 +1,4 @@
-# Ripple
+# Ripple Island
 
 An island at the top of the screen for [rustyfiles](https://github.com/gelenmedya/rustyfiles), as an add-on. It rests as a small pill (or a
 thin line over maximised windows) and opens when you hover it. Up to 0.1.0 it was called Wyspa, Polish for island; its program, its id in the

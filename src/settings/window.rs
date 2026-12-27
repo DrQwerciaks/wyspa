@@ -212,7 +212,7 @@ fn create(dev: &RenderDevice) -> Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_NOREDIRECTIONBITMAP,
             CLASS,
-            &HSTRING::from(tr("Ripple Settings")),
+            &HSTRING::from(tr("Ripple Island Settings")),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -676,7 +676,7 @@ impl Win {
     /// The title bar, in the current language.
     fn retitle(&self) {
         unsafe {
-            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("Ripple Settings")));
+            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("Ripple Island Settings")));
         }
     }
 
@@ -1024,7 +1024,7 @@ fn draw_brand(p: &mut Painter) {
     p.round_rect(RectF { x: 20.0, y: 32.0, w: 26.0, h: 10.0 }, 5.0, Rgba(0, 0, 0, 0xFF));
     p.circle(41.0, 37.0, 2.0, accent);
     let title = TextStyle { size: 14.0, weight: 600, color: WHITE, ..TextStyle::default() };
-    p.text("Ripple", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
+    p.text("Ripple Island", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
     let sub = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
     p.text(tr("Settings"), RectF { x: 56.0, y: 41.0, w: 160.0, h: 16.0 }, &sub);
 }
@@ -1160,7 +1160,7 @@ fn draw_support(p: &mut Painter, ptr: &Pointer, r: RectF, mine: Option<&'static 
     let beside = r.w >= SUPPORT_BESIDE;
     let w = if beside { (r.w - 3.0 * INSET) / 2.0 } else { r.w - 2.0 * INSET };
     let (x, y) = if beside { (r.x + 2.0 * INSET + w, r.y) } else { (r.x + INSET, r.y + SUPPORT_STEP) };
-    p.text(&format!("Ripple {} · DrQwerciaks", env!("CARGO_PKG_VERSION")), RectF { x: r.x + INSET, y: r.y + 40.0, w, h: 18.0 }, &st);
+    p.text(&format!("Ripple Island {} · DrQwerciaks", env!("CARGO_PKG_VERSION")), RectF { x: r.x + INSET, y: r.y + 40.0, w, h: 18.0 }, &st);
     let own = (tr("Project page"), Hit::Project);
     match mine {
         Some(page) => draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(tr("Support me"), Hit::Web(page)), own], hits),

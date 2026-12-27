@@ -346,7 +346,7 @@ Photos	写真
 Pick an area or a window, from any app	どのアプリからでも範囲やウィンドウを選択
 Pin to taskbar	タスクバーにピン留めする
 Pinned items are always kept	ピン留めした項目は常に保持されます
-Ripple Settings	Ripple の設定
+Ripple Island Settings	Ripple Island の設定
 Ripple's controls on the island, or Windows' quick settings	アイランドの Ripple コントロール、または Windows のクイック設定
 Ripple's own dock	Ripple 独自のドック
 Popup time	ポップアップの表示時間

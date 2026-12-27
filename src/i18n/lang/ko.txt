@@ -346,7 +346,7 @@ Photos	사진
 Pick an area or a window, from any app	어느 앱에서나 영역이나 창을 선택
 Pin to taskbar	작업 표시줄에 고정
 Pinned items are always kept	고정된 항목은 항상 보관됩니다
-Ripple Settings	Ripple 설정
+Ripple Island Settings	Ripple Island 설정
 Ripple's controls on the island, or Windows' quick settings	아일랜드의 Ripple 컨트롤 또는 Windows 빠른 설정
 Ripple's own dock	Ripple 전용 독
 Popup time	팝업 표시 시간

@@ -346,7 +346,7 @@ Photos	照片
 Pick an area or a window, from any app	在任何应用中选择区域或窗口
 Pin to taskbar	固定到任务栏
 Pinned items are always kept	已固定的项目始终保留
-Ripple Settings	Ripple 设置
+Ripple Island Settings	Ripple Island 设置
 Ripple's controls on the island, or Windows' quick settings	灵动岛上的 Ripple 控件，或 Windows 快速设置
 Ripple's own dock	Ripple 自己的程序坞
 Popup time	弹窗时长

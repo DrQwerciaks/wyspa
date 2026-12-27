@@ -408,7 +408,7 @@ Reminder
 Remote Desktop
 Restart
 Right
-Ripple Settings
+Ripple Island Settings
 Ripple's controls on the island, or Windows' quick settings
 Ripple's own dock
 Rose

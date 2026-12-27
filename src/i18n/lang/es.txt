@@ -346,7 +346,7 @@ Photos	Fotos
 Pick an area or a window, from any app	Elige un área o una ventana, desde cualquier aplicación
 Pin to taskbar	Anclar a la barra de tareas
 Pinned items are always kept	Los elementos anclados siempre se guardan
-Ripple Settings	Configuración de Ripple
+Ripple Island Settings	Configuración de Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Los controles de Ripple en la isla o la configuración rápida de Windows
 Ripple's own dock	El propio dock de Ripple
 Popup time	Duración de los avisos

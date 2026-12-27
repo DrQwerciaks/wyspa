@@ -346,7 +346,7 @@ Photos	Fotos
 Pick an area or a window, from any app	Bereich oder Fenster wählen, aus jeder App
 Pin to taskbar	An Taskleiste anheften
 Pinned items are always kept	Angeheftete Elemente bleiben immer erhalten
-Ripple Settings	Ripple-Einstellungen
+Ripple Island Settings	Ripple Island-Einstellungen
 Ripple's controls on the island, or Windows' quick settings	Ripple-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
 Ripple's own dock	Das eigene Dock von Ripple
 Popup time	Popup-Dauer

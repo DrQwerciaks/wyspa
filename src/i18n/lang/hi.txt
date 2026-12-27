@@ -346,7 +346,7 @@ Photos	फ़ोटो
 Pick an area or a window, from any app	किसी भी ऐप से क्षेत्र या विंडो चुनें
 Pin to taskbar	टास्कबार पर पिन करें
 Pinned items are always kept	पिन किए गए आइटम हमेशा रखे जाते हैं
-Ripple Settings	Ripple सेटिंग्स
+Ripple Island Settings	Ripple Island सेटिंग्स
 Ripple's controls on the island, or Windows' quick settings	आइलैंड पर Ripple के नियंत्रण या Windows की त्वरित सेटिंग्स
 Ripple's own dock	Ripple का अपना डॉक
 Popup time	पॉपअप समय
