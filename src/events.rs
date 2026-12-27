@@ -103,6 +103,8 @@ pub enum AppEvent {
     Shelf(crate::shelf::News),
     /// The pinned folders or the running file operations are others now.
     Files,
+    /// A copy or a download is over: what to say, and the file or folder a click shows.
+    Done { title: String, detail: String, path: std::path::PathBuf },
     /// rustyfiles' text size or language changed.
     Look,
     /// rustyfiles installed another version of this program.

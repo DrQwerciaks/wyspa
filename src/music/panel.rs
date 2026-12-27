@@ -551,7 +551,7 @@ impl Panel for MusicPanel {
 
     fn live(&self) -> Option<Live> {
         let s = self.snap.as_ref()?;
-        if !s.playing {
+        if !s.playing || !super::is_player(&s.app_id) {
             return None;
         }
         Some(Live {
@@ -686,6 +686,16 @@ mod tests {
             assert!(side.x >= cover.x + cover.w + COVER_GAP && side.x + side.w <= area.x + area.w, "{w}");
             let next = button_boxes(side)[2].1;
             assert!(side.x + side.w - (next.x + next.w) >= 100.0, "{w}: room for the volume");
+        }
+    }
+
+    #[test]
+    fn only_music_players_show_themselves_on_the_closed_island() {
+        for id in ["Spotify.exe", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "velopack.rustyfiles", "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"] {
+            assert!(crate::music::is_player(id), "{id}");
+        }
+        for id in ["MSEdge", "Chrome", "308046B0AF4A39CB", "Opera.exe", "GTA5.exe", "vlc.exe", "Discord.exe", ""] {
+            assert!(!crate::music::is_player(id), "{id}");
         }
     }
 

@@ -1,15 +1,21 @@
-# Wyspa
+# Ripple
 
 An island at the top of the screen for [rustyfiles](https://github.com/gelenmedya/rustyfiles), as an add-on. It rests as a small pill (or a
-thin line over maximised windows) and opens when you hover it.
+thin line over maximised windows) and opens when you hover it. Up to 0.1.0 it was called Wyspa, Polish for island; its program, its id in the
+add-on list and its folders keep that name.
 
 ![The Music tab](assets/music.png)
 
-![The Files tab while a copy runs](assets/files.png)
+![The Files tab while a download runs](assets/files.png)
+
+![Files dragged onto the island](assets/drop.png)
 
 - **Looks like rustyfiles.** Its colours, accent, font, text size, language and HyperGlass, followed while it runs.
-- **Music**: cover, controls, volume and synced lyrics, for any player that tells Windows what it plays.
-- **Files**: the drives, your pinned folders (they open in rustyfiles) and how far a running copy is, also on the closed island.
+- **Music**: cover, controls, volume and synced lyrics, for any player that tells Windows what it plays. While a music player
+  (Spotify, Apple Music and the like; not a browser or a game) plays, the closed island comes out a little, with the cover and moving bars.
+- **Files**: the drives, your pinned folders (they open in rustyfiles) the files opened last, and how far a running copy or a
+  HyperDownload download is, also on the closed island. A short message says when one is done.
+- **Drop files on it**: into a folder or onto a drive, copied or moved by Windows itself, or kept on the shelf.
 - **Shelf, clipboard history, calendar, notes, weather and timer, screenshots and conversions, notifications, quick controls.**
 - Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, screen time.
 
@@ -31,7 +37,8 @@ It goes online only for: lyrics (title and artist, to [LRCLIB](https://lrclib.ne
 to [Open-Meteo](https://open-meteo.com)), calendars you add by link, and, if you turn that tab on, wallpapers (Bing, Wallhaven, Lorem
 Picsum). Search and AI only open pages in your browser.
 
-It reads, and never writes, rustyfiles' `look.json`, its pinned folders and the journals of running copies.
+It reads, and never writes, rustyfiles' `look.json`, its pinned folders and the journals of running copies, and Windows' list of the files
+opened last. If HyperDownload runs, it asks it on this PC how far its downloads are; it never starts it.
 
 ## Building
 

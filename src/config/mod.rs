@@ -306,12 +306,14 @@ pub struct PopupsCfg {
     pub brightness: bool,
     pub bluetooth: bool,
     pub notifications: bool,
+    /// A copy or a download that took a while is done.
+    pub done: bool,
     pub duration_ms: u32,
 }
 
 impl Default for PopupsCfg {
     fn default() -> Self {
-        Self { volume: true, mic: true, caps_lock: true, brightness: true, bluetooth: true, notifications: true, duration_ms: 1500 }
+        Self { volume: true, mic: true, caps_lock: true, brightness: true, bluetooth: true, notifications: true, done: true, duration_ms: 1500 }
     }
 }
 

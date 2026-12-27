@@ -210,6 +210,10 @@ pub trait Panel {
     fn countdown(&self) -> Option<String> {
         None
     }
+    /// How far that is, 0 to 1: a line under it.
+    fn progress(&self) -> Option<f32> {
+        None
+    }
     /// Something live to show on the closed island (music playing).
     fn live(&self) -> Option<Live> {
         None

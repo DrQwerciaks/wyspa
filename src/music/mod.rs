@@ -33,3 +33,13 @@ pub enum MusicAction {
     /// Seek to a fraction (0..=1) of the track.
     Seek(f32),
 }
+
+/// Programs that play music, by a part of the id Windows' media controls give them. Only these show themselves on the closed island:
+/// a browser, a game or a film player stays in the Music tab.
+const PLAYERS: [&str; 14] =
+    ["spotify", "applemusic", "itunes", "rustyfiles", "zunemusic", "tidal", "deezer", "amazonmusic", "qobuz", "foobar2000", "musicbee", "aimp", "winamp", "ytmdesktop"];
+
+pub fn is_player(app_id: &str) -> bool {
+    let id = app_id.to_ascii_lowercase();
+    PLAYERS.iter().any(|p| id.contains(p))
+}

@@ -33,7 +33,20 @@ use crate::render::device::RenderDevice;
 use crate::render::hyper::Hyper;
 use crate::render::shoulder::{Edge, Shoulders, body_clip};
 
-/// Spring feel: slightly under-damped, quick.
+/// How a spring goes: its damping ratio and its period without damping (100 ns).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Feel {
+    pub damping: f32,
+    pub period: i64,
+}
+
+/// The island opens like something that flows: some seven frames at 60 Hz, a little past its size and back. (PixelPerch's 45 ms were
+/// two or three frames of real movement, which looks like a stutter as soon as one is late.)
+pub const OPENS: Feel = Feel { damping: 0.8, period: 1_300_000 };
+/// It closes a little sooner, and without going past.
+pub const CLOSES: Feel = Feel { damping: 0.96, period: 1_100_000 };
+/// Highlights and the like: slightly under-damped, quick.
+const QUICK: Feel = Feel { damping: SPRING_DAMPING, period: SPRING_PERIOD_100NS };
 const SPRING_DAMPING: f32 = 0.82;
 const SPRING_PERIOD_100NS: i64 = 450_000; // 45 ms
 
@@ -57,6 +70,8 @@ pub struct IslandVisual {
     bars_on: bool,
     hwnd: isize,
     dev_compositor: windows::UI::Composition::Compositor,
+    /// Set while the glass waits (`hold_glass`), with the move it was told meanwhile.
+    held: Option<Option<(crate::render::hyper::Shape, Option<Feel>)>>,
     shoulders: Shoulders,
     /// `at`: where the content's corner is in the window. The content stays
     /// there while the island's offset springs.
@@ -120,24 +135,38 @@ fn at_once3(c: &Compositor, v: Vector3) -> Result<Vector3KeyFrameAnimation> {
     Ok(a)
 }
 
-/// A spring's period, `pace` times the usual.
-fn period(pace: f32) -> TimeSpan {
-    TimeSpan { duration: (SPRING_PERIOD_100NS as f32 * pace) as i64 }
+/// The bars beside the cover, how long their wave takes until it starts anew, and in how many steps it is given.
+pub const BARS: usize = 5;
+const WAVE_MS: i64 = 3_600;
+const WAVE_STEPS: usize = 48;
+
+/// How high bar `i` is at `t` (0 to 1) of the wave: one that runs from the left to the right, and a slower swell over it. Both go round
+/// a whole number of times, so the end meets the beginning.
+fn bar_height(i: usize, t: f32) -> f32 {
+    let turn = std::f32::consts::TAU;
+    let wave = 0.5 + 0.5 * (turn * (4.0 * t - i as f32 * 0.17)).sin();
+    let swell = 0.75 + 0.25 * (turn * (t + i as f32 * 0.31)).sin();
+    0.25 + 0.75 * wave * swell
 }
 
-fn spring2(c: &windows::UI::Composition::Compositor, pace: f32, v: Vector2) -> Result<windows::UI::Composition::SpringVector2NaturalMotionAnimation> {
+/// A spring's period, `pace` times the usual.
+fn period(feel: Feel, pace: f32) -> TimeSpan {
+    TimeSpan { duration: (feel.period as f32 * pace) as i64 }
+}
+
+fn spring2(c: &windows::UI::Composition::Compositor, feel: Feel, pace: f32, v: Vector2) -> Result<windows::UI::Composition::SpringVector2NaturalMotionAnimation> {
     let a = c.CreateSpringVector2Animation()?;
     a.SetFinalValue(&IReference::from(v))?;
-    a.SetDampingRatio(SPRING_DAMPING)?;
-    a.SetPeriod(period(pace))?;
+    a.SetDampingRatio(feel.damping)?;
+    a.SetPeriod(period(feel, pace))?;
     Ok(a)
 }
 
-fn spring3(c: &windows::UI::Composition::Compositor, pace: f32, v: Vector3) -> Result<windows::UI::Composition::SpringVector3NaturalMotionAnimation> {
+fn spring3(c: &windows::UI::Composition::Compositor, feel: Feel, pace: f32, v: Vector3) -> Result<windows::UI::Composition::SpringVector3NaturalMotionAnimation> {
     let a = c.CreateSpringVector3Animation()?;
     a.SetFinalValue(&IReference::from(v))?;
-    a.SetDampingRatio(SPRING_DAMPING)?;
-    a.SetPeriod(period(pace))?;
+    a.SetDampingRatio(feel.damping)?;
+    a.SetPeriod(period(feel, pace))?;
     Ok(a)
 }
 
@@ -234,6 +263,7 @@ impl IslandVisual {
             bars_on: false,
             hwnd: hwnd.0 as isize,
             dev_compositor: c.clone(),
+            held: None,
             shoulders,
             anchor,
             content_from_island: false,
@@ -275,7 +305,19 @@ impl IslandVisual {
 
     /// Uses HyperGlass from now on, where it can be had.
     pub fn use_hyper_glass(&mut self) {
-        self.hyper = Some(Hyper::new(self.hwnd, SPRING_DAMPING, SPRING_PERIOD_100NS as f32 / 10_000_000.0));
+        self.hyper = Some(Hyper::new(self.hwnd));
+    }
+
+    /// The glass waits with its next move until `release_glass`. The compositor starts what it was told only when this thread is done
+    /// with its turn; the glass, on a thread of its own, would be ahead by the time a tab takes to be read and drawn.
+    pub fn hold_glass(&mut self) {
+        self.held = Some(None);
+    }
+
+    pub fn release_glass(&mut self) {
+        if let (Some(Some((to, feel))), Some(h)) = (self.held.take(), &self.hyper) {
+            h.go(to, feel);
+        }
     }
 
     /// HyperGlass came or went: set the theme again after it.
@@ -349,9 +391,15 @@ impl IslandVisual {
                 self.anchor.InsertVector3(&HSTRING::from("at"), off3)?;
             }
         }
+        let feel = if size.x * size.y < self.shape_size.x * self.shape_size.y { CLOSES } else { OPENS };
         self.shape_size = size;
         if let Some(h) = &self.hyper {
-            h.go([offset.x + geo_off.x, offset.y + geo_off.y, geo_size.x, geo_size.y, radius], animate);
+            let to = [offset.x + geo_off.x, offset.y + geo_off.y, geo_size.x, geo_size.y, radius];
+            let how = animate.then_some(Feel { period: (feel.period as f32 * self.pace) as i64, ..feel });
+            match &mut self.held {
+                Some(held) => *held = Some((to, how)),
+                None => h.go(to, how),
+            }
         }
         let c = &self.dev_compositor;
         if !animate {
@@ -368,11 +416,11 @@ impl IslandVisual {
         }
 
         let batch = c.CreateScopedBatch(CompositionBatchTypes::Animation)?;
-        self.island.StartAnimation(&HSTRING::from("Size"), &spring2(c, self.pace, size)?)?;
-        self.island.StartAnimation(&HSTRING::from("Offset"), &spring3(c, self.pace, off3)?)?;
-        self.geometry.StartAnimation(&HSTRING::from("Size"), &spring2(c, self.pace, geo_size)?)?;
-        self.geometry.StartAnimation(&HSTRING::from("Offset"), &spring2(c, self.pace, geo_off)?)?;
-        self.geometry.StartAnimation(&HSTRING::from("CornerRadius"), &spring2(c, self.pace, r)?)?;
+        self.island.StartAnimation(&HSTRING::from("Size"), &spring2(c, feel, self.pace, size)?)?;
+        self.island.StartAnimation(&HSTRING::from("Offset"), &spring3(c, feel, self.pace, off3)?)?;
+        self.geometry.StartAnimation(&HSTRING::from("Size"), &spring2(c, feel, self.pace, geo_size)?)?;
+        self.geometry.StartAnimation(&HSTRING::from("Offset"), &spring2(c, feel, self.pace, geo_off)?)?;
+        self.geometry.StartAnimation(&HSTRING::from("CornerRadius"), &spring2(c, feel, self.pace, r)?)?;
         batch.End()?;
 
         let hwnd = self.hwnd;
@@ -402,8 +450,8 @@ impl IslandVisual {
         let off = Vector3 { x: r.x, y: r.y, z: 0.0 };
         let size = Vector2 { x: r.w, y: r.h };
         if self.hl_on {
-            self.hl.StartAnimation(&HSTRING::from("Offset"), &spring3(c, self.pace, off)?)?;
-            self.hl.StartAnimation(&HSTRING::from("Size"), &spring2(c, self.pace, size)?)?;
+            self.hl.StartAnimation(&HSTRING::from("Offset"), &spring3(c, QUICK, self.pace, off)?)?;
+            self.hl.StartAnimation(&HSTRING::from("Size"), &spring2(c, QUICK, self.pace, size)?)?;
         } else {
             self.hl.SetOffset(off)?;
             self.hl.SetSize(size)?;
@@ -422,7 +470,7 @@ impl IslandVisual {
         let c = &self.dev_compositor;
         let to = Vector3 { x: by.x, y: by.y, z: 0.0 };
         let batch = c.CreateScopedBatch(CompositionBatchTypes::Animation)?;
-        self.root.StartAnimation(&HSTRING::from("Offset"), &spring3(c, self.pace, to)?)?;
+        self.root.StartAnimation(&HSTRING::from("Offset"), &spring3(c, QUICK, self.pace, to)?)?;
         self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, opacity, SLIDE_FADE_MS)?)?;
         batch.End()?;
         if notify {
@@ -447,10 +495,10 @@ impl IslandVisual {
         if open {
             self.root.SetOpacity(0.0)?;
             self.root.SetScale(small)?;
-            self.root.StartAnimation(&HSTRING::from("Scale"), &spring3(c, self.pace, Vector3 { x: 1.0, y: 1.0, z: 1.0 })?)?;
+            self.root.StartAnimation(&HSTRING::from("Scale"), &spring3(c, QUICK, self.pace, Vector3 { x: 1.0, y: 1.0, z: 1.0 })?)?;
             self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, 1.0, POP_IN_MS)?)
         } else {
-            self.root.StartAnimation(&HSTRING::from("Scale"), &spring3(c, self.pace, small)?)?;
+            self.root.StartAnimation(&HSTRING::from("Scale"), &spring3(c, QUICK, self.pace, small)?)?;
             self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, 0.0, POP_OUT_MS)?)
         }
     }
@@ -473,7 +521,6 @@ impl IslandVisual {
     /// Shows animated equaliser bars at `(x, y)` (physical px, island-relative),
     /// `h` tall, in `color`; `None` hides and stops them.
     pub fn set_bars(&mut self, place: Option<(f32, f32, f32, f32, Rgba)>) -> Result<()> {
-        const DURATIONS_MS: [i64; 4] = [820, 640, 960, 720];
         let Some((x, y, h, scale, col)) = place else {
             if self.bars_on {
                 for b in &self.bar_sprites {
@@ -485,7 +532,7 @@ impl IslandVisual {
             return Ok(());
         };
         let c = &self.dev_compositor;
-        while self.bar_sprites.len() < DURATIONS_MS.len() {
+        while self.bar_sprites.len() < BARS {
             let b = c.CreateSpriteVisual()?;
             self.bars.Children()?.InsertAtTop(&b)?;
             self.bar_sprites.push(b);
@@ -497,12 +544,18 @@ impl IslandVisual {
             b.SetSize(Vector2 { x: w, y: h })?;
             b.SetOffset(Vector3 { x: i as f32 * (w + gap), y: 0.0, z: 0.0 })?;
             b.SetCenterPoint(Vector3 { x: w / 2.0, y: h / 2.0, z: 0.0 })?;
+            let round = c.CreateRoundedRectangleGeometry()?;
+            round.SetSize(Vector2 { x: w, y: h })?;
+            round.SetCornerRadius(Vector2 { x: w / 2.0, y: w / 2.0 })?;
+            b.SetClip(&c.CreateGeometricClipWithGeometry(&round)?)?;
             if !self.bars_on {
                 let a = c.CreateScalarKeyFrameAnimation()?;
-                a.InsertKeyFrame(0.0, 0.3)?;
-                a.InsertKeyFrame(0.5, 1.0)?;
-                a.InsertKeyFrame(1.0, 0.3)?;
-                a.SetDuration(TimeSpan { duration: DURATIONS_MS[i] * 10_000 })?;
+                let even = c.CreateLinearEasingFunction()?;
+                for k in 0..=WAVE_STEPS {
+                    let at = k as f32 / WAVE_STEPS as f32;
+                    a.InsertKeyFrameWithEasingFunction(at, bar_height(i, at), &even)?;
+                }
+                a.SetDuration(TimeSpan { duration: WAVE_MS * 10_000 })?;
                 a.SetIterationBehavior(AnimationIterationBehavior::Forever)?;
                 b.StartAnimation(&HSTRING::from("Scale.Y"), &a)?;
             }
@@ -604,6 +657,16 @@ mod tests {
     }
 
     const RED: Rgba = Rgba(255, 0, 0, 255);
+
+    #[test]
+    fn the_bars_flow_without_a_jump() {
+        for i in 0..BARS {
+            let all: Vec<f32> = (0..=WAVE_STEPS).map(|k| bar_height(i, k as f32 / WAVE_STEPS as f32)).collect();
+            assert!((all[0] - all[WAVE_STEPS]).abs() < 0.001, "it starts anew where it ended");
+            assert!(all.iter().all(|h| (0.2..=1.0).contains(h)));
+            assert!(all.windows(2).all(|w| (w[0] - w[1]).abs() < 0.25), "{all:?}");
+        }
+    }
 
     #[test]
     #[ignore = "shows a window and reads its pixels"]

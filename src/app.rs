@@ -43,7 +43,7 @@ use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
-use crate::ui::painter::{Painter, TextCache, TextStyle, draw_on};
+use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab};
 use crate::ui::touch::{self, Lift, TouchDrag};
 use crate::update::{self, Status};
@@ -105,9 +105,11 @@ const IDLE_MIN_SCALE: f32 = 0.82;
 const DRAG_START_DIP: f32 = 6.0;
 /// Live activity on the closed island: art at the left, bars at the right (DIP).
 const LIVE_ART: f32 = 22.0;
-const LIVE_BARS_W: f32 = 19.5;
+const LIVE_BARS_W: f32 = 25.0;
 const LIVE_BARS_H: f32 = 14.0;
 const LIVE_PAD: f32 = 7.0;
+/// The line of what runs keeps clear of the round corners.
+const LINE_PAD: f32 = 14.0;
 const WM_INPUT: u32 = 0x00FF;
 const WM_POWERBROADCAST: u32 = 0x0218;
 /// Cursor poll while the island is visible: hover dwell and monitor follow.
@@ -117,9 +119,9 @@ const WM_MOUSELEAVE: u32 = 0x02A3;
 /// One wheel notch: a finger's swipe turns the tabs by this much.
 const WHEEL_NOTCH: i32 = 120;
 /// Content fades: out fast when closing, in once the shape has mostly grown.
-const FADE_OUT_MS: i64 = 90;
-const FADE_IN_MS: i64 = 160;
-const FADE_IN_DELAY_MS: i64 = 90;
+const FADE_OUT_MS: i64 = 100;
+const FADE_IN_MS: i64 = 190;
+const FADE_IN_DELAY_MS: i64 = 80;
 
 pub struct App {
     pub cfg: ConfigHolder,
@@ -227,16 +229,30 @@ fn live_title_area(full: RectF) -> RectF {
 }
 
 /// The song's title over its artist, each cut short with "…".
-fn draw_live_title(p: &mut Painter, area: RectF, l: &crate::panels::Live, theme: &crate::config::Theme) {
+/// `count`: how far a copy or a timer is, in the artist's place meanwhile.
+fn draw_live_title(p: &mut Painter, area: RectF, l: &crate::panels::Live, theme: &crate::config::Theme, count: Option<&str>) {
     let mid = area.y + area.h / 2.0;
     let title = TextStyle { size: 12.0, weight: 600, color: theme.text, ..TextStyle::default() };
-    if l.artist.is_empty() {
+    if l.artist.is_empty() && count.is_none() {
         p.text(&l.title, RectF { y: mid - 8.0, h: 16.0, ..area }, &title);
         return;
     }
     p.text(&l.title, RectF { y: mid - 15.0, h: 15.0, ..area }, &title);
-    let artist = TextStyle { size: 11.0, color: theme.subtext, ..TextStyle::default() };
-    p.text(&l.artist, RectF { y: mid, h: 14.0, ..area }, &artist);
+    let artist = TextStyle { size: 11.0, color: if count.is_some() { theme.accent } else { theme.subtext }, ..TextStyle::default() };
+    p.text(count.unwrap_or(&l.artist), RectF { y: mid, h: 14.0, ..area }, &artist);
+}
+
+/// Between the cover and the bars where no title is wanted: the time, or how far a copy or a timer is.
+fn draw_live_middle(p: &mut Painter, area: RectF, theme: &crate::config::Theme, count: Option<&str>) {
+    let st = TextStyle { size: IDLE_TEXT, weight: 600, color: if count.is_some() { theme.accent } else { theme.text }, align: Align::Center, ..TextStyle::default() };
+    let time = clock::clock_text().0;
+    p.text(count.unwrap_or(&time), area, &st);
+}
+
+/// How far what runs is: a thin line at the bottom of the closed island.
+fn draw_line(p: &mut Painter, full: RectF, value: f32, theme: &crate::config::Theme) {
+    let r = RectF { x: full.x + LINE_PAD, y: full.y + full.h - 4.5, w: full.w - 2.0 * LINE_PAD, h: 2.0 };
+    p.progress(r, value, theme.accent);
 }
 
 /// The closed island with nothing going on: the time, the day (or what is
@@ -306,6 +322,14 @@ fn tab_on_open(popup: Option<&PopupKind>, ids: &[PanelId], active: usize) -> usi
     match popup {
         Some(PopupKind::Notification { .. }) => ids.iter().position(|i| *i == PanelId::Notifications).unwrap_or(active),
         _ => active,
+    }
+}
+
+/// What a click on `popup` shows: the file or folder of a finished copy or download.
+fn path_of_popup(popup: Option<&PopupKind>) -> Option<&std::path::Path> {
+    match popup {
+        Some(PopupKind::Done { path, .. }) => Some(path),
+        _ => None,
     }
 }
 
@@ -690,7 +714,7 @@ impl App {
         let current = self.popups.current(now);
         // A notification can be clicked to open its app; the rest let
         // clicks through to what is under them.
-        let clickable = app_of_popup(current).is_some();
+        let clickable = app_of_popup(current).is_some() || path_of_popup(current).is_some();
         let showing = current.map(PopupKind::size);
         if self.size != SizeClass::Expanded {
             overlay::set_click_through(self.hwnd(), !clickable);
@@ -871,6 +895,9 @@ impl App {
         let glow = slim_glow(live.as_ref().map(|l| l.color), self.cfg.current.music.tint);
         // Without a picture there is no colour of its own to take.
         self.follow_music_colour(live.as_ref().filter(|l| l.art.is_some()).map(|l| l.color));
+        // The first of the tabs that has something running says how far it is.
+        let count = self.panels.iter().find_map(|p| p.countdown());
+        let part = self.panels.iter().find(|p| p.countdown().is_some()).and_then(|p| p.progress());
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
@@ -890,7 +917,10 @@ impl App {
                 }
                 SizeClass::Idle => {
                     let dot = panels.iter().find_map(|p| p.strip_indicator());
-                    draw_idle(p, full, &theme, dot, panels.iter().find_map(|p| p.countdown()));
+                    draw_idle(p, full, &theme, dot, count);
+                    if let Some(v) = part {
+                        draw_line(p, full, v, &theme);
+                    }
                 }
                 SizeClass::Level | SizeClass::Popup if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
@@ -905,7 +935,12 @@ impl App {
                             None => p.icon('\u{E8D6}', r, 13.0, l.color),
                         }
                         if size == SizeClass::Music {
-                            draw_live_title(p, live_title_area(full), l, &theme);
+                            draw_live_title(p, live_title_area(full), l, &theme, count.as_deref());
+                        } else {
+                            draw_live_middle(p, live_title_area(full), &theme, count.as_deref());
+                        }
+                        if let Some(v) = part {
+                            draw_line(p, full, v, &theme);
                         }
                     }
                 }
@@ -942,7 +977,8 @@ impl App {
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_TICK);
             }
-            if self.size == SizeClass::Idle {
+            // (beside music the time is there too)
+            if matches!(self.size, SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music) {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now() }, None);
             } else {
@@ -1006,7 +1042,9 @@ impl App {
         overlay::set_click_through(self.hwnd(), false);
         let _ = self.visual.set_content_opacity(0.0);
         let _ = self.visual.set_bars(None);
+        self.visual.hold_glass();
         if let Err(e) = self.place(SizeClass::Expanded, true) {
+            self.visual.release_glass();
             log::debug(&format!("expand failed: {e}"));
             return;
         }
@@ -1014,6 +1052,7 @@ impl App {
         self.redraw();
         self.look_at_wallpaper(false);
         let _ = self.visual.fade_content(1.0, FADE_IN_MS, FADE_IN_DELAY_MS);
+        self.visual.release_glass();
     }
 
     fn collapse(&mut self) {
@@ -1229,6 +1268,11 @@ impl App {
                 }
             }
             AppEvent::Files => self.route_to_panels(&AppEvent::Files),
+            AppEvent::Done { title, detail, path } => {
+                if self.cfg.current.popups.done {
+                    self.push_popup(PopupKind::Done { title, detail, path });
+                }
+            }
             AppEvent::Newer(exe) => self.hand_over(&exe),
             AppEvent::Look => {
                 if self.cfg.reload(&self.config_text).is_ok() {
@@ -1968,9 +2012,16 @@ impl App {
                 Some(LRESULT(1))
             }
             WM_LBUTTONUP if self.size.is_popup() => {
-                if let Some(id) = app_of_popup(self.popups.current(Self::now_ms())).map(str::to_owned) {
+                let now = self.popups.current(Self::now_ms());
+                let (app, path) = (app_of_popup(now).map(str::to_owned), path_of_popup(now).map(std::path::Path::to_path_buf));
+                if app.is_some() || path.is_some() {
                     // Checked and opened as a shell item, never as a command line.
-                    crate::taskbar::pins::launch_app(&id);
+                    if let Some(id) = app {
+                        crate::taskbar::pins::launch_app(&id);
+                    }
+                    if let Some(path) = path {
+                        crate::files::show(&path);
+                    }
                     self.waiting.extend(self.popups.clear());
                     unsafe {
                         let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
@@ -2114,7 +2165,7 @@ fn choose_monitor(cfg: &Config) -> Option<MonitorInfo> {
 fn open_settings_file() {
     let path = config::config_path();
     if !path.exists() {
-        let _ = std::fs::write(&path, "# Wyspa's settings. Empty = all defaults.\n");
+        let _ = std::fs::write(&path, "# Ripple's settings. Empty = all defaults.\n");
     }
     unsafe {
         ShellExecuteW(None, w!("open"), &HSTRING::from(path.as_os_str()), None, None, SW_SHOWNORMAL);
@@ -2195,6 +2246,43 @@ mod tests {
         assert!(t.x >= full.x + LIVE_PAD + LIVE_ART, "after the cover");
         assert!(t.x + t.w <= full.x + full.w - LIVE_PAD - LIVE_BARS_W, "before the bars");
         assert!(t.w > 200.0, "room for a title");
+    }
+
+    #[test]
+    fn a_click_on_what_is_done_shows_it() {
+        let done = PopupKind::Done { title: "Downloaded".into(), detail: "a.zip".into(), path: "D:/a.zip".into() };
+        assert_eq!(path_of_popup(Some(&done)), Some(std::path::Path::new("D:/a.zip")));
+        assert!(path_of_popup(Some(&PopupKind::Caps(true))).is_none() && path_of_popup(None).is_none());
+    }
+
+    /// The closed island: at rest, during a copy, with music, with both.
+    #[test]
+    fn picture_closed_with_work() {
+        use crate::ui::painter::shot;
+        let live = |art| crate::panels::Live { art, color: Rgba(0xE0, 0x5A, 0x8A, 0xFF), playing: true, title: "A song".into(), artist: "Someone".into() };
+        for (name, count) in [("closed-rest", None), ("closed-copy", Some(0.45))] {
+            let words = count.map(|_| "45%".to_string());
+            shot::clear(name, 148, 30, |p| {
+                let (theme, full) = (p.theme.clone(), RectF { x: 0.0, y: 0.0, w: 148.0, h: 30.0 });
+                draw_idle(p, full, &theme, None, words.clone());
+                count.into_iter().for_each(|v| draw_line(p, full, v, &theme));
+            });
+            shot::clear(&format!("{name}-music"), 200, 34, |p| {
+                let (theme, full) = (p.theme.clone(), RectF { x: 0.0, y: 0.0, w: 200.0, h: 34.0 });
+                let l = live(Some(shot::landscape(p, 44, 44, 1)));
+                p.image(l.art.as_ref().unwrap(), RectF { x: LIVE_PAD, y: 6.0, w: LIVE_ART, h: LIVE_ART }, 4.0);
+                draw_live_middle(p, live_title_area(full), &theme, words.as_deref());
+                count.into_iter().for_each(|v| draw_line(p, full, v, &theme));
+            });
+        }
+        shot::clear("closed-title-copy", 350, 34, |p| {
+            let (theme, full) = (p.theme.clone(), RectF { x: 0.0, y: 0.0, w: 350.0, h: 34.0 });
+            draw_live_title(p, live_title_area(full), &live(None), &theme, Some("45%"));
+        });
+        shot::clear("popup-done", 380, 60, |p| {
+            let done = PopupKind::Done { title: "Copied to Backup".into(), detail: "D:\\Backup".into(), path: "D:/".into() };
+            popup::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 60.0 }, &done);
+        });
     }
 
     #[test]
