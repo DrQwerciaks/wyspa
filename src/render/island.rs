@@ -41,7 +41,15 @@ pub struct Feel {
     pub period: i64,
 }
 
-/// The island opens like something that flows: some twelve frames at 60 Hz, hardly past its size. (PixelPerch's 45 ms were
+impl Feel {
+    /// The speed of Windows' own springs, measured (`live_the_glass_goes_with_the_island`): their "period" is one radian of the
+    /// swing, not a whole one. (rad/s)
+    pub fn omega(self) -> f32 {
+        1e7 / self.period as f32
+    }
+}
+
+/// The island opens like something that flows: it is there after about half a second, hardly past its size. (PixelPerch's 45 ms were
 /// two or three frames of real movement, which looks like a stutter as soon as one is late; seven still looked abrupt.)
 pub const OPENS: Feel = Feel { damping: 0.86, period: 2_100_000 };
 /// It closes a little sooner, and without going past.
@@ -765,6 +773,32 @@ mod tests {
     }
 
     const RED: Rgba = Rgba(255, 0, 0, 255);
+
+    /// The glass follows a spring of its own (`hyper.rs`): it has to be where the compositor has the island.
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_the_glass_goes_with_the_island() {
+        let (stage, mut v) = Stage::new();
+        v.set_theme(&solid(RED)).unwrap();
+        for (feel, from, to) in [(OPENS, 60.0, 260.0), (CLOSES, 260.0, 60.0)] {
+            let at = Vector2 { x: 20.0, y: 10.0 };
+            v.set_shape(Vector2 { x: from, y: 40.0 }, at, 0.0, None, 0.0, false).unwrap();
+            wait(300);
+            v.set_shape(Vector2 { x: to, y: 40.0 }, at, 0.0, None, 0.0, true).unwrap();
+            let start = Instant::now();
+            let (mut glass, mut last, mut most) = (crate::render::hyper::Spring { at: from, speed: 0.0, to }, 0.0, 0.0f32);
+            while start.elapsed() < Duration::from_millis(900) {
+                let now = start.elapsed().as_secs_f32();
+                let r = red(stage.at).unwrap();
+                glass.step(now - last, feel.damping, feel.omega());
+                last = now;
+                most = most.max((glass.at - (r.2 - r.0) as f32).abs());
+                wait(12);
+            }
+            println!("{from} to {to}: {most} px apart at most");
+            assert!(most < 22.0, "{from} to {to}: {most} px apart");
+        }
+    }
 
     /// Another colour comes over a time, from the one seen, also when it changes on the way.
     #[test]

@@ -94,14 +94,14 @@ impl Hyper {
 
 /// One value on its way along a damped spring, as Windows' own spring animations go.
 #[derive(Clone, Copy, Default)]
-struct Spring {
-    at: f32,
-    speed: f32,
-    to: f32,
+pub(super) struct Spring {
+    pub at: f32,
+    pub speed: f32,
+    pub to: f32,
 }
 
 impl Spring {
-    fn step(&mut self, dt: f32, damping: f32, omega: f32) {
+    pub fn step(&mut self, dt: f32, damping: f32, omega: f32) {
         // Small steps: one per refresh would be too coarse for a spring this quick.
         const SUB: f32 = 0.001;
         let mut left = dt;
@@ -180,7 +180,7 @@ impl Mover {
         match c {
             Cmd::Go(to, feel) => {
                 if let Some(f) = feel {
-                    (self.damping, self.omega) = (f.damping, std::f32::consts::TAU / (f.period as f32 / 1e7));
+                    (self.damping, self.omega) = (f.damping, f.omega());
                 }
                 for (s, to) in self.springs.iter_mut().zip(to) {
                     s.to = to;
@@ -271,20 +271,20 @@ mod tests {
             let mut s = Spring { at: from, speed: 0.0, to };
             let (mut frames, mut moving) = (0, 0);
             while !s.rests() {
-                s.step(1.0 / 60.0, feel.damping, std::f32::consts::TAU / (feel.period as f32 / 1e7));
+                s.step(1.0 / 60.0, feel.damping, feel.omega());
                 frames += 1;
                 moving += ((s.at - to).abs() > 4.0) as u32;
-                assert!(s.at < 570.0 && s.at > 197.0 && frames < 60, "{} after {frames}", s.at);
+                assert!(s.at < 570.0 && s.at > 197.0 && frames < 120, "{} after {frames}", s.at);
             }
             assert_eq!(s.at, to);
-            assert!((9..=14).contains(&moving), "seen to flow, and not slow: {moving} frames");
+            assert!((40..=70).contains(&moving), "seen to flow, and not slow: {moving} frames");
         }
     }
 
     #[test]
     fn a_late_frame_does_not_leave_the_glass_behind() {
         let feel = crate::render::island::OPENS;
-        let omega = std::f32::consts::TAU / (feel.period as f32 / 1e7);
+        let omega = feel.omega();
         let (mut even, mut late) = (Spring { at: 0.0, speed: 0.0, to: 300.0 }, Spring { at: 0.0, speed: 0.0, to: 300.0 });
         (0..6).for_each(|_| even.step(0.016, feel.damping, omega));
         late.step(0.016, feel.damping, omega);
