@@ -5,7 +5,7 @@ use crate::events::EventSender;
 /// The program's own page; it says whose island this began as.
 pub const PAGE: &str = "https://github.com/DrQwerciaks/wyspa";
 /// Where to support this program's author; no button while there is no such page.
-pub const SUPPORT: Option<&str> = None;
+pub const SUPPORT: Option<&str> = Some("https://buymeacoffee.com/drqwerciak");
 /// The same for the author of PixelPerch, whose island this began as.
 pub const SUPPORT_FIRST: &str = "https://github.com/sponsors/Rover1218";
 
