@@ -200,13 +200,7 @@ impl NotifPanel {
         p.text(&it.title, RectF { x, y: r.y + 8.0, w, h: 18.0 }, &title);
         let body = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
         let line = it.body.lines().next().unwrap_or("");
-        // By date no heading names the app.
-        let named = match self.sort {
-            NotifSort::Date if line.is_empty() => it.app.clone(),
-            NotifSort::Date => format!("{} · {line}", it.app),
-            NotifSort::App => line.to_string(),
-        };
-        p.text(&named, RectF { x, y: r.y + 28.0, w, h: 18.0 }, &body);
+        p.text(line, RectF { x, y: r.y + 28.0, w, h: 18.0 }, &body);
         let age = TextStyle { size: 11.0, color: theme.subtext, align: Align::Right, ..TextStyle::default() };
         p.text(&relative_time(now, it.at_ms), RectF { x: r.x + r.w - 94.0, y: r.y + 8.0, w: 30.0, h: 18.0 }, &age);
         let mute = RectF { x: r.x + r.w - 58.0, y: r.y + 4.0, w: 26.0, h: 26.0 };
