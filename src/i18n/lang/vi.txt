@@ -472,6 +472,36 @@ This needs Microsoft Office or LibreOffice	Cần có Microsoft Office hoặc Lib
 Thunderstorm	Dông
 Time's up	Hết giờ
 Timer	Hẹn giờ
+Alarm	Báo thức
+World clock	Giờ thế giới
+Stopwatch	Bấm giờ
+Next alarm: {}	Báo thức tiếp theo: {}
+No alarms yet	Chưa có báo thức
+All alarms are off	Mọi báo thức đều tắt
+Add alarm	Thêm báo thức
+Snoozed until {}	Báo lại lúc {}
+Once	Một lần
+Every day	Hằng ngày
+Weekdays	Thứ Hai đến thứ Sáu
+Weekends	Cuối tuần
+Alarm name	Tên báo thức
+Save	Lưu
+Delete	Xóa
+Snooze {} min	Báo lại sau {} phút
+Stop	Dừng
+Missed alarm	Báo thức bị lỡ
+Add a city	Thêm thành phố
+{} h ahead	nhanh hơn {} giờ
+{} h behind	chậm hơn {} giờ
+Same time as here	Cùng giờ với ở đây
+Looking for it…	Đang tìm…
+Press Enter to look for it	Nhấn Enter để tìm
+The time and temperature in other cities show here	Giờ và nhiệt độ ở các thành phố khác hiện ở đây
+Lap	Vòng
+Reset	Đặt lại
+Hours	Giờ
+Minutes	Phút
+Seconds	Giây
 To drag out again anywhere	Để kéo ra lại ở bất cứ đâu
 To {}  ·  {}%	Đến {}  ·  {}%
 Today	Hôm nay
@@ -664,33 +694,3 @@ Todo	Việc cần làm
 Folders	Thư mục
 Copying to {}	Đang sao chép tới {}
 Moving to {}	Đang chuyển tới {}
-Alarm	Báo thức
-World clock	Giờ thế giới
-Stopwatch	Bấm giờ
-Next alarm: {}	Báo thức tiếp theo: {}
-No alarms yet	Chưa có báo thức
-All alarms are off	Mọi báo thức đều tắt
-Add alarm	Thêm báo thức
-Snoozed until {}	Báo lại lúc {}
-Once	Một lần
-Every day	Hằng ngày
-Weekdays	Thứ Hai đến thứ Sáu
-Weekends	Cuối tuần
-Alarm name	Tên báo thức
-Save	Lưu
-Delete	Xóa
-Snooze {} min	Báo lại sau {} phút
-Stop	Dừng
-Missed alarm	Báo thức bị lỡ
-Add a city	Thêm thành phố
-{} h ahead	nhanh hơn {} giờ
-{} h behind	chậm hơn {} giờ
-Same time as here	Cùng giờ với ở đây
-Looking for it…	Đang tìm…
-Press Enter to look for it	Nhấn Enter để tìm
-The time and temperature in other cities show here	Giờ và nhiệt độ ở các thành phố khác hiện ở đây
-Lap	Vòng
-Reset	Đặt lại
-Hours	Giờ
-Minutes	Phút
-Seconds	Giây
