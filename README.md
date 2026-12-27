@@ -13,7 +13,8 @@ add-on list and its folders keep that name.
 - **Looks like rustyfiles.** Its colours, accent, font, text size, language and HyperGlass, followed while it runs.
 - **Music**: cover, controls, volume and synced lyrics, for any player that tells Windows what it plays. While a music player
   (Spotify, Apple Music, Rustify and the like; not a browser or a game) plays, the closed island comes out a little: how far the song is, its
-  cover and title, the lyrics flowing along as they are sung, and moving bars.
+  cover and title, the lyrics flowing along as they are sung, and bars that move to that player's sound (nothing of it is kept).
+- **Out of the way**: take the open island by a free spot or its grip and push it up; a thin line stays, which you click or pull to get it back.
 - **Files**: the drives, your pinned folders (they open in rustyfiles) the files opened last, and how far a running copy or a
   HyperDownload download is, also on the closed island. A short message says when one is done.
 - **Drop files on it**: into a folder or onto a drive, copied or moved by Windows itself, or kept on the shelf.

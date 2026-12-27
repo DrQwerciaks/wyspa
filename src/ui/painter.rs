@@ -484,12 +484,30 @@ impl Painter<'_> {
         }
     }
 
-    /// A slider: progress bar plus a round thumb.
+    /// A slider: a thick track that stops short of a round thumb on both sides.
     pub fn slider(&mut self, r: RectF, value: f32, c: Rgba) {
-        let bar = RectF { y: r.y + r.h / 2.0 - 2.0, h: 4.0, ..r };
-        self.progress(bar, value, c);
+        const TRACK: f32 = 5.0;
+        const GAP: f32 = 3.0;
+        let thumb = (r.h / 2.0).min(8.0);
         let x = r.x + r.w * value.clamp(0.0, 1.0);
-        self.circle(x, r.y + r.h / 2.0, (r.h / 2.0).min(8.0), self.theme.text);
+        let t = self.theme.text;
+        let track = RectF { y: r.y + r.h / 2.0 - TRACK / 2.0, h: TRACK, ..r };
+        let (before, after) = (x - thumb - GAP - r.x, x + thumb + GAP);
+        if before > 1.0 {
+            self.round_rect(RectF { w: before, ..track }, (TRACK / 2.0).min(before / 2.0), c);
+        }
+        let rest = r.x + r.w - after;
+        if rest > 1.0 {
+            self.round_rect(RectF { x: after, w: rest, ..track }, (TRACK / 2.0).min(rest / 2.0), Rgba(t.0, t.1, t.2, 0x38));
+        }
+        self.circle(x, r.y + r.h / 2.0, thumb, t);
+    }
+
+    /// A flat, darker field for buttons and sliders to sit in.
+    pub fn well(&mut self, r: RectF, radius: f32) {
+        let t = self.theme.text;
+        let light_words = u32::from(t.0) + u32::from(t.1) + u32::from(t.2) > 380;
+        self.round_rect(r, radius, if light_words { Rgba(0, 0, 0, 0x58) } else { Rgba(t.0, t.1, t.2, 0x12) });
     }
 }
 

@@ -42,6 +42,10 @@ pub const WM_APP_NET: u32 = WM_APP + 14;
 
 /// HyperGlass came behind the notch (1 in wParam) or went (0).
 pub const WM_APP_GLASS: u32 = WM_APP + 15;
+/// How loud the music is, for the bars (1 in wParam), or it cannot be heard (0).
+pub const WM_APP_LEVELS: u32 = WM_APP + 16;
+/// The pushed-away island was pulled back.
+pub const WM_APP_PULL: u32 = WM_APP + 17;
 
 #[derive(Debug)]
 pub enum AppEvent {

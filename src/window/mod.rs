@@ -1,5 +1,6 @@
 pub mod foreground;
 pub mod overlay;
 pub mod tray;
+pub mod handle;
 pub mod hotkeys;
 pub mod keyhook;

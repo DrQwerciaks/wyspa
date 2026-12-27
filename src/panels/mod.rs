@@ -228,6 +228,8 @@ pub struct Live {
     /// The song and who sings it, for the wider closed island.
     pub title: String,
     pub artist: String,
+    /// The player, as Windows' media controls call it.
+    pub app: String,
     /// Where it is in its lyrics, when they are on and known.
     pub verse: Option<crate::render::verses::Verse>,
     /// How far the song is (0..=1), when its length is known.

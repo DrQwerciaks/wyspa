@@ -25,7 +25,7 @@ use crate::ui::painter::{Align, Painter, TextStyle};
 
 /// Rustyfiles' own corner of a card and of a button.
 const RADIUS: f32 = 8.0;
-const BUTTON_RADIUS: f32 = 6.0;
+const BUTTON_RADIUS: f32 = 8.0;
 /// Decoded art size (px); big enough for the panel at 200 % scaling.
 const ART_DECODE_PX: u32 = 420;
 const GLYPH_PLAY: char = '\u{F5B0}';
@@ -44,15 +44,14 @@ const COVER_GAP: f32 = 20.0;
 /// The row of buttons, and one of them.
 const BUTTONS_H: f32 = 36.0;
 const BUTTON_W: f32 = 40.0;
-const PLAY_W: f32 = 56.0;
-const BUTTON_GAP: f32 = 4.0;
+const PLAY_W: f32 = 48.0;
+const BUTTON_GAP: f32 = 0.0;
 const NO_LYRICS: &str = k!("No lyrics for this track");
 
 /// The note shown in place of lyrics once a lookup found none.
 fn lyric_note(on: bool, lines: Option<&Vec<LyricLine>>) -> Option<&'static str> {
     (on && lines.is_some_and(|l| l.is_empty())).then_some(NO_LYRICS)
 }
-const ON_ACCENT: Rgba = Rgba(0x10, 0x10, 0x12, 0xFF);
 
 /// How often the open panel must redraw: a few times a second while the time
 /// goes on, every frame while a press glow fades, otherwise never.
@@ -130,30 +129,21 @@ pub(super) fn draw_cover(p: &mut Painter, r: RectF, art: Option<&ID2D1Bitmap1>) 
 
 fn draw_buttons(p: &mut Painter, r: RectF, playing: bool, glow: Option<(MusicAction, f32)>, hits: &mut Vec<HitRegion>) {
     let theme = p.theme.clone();
-    for (a, b) in button_boxes(r) {
-        let main = a == MusicAction::PlayPause;
-        p.round_rect(b, BUTTON_RADIUS, if main { theme.accent } else { faint(theme.text, 0x0F) });
-        if !main {
-            p.round_rect_stroke(b, BUTTON_RADIUS, 1.0, faint(theme.text, 0x14));
-        }
+    let boxes = button_boxes(r);
+    // One flat field: the play button in the middle, the others quieter at its ends.
+    p.well(RectF { w: boxes[2].1.x + boxes[2].1.w - r.x, ..r }, BUTTON_RADIUS);
+    for (a, b) in boxes {
         if let Some((_, k)) = glow.filter(|(g, _)| *g == a) {
-            let over = if main { ink_on(theme.accent) } else { theme.text };
-            p.round_rect(b, BUTTON_RADIUS, faint(over, (k * 60.0) as u8));
+            p.round_rect(b, BUTTON_RADIUS, faint(theme.text, (k * 60.0) as u8));
         }
-        let (glyph, color) = match a {
-            MusicAction::Prev => (GLYPH_PREV, theme.text),
-            MusicAction::Next => (GLYPH_NEXT, theme.text),
-            _ => (if playing { GLYPH_PAUSE } else { GLYPH_PLAY }, ink_on(theme.accent)),
+        let (glyph, size, color) = match a {
+            MusicAction::Prev => (GLYPH_PREV, 13.0, faint(theme.text, 0xB0)),
+            MusicAction::Next => (GLYPH_NEXT, 13.0, faint(theme.text, 0xB0)),
+            _ => (if playing { GLYPH_PAUSE } else { GLYPH_PLAY }, 17.0, theme.text),
         };
-        p.icon(glyph, b, if main { 16.0 } else { 14.0 }, color);
+        p.icon(glyph, b, size, color);
         hits.push(HitRegion { rect: b, action: Action::Music(a), drag: false });
     }
-}
-
-/// Dark on a light colour, white on a dark one: what reads on `c`.
-fn ink_on(c: Rgba) -> Rgba {
-    let lum = 0.299 * f32::from(c.0) + 0.587 * f32::from(c.1) + 0.114 * f32::from(c.2);
-    if lum >= 140.0 { ON_ACCENT } else { Rgba(0xFF, 0xFF, 0xFF, 0xFF) }
 }
 
 /// Lyrics kept for this many recent tracks.
@@ -206,15 +196,7 @@ pub fn app_name(app_id: &str) -> String {
 /// "SpotifyAB.SpotifyMusic_...!Spotify"), while a row's key is its exe path.
 /// None when nothing matches, and the caller keeps the master volume.
 fn player_row<'a>(apps: &'a [AppVolume], app_id: &str) -> Option<&'a AppVolume> {
-    let id = app_id.to_ascii_lowercase();
-    // Firefox publishes a hash of its install path instead of its name.
-    let id = if id == "308046b0af4a39cb" { "firefox".to_string() } else { id };
-    let tokens: Vec<&str> = id.split(|c: char| !c.is_ascii_alphanumeric()).filter(|t| !t.is_empty()).collect();
-    apps.iter().find(|a| {
-        let exe = a.key.rsplit(['\\', '/']).next().unwrap_or(&a.key).to_ascii_lowercase();
-        let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
-        !stem.is_empty() && tokens.iter().any(|t| *t == stem || (stem.len() >= 4 && t.starts_with(stem)))
-    })
+    apps.iter().find(|a| super::ears::plays_as(a.key.rsplit(['\\', '/']).next().unwrap_or(&a.key), app_id))
 }
 
 fn now_ms() -> u64 {
@@ -296,12 +278,19 @@ impl MusicPanel {
     fn draw_volume(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let Some((level, muted)) = self.volume else { return };
         let theme = p.theme.clone();
-        let icon = RectF { w: 28.0, ..r };
+        p.well(r, BUTTON_RADIUS);
+        p.round_rect_stroke(r, BUTTON_RADIUS, 1.0, faint(theme.text, 0x14));
+        let icon = RectF { x: r.x + 2.0, w: 28.0, ..r };
         p.icon(crate::controls::panel::volume_glyph(level, muted), icon, 14.0, theme.subtext);
         hits.push(HitRegion { rect: icon, action: Action::ToggleMute, drag: false });
-        let x = icon.x + icon.w + 6.0;
-        let bar = RectF { x, y: r.y + r.h / 2.0 - 6.0, w: r.x + r.w - 8.0 - x, h: 12.0 };
-        p.slider(bar, level, if muted { theme.subtext } else { theme.accent });
+        const VALUE_W: f32 = 36.0;
+        let value = RectF { x: r.x + r.w - VALUE_W - 8.0, w: VALUE_W, ..r };
+        let st = TextStyle { size: 12.0, weight: 600, color: if muted { theme.subtext } else { theme.text }, align: Align::Right, ..TextStyle::default() };
+        p.text(&format!("{}%", (level * 100.0).round()), value, &st);
+        // (half the thumb hangs over at both ends)
+        let x = icon.x + icon.w + 9.0;
+        let bar = RectF { x, y: r.y + r.h / 2.0 - 7.0, w: value.x - 9.0 - x, h: 14.0 };
+        p.slider(bar, level, if muted { theme.subtext } else { theme.text });
         // A taller grab area than the bar; x and width must match the bar.
         hits.push(HitRegion { rect: RectF { y: bar.y - 8.0, h: bar.h + 16.0, ..bar }, action: Action::VolumeBar, drag: true });
     }
@@ -453,7 +442,7 @@ impl Panel for MusicPanel {
         };
         let buttons = RectF { y: side.y + side.h - BUTTONS_H, h: BUTTONS_H, ..side };
         let bar = RectF { y: buttons.y - 42.0, h: 4.0, ..side };
-        p.progress(bar, frac, theme.accent);
+        p.slider(RectF { y: bar.y - 4.0, h: 12.0, ..bar }, frac, theme.text);
         if duration > 0 {
             hits.push(HitRegion { rect: RectF { y: bar.y - 9.0, h: 22.0, ..bar }, action: Action::Music(MusicAction::Seek(0.0)), drag: true });
         }
@@ -465,7 +454,7 @@ impl Panel for MusicPanel {
 
         let glow = self.pressed.and_then(|(a, at)| press_glow(now.saturating_sub(at)).map(|k| (a, k)));
         draw_buttons(p, buttons, s.playing, glow, hits);
-        let x = button_boxes(buttons)[2].1.x + BUTTON_W + 14.0;
+        let x = button_boxes(buttons)[2].1.x + BUTTON_W + 10.0;
         self.draw_volume(p, RectF { x, w: buttons.x + buttons.w - x, ..buttons }, hits);
     }
 
@@ -583,6 +572,7 @@ impl Panel for MusicPanel {
             playing: true,
             title: s.title.clone(),
             artist: s.artist.clone(),
+            app: s.app_id.clone(),
             verse: lines.map(|l| verse(l, pos, now)),
             part: (s.duration_ms > 0).then(|| pos as f32 / s.duration_ms as f32),
             next_ms: lines.map_or(LIVE_MS, |l| until_next_line(l, pos + LEAD_MS)),
@@ -753,13 +743,6 @@ mod tests {
         for b in ["Chrome", "MSEdge", "308046B0AF4A39CB", "Opera.exe", "Brave", "Vivaldi.exe"] {
             assert_eq!(detail(&s(b, "")), "", "{b}");
         }
-    }
-
-    #[test]
-    fn the_play_button_icon_reads_on_light_and_dark_colours() {
-        assert_eq!(ink_on(Rgba(0xFF, 0xA8, 0x8C, 0xFF)), ON_ACCENT);
-        assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)), ON_ACCENT);
-        assert_eq!(ink_on(Rgba(0x5A, 0x2D, 0x82, 0xFF)), Rgba(0xFF, 0xFF, 0xFF, 0xFF));
     }
 
     #[test]

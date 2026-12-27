@@ -20,7 +20,7 @@ use windows::UI::Color;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{
     AnimationIterationBehavior, CompositionBatchTypes, CompositionBrush, CompositionDrawingSurface, CompositionPropertySet, CompositionRoundedRectangleGeometry,
-    CompositionStretch, Compositor, ContainerVisual, SpriteVisual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
+    CompositionStretch, Compositor, ContainerVisual, SpriteVisual, Visual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
 };
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
@@ -69,6 +69,10 @@ pub struct IslandVisual {
     bars: ContainerVisual,
     bar_sprites: Vec<SpriteVisual>,
     bars_on: bool,
+    /// They move to the music, not by themselves.
+    bars_hear: bool,
+    /// Holds the bars and the lyrics where the content is.
+    over: ContainerVisual,
     /// The lyrics between them and the cover.
     pub verses: Verses,
     hwnd: isize,
@@ -141,6 +145,9 @@ fn at_once3(c: &Compositor, v: Vector3) -> Result<Vector3KeyFrameAnimation> {
 /// The bars beside the cover, how long their wave takes until it starts anew, and in how many steps it is given.
 pub const BARS: usize = 5;
 const WAVE_MS: i64 = 3_600;
+/// A bar in silence, and how long it takes to where the music wants it: a little longer than until the next look.
+const BAR_LEAST: f32 = 0.2;
+const BAR_MOVE_MS: i64 = 50;
 const WAVE_STEPS: usize = 48;
 
 /// How high bar `i` is at `t` (0 to 1) of the wave: one that runs from the left to the right, and a slower swell over it. Both go round
@@ -229,8 +236,10 @@ impl IslandVisual {
         kids.InsertAtTop(&content)?;
         let bars = c.CreateContainerVisual()?;
         bars.SetIsVisible(false)?;
-        kids.InsertAtTop(&bars)?;
-        let verses = Verses::new(c, &island)?;
+        let over = c.CreateContainerVisual()?;
+        kids.InsertAtTop(&over)?;
+        over.Children()?.InsertAtTop(&bars)?;
+        let verses = Verses::new(c, &over)?;
 
         let surface = dev.create_surface(1.0, 1.0)?;
         let brush = c.CreateSurfaceBrushWithSurface(&surface)?;
@@ -249,6 +258,7 @@ impl IslandVisual {
         pin.SetReferenceParameter(&HSTRING::from("anchor"), &anchor)?;
         content.StartAnimation(&HSTRING::from("Offset"), &pin)?;
         hl_layer.StartAnimation(&HSTRING::from("Offset"), &pin)?;
+        over.StartAnimation(&HSTRING::from("Offset"), &pin)?;
 
         Ok(Self {
             _target: target,
@@ -265,6 +275,8 @@ impl IslandVisual {
             bars,
             bar_sprites: Vec::new(),
             bars_on: false,
+            bars_hear: false,
+            over,
             verses,
             hwnd: hwnd.0 as isize,
             dev_compositor: c.clone(),
@@ -508,10 +520,55 @@ impl IslandVisual {
         }
     }
 
+    /// The content and what lies over it: they come and go together.
+    fn layers(&self) -> Result<[Visual; 2]> {
+        Ok([self.content.cast()?, self.over.cast()?])
+    }
+
+    /// The bars go to these heights (0..=1).
+    pub fn move_bars(&mut self, levels: [f32; BARS]) -> Result<()> {
+        if !self.bars_on {
+            return Ok(());
+        }
+        self.bars_hear = true;
+        let even = self.dev_compositor.CreateLinearEasingFunction()?;
+        for (b, l) in self.bar_sprites.iter().zip(levels) {
+            let a = self.dev_compositor.CreateScalarKeyFrameAnimation()?;
+            a.InsertKeyFrameWithEasingFunction(1.0, BAR_LEAST + (1.0 - BAR_LEAST) * l.clamp(0.0, 1.0), &even)?;
+            a.SetDuration(TimeSpan { duration: BAR_MOVE_MS * 10_000 })?;
+            b.StartAnimation(&HSTRING::from("Scale.Y"), &a)?;
+        }
+        Ok(())
+    }
+
+    /// Nothing can be heard: the bars move by themselves again.
+    pub fn wave_bars(&mut self) -> Result<()> {
+        if std::mem::take(&mut self.bars_hear) {
+            self.bar_sprites.iter().enumerate().try_for_each(|(i, b)| self.wave(b, i))?;
+        }
+        Ok(())
+    }
+
+    fn wave(&self, b: &SpriteVisual, i: usize) -> Result<()> {
+        let c = &self.dev_compositor;
+        let a = c.CreateScalarKeyFrameAnimation()?;
+        let even = c.CreateLinearEasingFunction()?;
+        for k in 0..=WAVE_STEPS {
+            let at = k as f32 / WAVE_STEPS as f32;
+            a.InsertKeyFrameWithEasingFunction(at, bar_height(i, at), &even)?;
+        }
+        a.SetDuration(TimeSpan { duration: WAVE_MS * 10_000 })?;
+        a.SetIterationBehavior(AnimationIterationBehavior::Forever)?;
+        b.StartAnimation(&HSTRING::from("Scale.Y"), &a)
+    }
+
     /// Sets the content layer's opacity at once (stops any running fade).
     pub fn set_content_opacity(&self, v: f32) -> Result<()> {
-        self.content.StopAnimation(&HSTRING::from("Opacity"))?;
-        self.content.SetOpacity(v)
+        for l in self.layers()? {
+            l.StopAnimation(&HSTRING::from("Opacity"))?;
+            l.SetOpacity(v)?;
+        }
+        Ok(())
     }
 
     /// Fades the content layer to `to` over `duration_ms`, after `delay_ms`.
@@ -520,7 +577,10 @@ impl IslandVisual {
         a.InsertKeyFrame(1.0, to)?;
         a.SetDuration(TimeSpan { duration: duration_ms * 10_000 })?;
         a.SetDelayTime(TimeSpan { duration: delay_ms * 10_000 })?;
-        self.content.StartAnimation(&HSTRING::from("Opacity"), &a)
+        for l in self.layers()? {
+            l.StartAnimation(&HSTRING::from("Opacity"), &a)?;
+        }
+        Ok(())
     }
 
     /// Shows animated equaliser bars at `(x, y)` (physical px, island-relative),
@@ -534,6 +594,7 @@ impl IslandVisual {
                 }
                 self.bars.SetIsVisible(false)?;
                 self.bars_on = false;
+                self.bars_hear = false;
             }
             return Ok(());
         };
@@ -555,15 +616,7 @@ impl IslandVisual {
             round.SetCornerRadius(Vector2 { x: w / 2.0, y: w / 2.0 })?;
             b.SetClip(&c.CreateGeometricClipWithGeometry(&round)?)?;
             if !self.bars_on {
-                let a = c.CreateScalarKeyFrameAnimation()?;
-                let even = c.CreateLinearEasingFunction()?;
-                for k in 0..=WAVE_STEPS {
-                    let at = k as f32 / WAVE_STEPS as f32;
-                    a.InsertKeyFrameWithEasingFunction(at, bar_height(i, at), &even)?;
-                }
-                a.SetDuration(TimeSpan { duration: WAVE_MS * 10_000 })?;
-                a.SetIterationBehavior(AnimationIterationBehavior::Forever)?;
-                b.StartAnimation(&HSTRING::from("Scale.Y"), &a)?;
+                self.wave(b, i)?;
             }
         }
         self.bars.SetIsVisible(true)?;
