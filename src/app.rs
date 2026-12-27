@@ -151,6 +151,8 @@ pub struct App {
     rx: Receiver<AppEvent>,
     dev: RenderDevice,
     visual: IslandVisual,
+    /// The song's colour as last seen on its cover, and when (ms).
+    song_colour: Option<(crate::config::Rgba, u64)>,
     /// The music's colour the island is tinted with, while it plays.
     tinted: Option<crate::config::Rgba>,
     /// Whether the island is solid now (see `solid_closed`).
@@ -553,6 +555,7 @@ impl App {
             rx,
             dev,
             visual,
+            song_colour: None,
             tinted: None,
             solid_now: false,
             text: TextCache::default(),
@@ -1134,8 +1137,9 @@ impl App {
         let popup_kind = self.popups.current(Self::now_ms()).cloned();
         let live = self.panels.iter().find_map(|p| p.live());
         let glow = slim_glow(live.as_ref().map(|l| l.color), self.cfg.current.music.tint);
-        // Without a picture there is no colour of its own to take.
-        self.follow_music_colour(live.as_ref().filter(|l| l.art.is_some()).map(|l| l.color));
+        // Without a picture there is no colour of its own to take; the next song's comes a moment after its name.
+        self.song_colour = song_colour(self.song_colour, live.as_ref().map(|l| l.art.is_some().then_some(l.color)), Self::now_ms());
+        self.follow_music_colour(self.song_colour.map(|(c, _)| c));
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let mut lyrics = None;
@@ -1212,7 +1216,7 @@ impl App {
         let (size, scale) = (self.rest_size_for(presence), t.monitor.scale);
         let live = self.panels.iter().find_map(|p| p.live());
         let base = self.cfg.current.active_theme().clone();
-        let tint = music_colour(live.as_ref().filter(|l| l.art.is_some()).map(|l| l.color), self.cfg.current.music.tint, size);
+        let tint = music_colour(self.song_colour.map(|(c, _)| c), self.cfg.current.music.tint, size);
         t.dress(dressed(base.clone(), tint, solid_closed(island.solid, size)))?;
 
         let area = crate::layout::island_space(t.monitor.rect, monitors::work_area(t.monitor.rect), (BAR_CLEAR_DIP * scale).round() as i32, false);
@@ -2640,6 +2644,17 @@ fn slim_glow(music: Option<crate::config::Rgba>, on: bool) -> Option<crate::conf
     music.filter(|_| on).map(|c| crate::config::Rgba(c.0, c.1, c.2, 0xCC))
 }
 
+/// A song without its cover keeps the colour of the one before this long (ms).
+const COVER_LATE_MS: u64 = 3_000;
+
+/// The colour to tint the island with: `live` is the playing song's, `Some(None)` while it has no cover. Pure.
+fn song_colour(was: Option<(crate::config::Rgba, u64)>, live: Option<Option<crate::config::Rgba>>, now: u64) -> Option<(crate::config::Rgba, u64)> {
+    match live? {
+        Some(c) => Some((c, now)),
+        None => was.filter(|(_, at)| now.saturating_sub(*at) < COVER_LATE_MS),
+    }
+}
+
 fn music_colour(live: Option<crate::config::Rgba>, on: bool, size: SizeClass) -> Option<crate::config::Rgba> {
     live.filter(|_| on && size != SizeClass::Expanded)
 }
@@ -2647,6 +2662,17 @@ fn music_colour(live: Option<crate::config::Rgba>, on: bool, size: SizeClass) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_colour_waits_for_the_next_songs_cover() {
+        let (a, b) = (crate::config::Rgba(1, 2, 3, 255), crate::config::Rgba(9, 9, 9, 255));
+        let playing = song_colour(None, Some(Some(a)), 1_000);
+        assert_eq!(playing, Some((a, 1_000)));
+        assert_eq!(song_colour(playing, Some(None), 2_000), playing, "the cover is on its way");
+        assert_eq!(song_colour(playing, Some(Some(b)), 2_100), Some((b, 2_100)));
+        assert_eq!(song_colour(playing, Some(None), 1_000 + COVER_LATE_MS), None, "it has none");
+        assert_eq!(song_colour(playing, None, 1_100), None, "nothing plays");
+    }
 
     #[test]
     fn the_song_title_goes_between_the_cover_and_the_bars() {

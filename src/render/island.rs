@@ -19,7 +19,7 @@ use windows::Foundation::{IReference, TimeSpan, TypedEventHandler};
 use windows::UI::Color;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{
-    AnimationIterationBehavior, CompositionBatchTypes, CompositionBrush, CompositionDrawingSurface, CompositionPropertySet, CompositionRoundedRectangleGeometry,
+    AnimationIterationBehavior, CompositionBatchTypes, CompositionBrush, CompositionColorBrush, CompositionDrawingSurface, CompositionPropertySet, CompositionRoundedRectangleGeometry,
     CompositionStretch, Compositor, ContainerVisual, SpriteVisual, Visual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
 };
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
@@ -73,6 +73,9 @@ pub struct IslandVisual {
     bars_hear: bool,
     /// Holds the bars and the lyrics where the content is.
     over: ContainerVisual,
+    /// What the island is painted with: its colour flows into the next one.
+    paint: Option<(Coat, CompositionColorBrush, Rgba)>,
+    bar_paint: Option<(CompositionColorBrush, Rgba)>,
     /// The lyrics between them and the cover.
     pub verses: Verses,
     hwnd: isize,
@@ -107,6 +110,26 @@ const TINT_OVER_GLASS: f32 = 0.25;
 
 fn color(c: Rgba) -> Color {
     Color { A: c.3, R: c.0, G: c.1, B: c.2 }
+}
+
+/// How the island is painted: a tint over HyperGlass or the bare desktop, a tint over Windows' blur, or one solid colour.
+#[derive(Clone, Copy, PartialEq)]
+enum Coat {
+    Tint,
+    Blur,
+    Solid,
+}
+
+/// How long the island takes from one colour to the next (another song's).
+const COLOUR_MS: i64 = 900;
+
+/// The brush goes over to `to` from the colour it has now.
+fn flow_to(c: &Compositor, brush: &CompositionColorBrush, to: Rgba) -> Result<()> {
+    let ease = c.CreateCubicBezierEasingFunction(Vector2 { x: 0.4, y: 0.0 }, Vector2 { x: 0.3, y: 1.0 })?;
+    let a = c.CreateColorKeyFrameAnimation()?;
+    a.InsertKeyFrameWithEasingFunction(1.0, color(to), &ease)?;
+    a.SetDuration(TimeSpan { duration: COLOUR_MS * 10_000 })?;
+    brush.StartAnimation(&HSTRING::from("Color"), &a)
 }
 
 /// The hover highlight's fade in and out.
@@ -276,6 +299,8 @@ impl IslandVisual {
             bar_sprites: Vec::new(),
             bars_on: false,
             bars_hear: false,
+            paint: None,
+            bar_paint: None,
             over,
             verses,
             hwnd: hwnd.0 as isize,
@@ -348,36 +373,45 @@ impl IslandVisual {
             h.dark(crate::window::tray::wants_dark_menu(t));
             h.on(t.backdrop == Backdrop::Glass);
         }
-        match t.backdrop {
-            Backdrop::Glass if self.glass => {
-                let Rgba(r, g, b, a) = t.tint;
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(Rgba(r, g, b, (a as f32 * TINT_OVER_GLASS) as u8)))?.cast()?;
-                self.backdrop.SetBrush(None::<&CompositionBrush>)?;
-                self.tint.SetBrush(&tint)?;
-                self.shoulders.set_brushes(&tint, None)?;
-            }
+        let Rgba(r, g, b, a) = t.tint;
+        let (coat, tint) = match t.backdrop {
+            Backdrop::Glass if self.glass => (Coat::Tint, Rgba(r, g, b, (a as f32 * TINT_OVER_GLASS) as u8)),
             // Transparency effects off: Windows would paint the blur as a flat
             // colour, so show the desktop through a denser tint instead.
-            Backdrop::Glass if !super::transparency_enabled() => {
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(super::glass_tint(t.tint, false)))?.cast()?;
+            Backdrop::Glass if !super::transparency_enabled() => (Coat::Tint, super::glass_tint(t.tint, false)),
+            Backdrop::Glass => (Coat::Blur, t.tint),
+            Backdrop::Solid => (Coat::Solid, t.tint),
+        };
+        if let Some((was, paint, shown)) = &mut self.paint
+            && *was == coat
+        {
+            if *shown != tint {
+                *shown = tint;
+                flow_to(c, paint, tint)?;
+            }
+            return Ok(());
+        }
+        let paint = c.CreateColorBrushWithColor(color(tint))?;
+        let brush: CompositionBrush = paint.cast()?;
+        match coat {
+            Coat::Tint => {
                 self.backdrop.SetBrush(None::<&CompositionBrush>)?;
-                self.tint.SetBrush(&tint)?;
-                self.shoulders.set_brushes(&tint, None)?;
+                self.tint.SetBrush(&brush)?;
+                self.shoulders.set_brushes(&brush, None)?;
             }
-            Backdrop::Glass => {
+            Coat::Blur => {
                 let back: CompositionBrush = c.CreateHostBackdropBrush()?.cast()?;
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
                 self.backdrop.SetBrush(&back)?;
-                self.tint.SetBrush(&tint)?;
-                self.shoulders.set_brushes(&back, Some(&tint))?;
+                self.tint.SetBrush(&brush)?;
+                self.shoulders.set_brushes(&back, Some(&brush))?;
             }
-            Backdrop::Solid => {
-                let back: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
-                self.backdrop.SetBrush(&back)?;
+            Coat::Solid => {
+                self.backdrop.SetBrush(&brush)?;
                 self.tint.SetBrush(None::<&CompositionBrush>)?;
-                self.shoulders.set_brushes(&back, None)?;
+                self.shoulders.set_brushes(&brush, None)?;
             }
         }
+        self.paint = Some((coat, paint, tint));
         Ok(())
     }
 
@@ -605,8 +639,18 @@ impl IslandVisual {
         }
         let (w, gap) = (3.0 * scale, 2.5 * scale);
         self.bars.SetOffset(Vector3 { x, y, z: 0.0 })?;
+        let paint = match &mut self.bar_paint {
+            Some((paint, shown)) => {
+                if *shown != col {
+                    *shown = col;
+                    flow_to(c, paint, col)?;
+                }
+                paint.clone()
+            }
+            None => self.bar_paint.insert((c.CreateColorBrushWithColor(color(col))?, col)).0.clone(),
+        };
         for (i, b) in self.bar_sprites.iter().enumerate() {
-            b.SetBrush(&c.CreateColorBrushWithColor(color(col))?)?;
+            b.SetBrush(&paint)?;
             b.SetSize(Vector2 { x: w, y: h })?;
             b.SetOffset(Vector3 { x: i as f32 * (w + gap), y: 0.0, z: 0.0 })?;
             b.SetCenterPoint(Vector3 { x: w / 2.0, y: h / 2.0, z: 0.0 })?;
@@ -721,6 +765,38 @@ mod tests {
     }
 
     const RED: Rgba = Rgba(255, 0, 0, 255);
+
+    /// Another colour comes over a time, from the one seen, also when it changes on the way.
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_the_colour_flows_into_the_next() {
+        let (stage, mut v) = Stage::new();
+        v.set_theme(&solid(Rgba(0, 0, 0, 255))).unwrap();
+        v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2::default(), 0.0, None, 0.0, false).unwrap();
+        wait(300);
+        let green = || {
+            let shot = crate::tools::capture::grab(stage.at).unwrap();
+            shot.px[((H as usize / 2) * W as usize + W as usize / 2) * 4 + 1]
+        };
+        assert_eq!(green(), 0);
+        v.set_theme(&solid(Rgba(0, 200, 0, 255))).unwrap();
+        let start = Instant::now();
+        let mut seen = Vec::new();
+        while start.elapsed() < Duration::from_millis(1_300) {
+            seen.push(green());
+            wait(16);
+        }
+        println!("{seen:?}");
+        assert!(seen.windows(2).all(|w| w[1] >= w[0] && w[1] - w[0] < 60), "no jump: {seen:?}");
+        assert!(seen.iter().filter(|g| (5..195).contains(*g)).count() >= 8, "{seen:?}");
+        assert_eq!(seen.last(), Some(&200));
+        v.set_theme(&solid(Rgba(0, 0, 0, 255))).unwrap();
+        wait(450);
+        let half = green();
+        v.set_theme(&solid(Rgba(0, 200, 0, 255))).unwrap();
+        wait(30);
+        assert!(half.abs_diff(green()) < 50, "goes on from what is seen");
+    }
 
     /// The light runs through a line as fast as the song does, also through one longer than its room, and the next line comes up.
     #[test]
