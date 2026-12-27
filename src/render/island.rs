@@ -694,7 +694,9 @@ mod tests {
         fn new() -> (Stage, IslandVisual) {
             let _queue = crate::ui_thread().unwrap();
             let dev = RenderDevice::new().unwrap();
-            let at = RectI { left: 40, top: 200, right: 40 + W, bottom: 200 + H };
+            // Where nothing red of another program shows through.
+            let places = (0..8).map(|k| RectI { left: 40, top: 200 + k * 70, right: 40 + W, bottom: 200 + k * 70 + H });
+            let at = places.into_iter().find(|r| red(*r).is_none()).expect("a place without red on the screen");
             let ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP;
             let hwnd =
                 unsafe { CreateWindowExW(ex, w!("Static"), w!("Wyspa test"), WS_POPUP, at.left, at.top, W, H, None, None, None, None).unwrap() };
