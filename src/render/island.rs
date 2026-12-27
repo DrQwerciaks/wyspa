@@ -54,6 +54,8 @@ impl Feel {
 pub const OPENS: Feel = Feel { damping: 0.86, period: 2_100_000 };
 /// It closes a little sooner, and without going past.
 pub const CLOSES: Feel = Feel { damping: 1.0, period: 1_800_000 };
+/// After this (ms) a closing one is within some 2 % of its size. Windows calls the spring done only more than a second later.
+pub const CLOSED_MS: u32 = (CLOSES.period / 10_000 * 11 / 2) as u32;
 /// Highlights and the like: slightly under-damped, quick.
 const QUICK: Feel = Feel { damping: SPRING_DAMPING, period: SPRING_PERIOD_100NS };
 const SPRING_DAMPING: f32 = 0.82;

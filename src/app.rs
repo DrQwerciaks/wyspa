@@ -39,7 +39,7 @@ use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
 use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, presence, rest_size, seen};
 use crate::render::device::RenderDevice;
-use crate::render::island::IslandVisual;
+use crate::render::island::{CLOSED_MS, IslandVisual};
 use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
@@ -90,6 +90,8 @@ const TIMER_KEYS: usize = 10;
 const TIMER_AREA: usize = 13;
 /// The closed island's content comes as soon as the old one has faded, not when the shape has settled.
 const TIMER_BACK: usize = 14;
+/// With `always_hide`: the island has closed, as far as one can see.
+const TIMER_GONE: usize = 15;
 const AREA_AGAIN_MS: u32 = 400;
 /// Room between a bar along the top and the island below it (DIP): more
 /// than a dock grows under the pointer.
@@ -1017,9 +1019,15 @@ impl App {
         if held {
             self.visual.release_glass();
         }
-        // An animated one goes once it has shrunk (`finish_shrink`).
-        if (!animate || moved) && !self.seen_at(size) {
-            self.show_window(false);
+        if self.closing_to_nothing() {
+            if animate && !moved {
+                // It goes once it has shrunk.
+                unsafe {
+                    SetTimer(Some(self.hwnd()), TIMER_GONE, CLOSED_MS, None);
+                }
+            } else {
+                self.show_window(false);
+            }
         }
         Ok(())
     }
@@ -2184,8 +2192,17 @@ impl App {
                 unsafe {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_BACK);
                 }
-                // With `always_hide` it has to have closed first (`WM_APP_ANIM_DONE`).
+                // With `always_hide` it has to have closed first (`TIMER_GONE`).
                 if self.size != SizeClass::Expanded && !self.size.is_popup() && !self.closing_to_nothing() {
+                    self.finish_shrink();
+                }
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_GONE => {
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_GONE);
+                }
+                if self.closing_to_nothing() {
                     self.finish_shrink();
                 }
                 Some(LRESULT(0))
