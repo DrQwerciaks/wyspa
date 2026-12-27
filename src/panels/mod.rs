@@ -214,6 +214,10 @@ pub trait Panel {
     fn progress(&self) -> Option<f32> {
         None
     }
+    /// The lyrics that flow over the panel as it was last drawn.
+    fn lyrics(&self) -> Option<crate::render::verses::Lyrics> {
+        None
+    }
     /// Something live to show on the closed island (music playing).
     fn live(&self) -> Option<Live> {
         None

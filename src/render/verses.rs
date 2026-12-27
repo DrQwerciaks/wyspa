@@ -22,15 +22,23 @@ pub struct Verse {
     /// Until the line starts (less than 0: since it did), and how long it is sung (ms).
     pub starts_in: i64,
     pub sung: i64,
+    /// The song is paused: the light stands where it is.
+    pub still: bool,
 }
+
+/// What to show of the lyrics: the lines, where, how wide each is, and how big the text is.
+pub type Lyrics = (Verse, crate::layout::RectF, (f32, f32), f32);
 
 /// The room for the lines and their widths (DIP), and the screen's scale.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Room {
     pub x: f32,
+    pub y: f32,
     pub w: f32,
     pub h: f32,
     pub scale: f32,
+    /// Of the text (DIP).
+    pub size: f32,
 }
 
 /// The lines go up this much before the next is sung, to be there in time.
@@ -38,12 +46,18 @@ pub const LEAD_MS: u64 = 200;
 const MOVE_MS: i64 = 420;
 /// A clock this far off is a seek; less is a player's uneven report.
 const SLIP_MS: i64 = 150;
-const ROW_H: f32 = 16.0;
+/// On the closed island, and on the open one's Music tab.
+pub const SMALL: f32 = 12.0;
+pub const LARGE: f32 = 13.5;
 /// Of a line that isn't sung yet.
 const DIM: f32 = 0.42;
 
-pub fn style() -> TextStyle {
-    TextStyle { size: 12.0, weight: 600, ..TextStyle::default() }
+pub fn row_h(size: f32) -> f32 {
+    (size * 4.0 / 3.0).round()
+}
+
+pub fn style(size: f32) -> TextStyle {
+    TextStyle { size, weight: 600, ..TextStyle::default() }
 }
 
 /// How long `text` is sung when the next line comes `gap` ms later: until then, but no longer than words take, so a line before a long
@@ -113,36 +127,45 @@ impl Verses {
     pub fn show(&mut self, v: &Verse, room: Room, widths: (f32, f32), pen: &Pen) -> Result<()> {
         let mut goes_on = false;
         if let Some((was, r, t)) = &self.shown {
-            let steady = *r == room && t == pen.theme && (was.origin - v.origin).abs() <= SLIP_MS;
-            if steady && (was.at, &was.now, &was.next) == (v.at, &v.now, &v.next) {
+            let looks = *r == room && t == pen.theme;
+            let steady = looks && was.still == v.still && (was.origin - v.origin).abs() <= SLIP_MS;
+            if looks && (was.at, &was.now, &was.next) == (v.at, &v.now, &v.next) {
+                if steady {
+                    return Ok(());
+                }
+                // Paused, or somebody moved within the line: only the light does.
+                if let Some(row) = self.now.as_ref().filter(|r| !r.text.is_empty()) {
+                    self.sing(row, v, room.w * room.scale)?;
+                }
+                self.shown = Some((v.clone(), room, pen.theme.clone()));
                 return Ok(());
             }
             goes_on = steady && v.at == was.at + 1 && self.next.as_ref().is_some_and(|n| n.text == v.now);
         }
-        let s = room.scale;
-        self.layer.SetOffset(Vector3 { x: room.x * s, y: 0.0, z: 0.0 })?;
+        let (s, row_h) = (room.scale, row_h(room.size));
+        self.layer.SetOffset(Vector3 { x: room.x * s, y: room.y * s, z: 0.0 })?;
         self.layer.SetSize(Vector2 { x: room.w * s, y: room.h * s })?;
-        let top = (room.h / 2.0 - ROW_H) * s;
-        let (first, second) = (top, top + ROW_H * s);
+        let top = (room.h / 2.0 - row_h) * s;
+        let (first, second) = (top, top + row_h * s);
         if goes_on {
             if let Some(old) = self.gone.take() {
                 self.layer.Children()?.Remove(&old.root)?;
             }
             if let Some(old) = self.now.take() {
-                self.go(&old.root, first - ROW_H * s, 0.0)?;
+                self.go(&old.root, first - row_h * s, 0.0)?;
                 self.gone = Some(old);
             }
             if let Some(row) = self.next.take() {
                 self.go(&row.root, first, 1.0)?;
                 self.now = Some(row);
             }
-            let row = self.row(&v.next, widths.1, second + ROW_H * s, s, pen)?;
+            let row = self.row(&v.next, widths.1, second + row_h * s, room, pen)?;
             self.go(&row.root, second, 1.0)?;
             self.next = Some(row);
         } else {
             self.empty()?;
-            let now = self.row(&v.now, widths.0, first, s, pen)?;
-            let next = self.row(&v.next, widths.1, second, s, pen)?;
+            let now = self.row(&v.now, widths.0, first, room, pen)?;
+            let next = self.row(&v.next, widths.1, second, room, pen)?;
             self.go(&now.root, first, 1.0)?;
             self.go(&next.root, second, 1.0)?;
             (self.now, self.next) = (Some(now), Some(next));
@@ -155,13 +178,14 @@ impl Verses {
     }
 
     /// A dimmed line at `y`, not to be seen yet.
-    fn row(&self, text: &str, w: f32, y: f32, s: f32, pen: &Pen) -> Result<Row> {
+    fn row(&self, text: &str, w: f32, y: f32, room: Room, pen: &Pen) -> Result<Row> {
         let c = &self.c;
-        let size = Vector2 { x: (w.ceil() + 2.0) * s, y: ROW_H * s };
+        let (s, row_h) = (room.scale, row_h(room.size));
+        let size = Vector2 { x: (w.ceil() + 2.0) * s, y: row_h * s };
         let surface = pen.dev.create_surface(size.x, size.y)?;
         draw_on(&surface, &pen.dev.dwrite, pen.cache, pen.theme, s, |p| {
-            let r = crate::layout::RectF { x: 0.0, y: 0.0, w: w.ceil() + 2.0, h: ROW_H };
-            p.text(text, r, &TextStyle { color: p.theme.text, ..style() });
+            let r = crate::layout::RectF { x: 0.0, y: 0.0, w: w.ceil() + 2.0, h: row_h };
+            p.text(text, r, &TextStyle { color: p.theme.text, ..style(room.size) });
         })?;
         let brush = c.CreateSurfaceBrushWithSurface(&surface)?;
         brush.SetStretch(CompositionStretch::None)?;
@@ -201,10 +225,14 @@ impl Verses {
         let left = ((1.0 - done) * v.sung as f32) as i64;
         let (light, slide) = (self.c.CreateScalarKeyFrameAnimation()?, self.c.CreateScalarKeyFrameAnimation()?);
         let even = self.c.CreateLinearEasingFunction()?;
+        if v.still {
+            light.InsertKeyFrame(1.0, row.w * (1.0 - done))?;
+            slide.InsertKeyFrame(1.0, -moved(row.w, room, row.w * done))?;
+        }
         // The line moves only between the first and the last of these.
         let turns = [done, (room / 2.0 / row.w).clamp(done, 1.0), (1.0 - room / 2.0 / row.w).clamp(done, 1.0), 1.0];
         let mut last = -1.0;
-        for t in turns {
+        for t in turns.into_iter().filter(|_| !v.still) {
             let k = if done < 1.0 { (t - done) / (1.0 - done) } else { 1.0 };
             if k <= last {
                 continue;
@@ -214,8 +242,8 @@ impl Verses {
             slide.InsertKeyFrameWithEasingFunction(k, -moved(row.w, room, row.w * t), &even)?;
         }
         let run = |a: &ScalarKeyFrameAnimation| {
-            a.SetDuration(ms(left))?;
-            a.SetDelayTime(TimeSpan { duration: v.starts_in.max(0) * 10_000 })
+            a.SetDuration(ms(if v.still { 1 } else { left }))?;
+            a.SetDelayTime(TimeSpan { duration: if v.still { 0 } else { v.starts_in.max(0) * 10_000 } })
         };
         run(&light)?;
         run(&slide)?;

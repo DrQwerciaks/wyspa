@@ -119,7 +119,7 @@ const RING_GAP: f32 = 7.0;
 /// The tab last open.
 const TAB_FILE: &str = "tab.json";
 /// The lines sung now, where they go, and how wide they are.
-type Lyrics = (crate::render::verses::Verse, RectF, (f32, f32));
+use crate::render::verses::Lyrics;
 /// Whether it is pushed up behind the screen's edge.
 const PUSHED_FILE: &str = "pushed.json";
 /// The open island's grip at the bottom (DIP), and the height around it that takes hold.
@@ -230,7 +230,7 @@ pub struct App {
     handle: Option<Handle>,
     /// Where on the screen the open island was taken hold of (y).
     grab: Option<i32>,
-    /// What the closed island shows of the lyrics: where, and how wide the lines are.
+    /// What the island shows of the lyrics, as it was last drawn.
     lyrics: Option<Lyrics>,
     tray: Tray,
     taskbar_created: u32,
@@ -363,8 +363,8 @@ fn draw_closed(
                         let soft = TextStyle { size: 11.0, ..TextStyle::default() };
                         let wide = p.text_width(&l.title, &bold).max(p.text_width(count.as_deref().unwrap_or(&l.artist), &soft)).ceil() + 2.0;
                         let (name, room) = name_and_lyrics(area, wide);
-                        let st = crate::render::verses::style();
-                        lyrics = Some((v.clone(), room, (p.text_width(&v.now, &st), p.text_width(&v.next, &st))));
+                        let st = crate::render::verses::style(crate::render::verses::SMALL);
+                        lyrics = Some((v.clone(), room, (p.text_width(&v.now, &st), p.text_width(&v.next, &st)), st.size));
                         name
                     });
                     draw_live_title(p, name.unwrap_or(area), l, theme, count.as_deref());
@@ -1147,6 +1147,7 @@ impl App {
                         draw_update(p, full, order.len(), &mut hits);
                     }
                     panels[active].draw(p, area, &mut hits);
+                    lyrics = panels[active].lyrics();
                     let grip = RectF { x: full.x + (full.w - GRIP.0) / 2.0, y: full.y + full.h - GRIP.1 - 5.0, w: GRIP.0, h: GRIP.1 };
                     p.round_rect(grip, GRIP.1 / 2.0, crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x48));
                 }
@@ -1233,12 +1234,14 @@ impl App {
         t.visual.set_bars(live.filter(|_| matches!(size, SizeClass::Collapsed | SizeClass::Music)).map(|l| bars_place(island, size, scale, l.color)))?;
         if t.visual.bars_shown() {
             match &lyrics {
-                Some((v, r, widths)) => {
+                Some((v, r, widths, text)) => {
                     let pen = crate::render::verses::Pen { dev: &self.dev, cache: &self.text, theme: &base };
-                    t.visual.verses.show(v, crate::render::verses::Room { x: r.x, w: r.w, h: r.h, scale }, *widths, &pen)?;
+                    t.visual.verses.show(v, crate::render::verses::Room { x: r.x, y: r.y, w: r.w, h: r.h, scale, size: *text }, *widths, &pen)?;
                 }
                 None => t.visual.verses.hide()?,
             }
+        } else {
+            t.visual.verses.hide()?;
         }
         if t.size.replace(size).is_none() {
             t.show();
@@ -1277,6 +1280,8 @@ impl App {
             self.ears = None;
         }
         let _ = self.visual.set_bars(None);
+        self.lyrics = None;
+        let _ = self.visual.verses.hide();
     }
 
     /// The closed island is on its way: its content comes once the old one is gone.
@@ -1286,16 +1291,17 @@ impl App {
         }
     }
 
-    /// The lyrics come and go with the bars.
+    /// The closed island's lyrics come and go with the bars.
     fn update_lyrics(&mut self) {
-        if !self.visual.bars_shown() {
+        if !self.visual.bars_shown() && self.size != SizeClass::Expanded {
+            let _ = self.visual.verses.hide();
             return;
         }
         let theme = self.cfg.current.active_theme();
         let pen = crate::render::verses::Pen { dev: &self.dev, cache: &self.text, theme };
         let done = match &self.lyrics {
-            Some((v, r, widths)) => {
-                let room = crate::render::verses::Room { x: r.x, w: r.w, h: r.h, scale: self.monitor.scale };
+            Some((v, r, widths, text)) => {
+                let room = crate::render::verses::Room { x: r.x, y: r.y, w: r.w, h: r.h, scale: self.monitor.scale, size: *text };
                 self.visual.verses.show(v, room, *widths, &pen)
             }
             None => self.visual.verses.hide(),

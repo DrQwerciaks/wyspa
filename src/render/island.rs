@@ -587,7 +587,6 @@ impl IslandVisual {
     /// `h` tall, in `color`; `None` hides and stops them.
     pub fn set_bars(&mut self, place: Option<(f32, f32, f32, f32, Rgba)>) -> Result<()> {
         let Some((x, y, h, scale, col)) = place else {
-            self.verses.hide()?;
             if self.bars_on {
                 for b in &self.bar_sprites {
                     b.StopAnimation(&HSTRING::from("Scale.Y"))?;
@@ -727,17 +726,17 @@ mod tests {
     #[test]
     #[ignore = "shows a window and reads its pixels"]
     fn live_the_light_goes_through_the_line_in_time() {
-        use crate::render::verses::{Pen, Room, Verse, style};
+        use crate::render::verses::{Pen, Room, SMALL, Verse, style};
         let (stage, mut v) = Stage::new();
         let theme = solid(Rgba(0, 0, 0, 255));
         v.set_theme(&theme).unwrap();
         v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2::default(), 0.0, None, 0.0, false).unwrap();
         let cache = crate::ui::painter::TextCache::default();
-        let room = Room { x: 100.0, w: 200.0, h: 34.0, scale: 1.0 };
+        let room = Room { x: 100.0, y: 0.0, w: 200.0, h: 34.0, scale: 1.0, size: SMALL };
         let lines = ["HHHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH", "HHHH HHHH"];
         let width = |t: &str| {
             let mut w = 0.0;
-            crate::ui::painter::draw_on(v.content_surface(), &stage.dev.dwrite, &cache, &theme, 1.0, |p| w = p.text_width(t, &style())).unwrap();
+            crate::ui::painter::draw_on(v.content_surface(), &stage.dev.dwrite, &cache, &theme, 1.0, |p| w = p.text_width(t, &style(SMALL))).unwrap();
             w
         };
         let widths = lines.map(width);
@@ -748,7 +747,7 @@ mod tests {
         };
         let mut wrong = Vec::new();
         for i in 0..2 {
-            let verse = Verse { at: i + 1, now: lines[i].into(), next: lines[i + 1].into(), origin: 0, starts_in: 200, sung: 2_000 };
+            let verse = Verse { at: i + 1, now: lines[i].into(), next: lines[i + 1].into(), origin: 0, starts_in: 200, sung: 2_000, still: false };
             v.verses.show(&verse, room, (widths[i], widths[i + 1]), &Pen { dev: &stage.dev, cache: &cache, theme: &theme }).unwrap();
             let start = Instant::now();
             let mut seen = Vec::new();
