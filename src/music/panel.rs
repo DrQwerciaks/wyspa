@@ -232,6 +232,9 @@ pub struct MusicPanel {
     audio: Option<Audio>,
     volume: Option<(f32, bool)>,
     volume_key: Option<String>,
+    /// The player that was read for, and when.
+    volume_of: Option<(String, bool)>,
+    volume_at: u64,
     /// For while nothing plays.
     last: Option<empty::Last>,
     places: Vec<empty::Place>,
@@ -258,6 +261,8 @@ impl MusicPanel {
             audio: None,
             volume: None,
             volume_key: None,
+            volume_of: None,
+            volume_at: 0,
             last: None,
             places: Vec::new(),
         }
@@ -381,6 +386,9 @@ struct Found {
     duration_ms: u64,
     lines: Vec<LyricLine>,
 }
+
+/// The player's volume is read again after this, when nothing else calls for it.
+const VOLUME_MS: u64 = 2_000;
 
 /// After this many ms a song nobody could say anything about is asked about again.
 const LYRICS_REST_MS: u64 = 30_000;
@@ -547,7 +555,12 @@ impl Panel for MusicPanel {
                 }
                 self.update_art(ctx);
                 self.maybe_fetch_lyrics(ctx);
-                self.refresh_volume();
+                // (it asks Windows for every program's sound: not at each word of the player)
+                let who = self.snap.as_ref().map(|s| (s.app_id.clone(), s.playing));
+                if who != self.volume_of || now_ms() >= self.volume_at + VOLUME_MS {
+                    (self.volume_of, self.volume_at) = (who, now_ms());
+                    self.refresh_volume();
+                }
                 true
             }
             AppEvent::Volume { level, muted } => {
