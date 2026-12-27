@@ -20,7 +20,7 @@ use crate::taskbar::clock::{clock_text, time_of};
 use crate::ui::confirm::{Confirm, question};
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::painter::{Align, Painter, TextStyle, ink_on};
 
 /// The day's column, and the space between it and the month (DIP).
 const DAY_W: f32 = 196.0;
@@ -203,7 +203,7 @@ impl CalendarPanel {
     /// The box for a new one, and above it what is understood so far.
     fn draw_write(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, r.h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, if self.field.active() { 0x2A } else { 0x17 }));
+        p.field(r, self.field.active());
         p.icon(GLYPH_ADD, RectF { x: r.x + 10.0, w: 14.0, ..r }, 10.0, theme.accent);
         self.field.draw(p, RectF { x: r.x + 31.0, w: r.w - 43.0, ..r }, tr("Add a reminder, e.g. Meeting 15:30"), 12.5);
         hits.push(HitRegion { rect: r, action: Action::Cal(CalAction::Write), drag: false });
@@ -235,7 +235,7 @@ impl CalendarPanel {
             // As wide as its word needs, at least as before.
             let w = (p.text_width(tr("Today"), &st).ceil() + 20.0).max(54.0);
             let b = RectF { x: back.x - 4.0 - w, y: r.y + 2.0, w, h: r.h - 4.0 };
-            p.round_rect(b, b.h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x1F));
+            p.button(b);
             p.text(tr("Today"), b, &st);
             hits.push(HitRegion { rect: b, action: Action::Cal(CalAction::Today), drag: false });
         }
@@ -255,7 +255,7 @@ impl CalendarPanel {
             let ours = Month::of(*d) == self.month;
             let color = if *d == today {
                 p.round_rect(mark, MARK / 2.0, theme.accent);
-                on_accent(theme.accent)
+                ink_on(theme.accent)
             } else {
                 if *d == self.picked {
                     p.round_rect(mark, MARK / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x2E));
@@ -266,7 +266,7 @@ impl CalendarPanel {
             let weight = if *d == today || *d == self.picked { 700 } else { 400 };
             let mine = self.reminders.on(*d).iter().any(|r| !r.said).then_some(theme.accent);
             let dots: Vec<Rgba> = mine.into_iter().chain(feeds::colours_on(*d)).take(MOST_DOTS).collect();
-            let dots: Vec<Rgba> = if *d == today { dots.iter().map(|_| on_accent(theme.accent)).collect() } else { dots };
+            let dots: Vec<Rgba> = if *d == today { dots.iter().map(|_| ink_on(theme.accent)).collect() } else { dots };
             for (k, c) in dots.iter().enumerate() {
                 let x = cell.x + cw / 2.0 + (k as f32 - (dots.len() as f32 - 1.0) / 2.0) * DOT_GAP;
                 p.circle(x, mark.y + MARK - 3.5, 1.8, *c);
@@ -382,12 +382,6 @@ impl Row {
         p.draw_lines(l, r.x + 20.0, r.y + ROW_H - 4.0, time.color);
         p.pop_clip();
     }
-}
-
-/// Black or white, whichever reads better on the accent.
-fn on_accent(c: Rgba) -> Rgba {
-    let light = 0.299 * f32::from(c.0) + 0.587 * f32::from(c.1) + 0.114 * f32::from(c.2);
-    if light > 140.0 { Rgba(0x10, 0x10, 0x12, 0xFF) } else { Rgba(0xFF, 0xFF, 0xFF, 0xFF) }
 }
 
 impl Panel for CalendarPanel {
@@ -565,8 +559,8 @@ mod tests {
 
     #[test]
     fn numbers_stay_readable_on_any_accent() {
-        assert_eq!(on_accent(Rgba(0x2B, 0xE4, 0xEA, 0xFF)).0, 0x10);
-        assert_eq!(on_accent(Rgba(0x10, 0x20, 0x90, 0xFF)).0, 0xFF);
+        assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)).0, 0x10);
+        assert_eq!(ink_on(Rgba(0x10, 0x20, 0x90, 0xFF)).0, 0xFF);
     }
 
     /// Its other looks: typing with a full day, and an empty day.

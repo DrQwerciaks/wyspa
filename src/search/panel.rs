@@ -265,7 +265,7 @@ impl SearchPanel {
         let f = &self.found[i];
         let here = i == self.selected && !self.waits_for_word();
         if here {
-            p.round_rect(r, 9.0, faint(theme.text, 0x1C));
+            p.chosen(r);
         }
         let x = self.draw_icon(p, r, f);
         hits.push(HitRegion { rect: r, action: Action::Search(SearchAction::Open(i)), drag: false });
@@ -315,7 +315,7 @@ impl SearchPanel {
         let f = &self.found[i];
         let here = i == self.selected && !self.waits_for_word();
         if here {
-            p.round_rect(r, 9.0, faint(theme.text, 0x1C));
+            p.chosen(r);
         }
         let x = self.draw_icon(p, r, f);
         let cross = RectF { x: r.x + r.w - FORGET_W - 4.0, w: FORGET_W, ..r };
@@ -385,7 +385,7 @@ impl Panel for SearchPanel {
         self.confirm.look();
         let theme = p.theme.clone();
         let bar = RectF { h: FIELD_H, ..area };
-        p.round_rect(bar, FIELD_H / 2.0, faint(theme.text, if self.field.active() { 0x20 } else { 0x14 }));
+        p.field(bar, self.field.active());
         p.icon(GLYPH_SEARCH, RectF { x: bar.x + 8.0, w: 28.0, ..bar }, 14.0, theme.subtext);
         self.field.draw(p, RectF { x: bar.x + 40.0, w: bar.w - 56.0, ..bar }, tr("Search"), 14.0);
         hits.push(HitRegion { rect: bar, action: Action::Search(SearchAction::Focus), drag: false });

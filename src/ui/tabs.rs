@@ -43,7 +43,7 @@ pub fn draw_update(p: &mut Painter, full: RectF, tabs: usize, hits: &mut Vec<Hit
     let word = tr("Update");
     let r = update_place(full, tabs, p.text_width(word, &st).ceil() + 20.0);
     let accent = p.theme.accent;
-    p.round_rect(r, r.h / 2.0, accent);
+    p.round_rect(r, TAB_RADIUS, accent);
     if r.w < UPDATE_W {
         p.icon('\u{E896}', r, 11.0, INK);
     } else {

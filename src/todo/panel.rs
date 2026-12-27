@@ -120,7 +120,7 @@ impl TodoPanel {
 
     fn draw_write(&self, p: &mut Painter, r: RectF, now: i64, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, r.h / 2.0, faint(theme.text, if self.field.active() { 0x2A } else { 0x17 }));
+        p.field(r, self.field.active());
         p.icon(GLYPH_ADD, RectF { x: r.x + 10.0, w: 14.0, ..r }, 10.0, theme.accent);
         // While typing, the day that is understood shows at the end.
         let when = parse(&self.field.text, now).and_then(|(_, due)| due).filter(|_| self.field.active()).map(|at| format!("{}  ·  Enter", when_text(at, now)));
@@ -177,7 +177,7 @@ impl TodoPanel {
             let b = if asks {
                 question(p, b, tr("Clear?"))
             } else {
-                p.round_rect(b, b.h / 2.0, faint(theme.text, 0x1C));
+                p.button(b);
                 p.text(tr("Clear"), b, &TextStyle { size: 11.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() });
                 b
             };

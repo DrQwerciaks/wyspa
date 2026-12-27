@@ -4,7 +4,7 @@
 use crate::clipboard::panel::{clear_confirmed, tick_ms};
 use crate::config::Rgba;
 use crate::layout::RectF;
-use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::painter::{Align, CONTROL_RADIUS, Painter, TextStyle};
 
 /// What takes something away, and what went wrong.
 pub const DANGER: Rgba = Rgba(0xFF, 0x6B, 0x62, 0xFF);
@@ -77,9 +77,15 @@ pub fn question(p: &mut Painter, button: RectF, words: &str) -> RectF {
     let w = question_w(p, button, words);
     let h = button.h.min(MOST_H);
     let r = RectF { x: button.x + button.w - w, y: button.y + (button.h - h) / 2.0, w, h };
-    p.round_rect(r, h / 2.0, Rgba(DANGER.0, DANGER.1, DANGER.2, 0x33));
-    p.text(words, r, &TextStyle { size: TEXT, weight: 600, color: DANGER, align: Align::Center, ..TextStyle::default() });
+    alert(p, r, words);
     r
+}
+
+/// A button that takes something away or ends it, filling `r`.
+pub fn alert(p: &mut Painter, r: RectF, words: &str) {
+    p.round_rect(r, CONTROL_RADIUS, Rgba(DANGER.0, DANGER.1, DANGER.2, 0x26));
+    p.round_rect_stroke(r, CONTROL_RADIUS, 1.0, Rgba(DANGER.0, DANGER.1, DANGER.2, 0x66));
+    p.text(words, r, &TextStyle { size: TEXT, weight: 600, color: DANGER, align: Align::Center, ..TextStyle::default() });
 }
 
 #[cfg(test)]

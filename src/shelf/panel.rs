@@ -20,7 +20,7 @@ use crate::search::shell::show_in_folder;
 use crate::tools::panel::fitted;
 use crate::ui::confirm::{ASKING_MS, Confirm, DANGER, question, question_w};
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::painter::{Align, CONTROL_RADIUS, Painter, TextStyle};
 use crate::{kept, log, tools};
 
 const HEAD: f32 = 26.0;
@@ -88,21 +88,11 @@ fn zones(area: RectF, convert: bool) -> (RectF, Option<RectF>) {
     (RectF { w, ..area }, Some(RectF { x: area.x + w + GAP, w: area.w - w - GAP, ..area }))
 }
 
-/// A glyph, a title and a line below it, in the middle of `r`.
 /// How wide the Copy / Move switch is: each half fits the longer word.
 fn switch_w(p: &Painter) -> f32 {
     let st = TextStyle { size: 12.0, weight: 600, ..TextStyle::default() };
     let words = [tr("Copy"), tr("Move")].map(|w| p.text_width(w, &st).ceil() + 16.0);
     (2.0 * words[0].max(words[1])).max(SWITCH_W)
-}
-
-fn sign(p: &mut Painter, r: RectF, glyph: char, color: Rgba, title: &str, detail: &str) {
-    let theme = p.theme.clone();
-    let mid = r.y + r.h / 2.0;
-    p.icon(glyph, RectF { y: mid - 45.0, h: 33.0, ..r }, 27.0, color);
-    let st = TextStyle { size: 14.0, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
-    p.text(title, RectF { y: mid - 4.0, h: 20.0, ..r }, &st);
-    p.text(detail, RectF { y: mid + 17.0, h: 18.0, ..r }, &TextStyle { size: 12.0, weight: 400, color: theme.subtext, ..st });
 }
 
 impl ShelfPanel {
@@ -185,8 +175,8 @@ impl ShelfPanel {
         let (keep, to_tools) = zones(area, convert);
         let for_tools = self.for_tools(convert);
         let mut zone = |r: RectF, glyph, title: &str, detail: &str, on: bool| {
-            p.round_rect(r, RADIUS, if on { faint(theme.accent, 0x3A) } else { faint(theme.text, 0x12) });
-            sign(p, r, glyph, if on { theme.accent } else { theme.subtext }, title, detail);
+            if on { p.round_rect(r, RADIUS, faint(theme.accent, 0x3A)) } else { p.card(r, RADIUS) }
+            p.sign(r, glyph, if on { theme.accent } else { theme.subtext }, title, detail);
         };
         zone(keep, GLYPH_SHELF, tr("Keep on the shelf"), tr("To drag out again anywhere"), !for_tools);
         if let Some(r) = to_tools {
@@ -211,7 +201,7 @@ impl ShelfPanel {
             let icon = if glyph.is_some() { 20.0 } else { 0.0 };
             let tw = p.text_width(label, &mid).ceil() + 1.0;
             let b = RectF { x: right - tw - icon - 24.0, w: tw + icon + 24.0, ..r };
-            p.round_rect(b, b.h / 2.0, faint(theme.text, 0x1C));
+            p.button(b);
             if let Some(g) = glyph {
                 p.icon(g, RectF { x: b.x + 12.0, w: 14.0, ..b }, 12.0, theme.accent);
             }
@@ -236,13 +226,13 @@ impl ShelfPanel {
         let theme = p.theme.clone();
         let sw = switch_w(p);
         let whole = RectF { x: r.x + r.w - sw, w: sw, ..r };
-        p.round_rect(whole, whole.h / 2.0, faint(theme.text, 0x12));
+        p.button(whole);
         let w = sw / 2.0;
         for (i, (label, moves)) in [(tr("Copy"), false), (tr("Move"), true)].into_iter().enumerate() {
             let half = RectF { x: whole.x + i as f32 * w, w, ..whole };
             let on = self.moves == moves;
             if on {
-                p.round_rect(half.inset(2.0), half.h / 2.0 - 2.0, faint(theme.accent, 0x40));
+                p.round_rect(half.inset(2.0), CONTROL_RADIUS - 2.0, faint(theme.accent, 0x40));
             }
             let color = if on { theme.text } else { theme.subtext };
             p.text(label, half, &TextStyle { size: 12.0, weight: 600, color, align: Align::Center, ..TextStyle::default() });
@@ -253,7 +243,7 @@ impl ShelfPanel {
     fn draw_tile(&self, p: &mut Painter, r: RectF, i: &Item, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let gone = self.gone.contains(&i.path);
-        p.round_rect(r, 10.0, faint(theme.text, if gone { 0x08 } else { 0x12 }));
+        p.card(r, RADIUS);
         let place = RectF { x: r.x + (r.w - PICTURE) / 2.0, y: r.y + 9.0, w: PICTURE, h: PICTURE };
         match self.pictures.get(&i.path).filter(|_| !gone) {
             Some(b) => {
@@ -332,7 +322,7 @@ impl Panel for ShelfPanel {
         if self.items.is_empty() {
             let theme = p.theme.clone();
             p.card(area, RADIUS);
-            sign(p, area, GLYPH_SHELF, theme.subtext, tr("Drop files here"), tr("Then go to another folder or app and drag them out again"));
+            p.sign(area, GLYPH_SHELF, theme.subtext, tr("Drop files here"), tr("Then go to another folder or app and drag them out again"));
             return;
         }
         self.draw_head(p, RectF { h: HEAD, ..area }, hits);

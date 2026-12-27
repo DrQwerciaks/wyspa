@@ -107,7 +107,7 @@ impl TimePanel {
             let st = TextStyle { size: 12.0, weight: 600, color: if on { theme.text } else { theme.subtext }, align: Align::Center, ..TextStyle::default() };
             let b = RectF { x, w: p.text_width(label, &st).ceil() + 24.0, h: PILL_H, ..r };
             if on {
-                p.round_rect(b, b.h / 2.0, faint(theme.text, 0x1F));
+                p.chosen(b);
             }
             p.text(label, b, &st);
             hits.push(HitRegion { rect: b, action: Action::Time(action), drag: false });
@@ -160,11 +160,7 @@ impl TimePanel {
         let theme = p.theme.clone();
         let apps = self.log.apps(self.days(today));
         let Some(most) = apps.first().map(|a| a.front.max(1) as f32) else {
-            let mid = r.y + r.h / 2.0;
-            let st = TextStyle { size: 13.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
-            p.icon(GLYPH_TIME, RectF { y: mid - 44.0, h: 30.0, ..r }, 24.0, theme.subtext);
-            p.text(tr("Nothing counted here yet"), RectF { y: mid - 6.0, h: 20.0, ..r }, &st);
-            p.text(tr("It stays on your PC. Off in Settings, Tabs."), RectF { y: mid + 14.0, h: 18.0, ..r }, &TextStyle { size: 12.0, weight: 400, color: theme.subtext, ..st });
+            p.sign(r, GLYPH_TIME, theme.subtext, tr("Nothing counted here yet"), tr("It stays on your PC. Off in Settings, Tabs."));
             return;
         };
         let shown = apps.len().min(MOST);
