@@ -415,6 +415,7 @@ Recent
 Recovery
 Reminder
 Remote Desktop
+Remove?
 Restart
 Right
 Ripple Island Settings
@@ -463,6 +464,7 @@ Shrink to a thin line so it never covers tabs
 Side
 Sign-in options
 Size
+Skip this app?
 Snow
 Solid when closed
 Song title on the closed island

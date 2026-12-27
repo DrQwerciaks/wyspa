@@ -123,6 +123,8 @@ Data usage	Veri kullanımı
 Date and time	Tarih ve saat
 Default apps	Varsayılan uygulamalar
 Delete it?	Silinsin mi?
+Remove?	Kaldırılsın mı?
+Skip this app?	Uygulama atlansın mı?
 Desktop PCs only	Yalnızca masaüstü bilgisayarlar
 Disabled	Devre dışı
 Disconnect	Bağlantıyı kes
