@@ -242,8 +242,8 @@ impl Default for Theme {
 }
 
 /// Every tab, in the usual order.
-pub const PANELS: [&str; 17] = [
-    "music", "files", "search", "ai", "calendar", "todo", "notes", "clock", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "screentime", "clipboard", "notifications", "controls",
+pub const PANELS: [&str; 18] = [
+    "music", "files", "search", "ai", "calendar", "todo", "notes", "clock", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "terminal", "screentime", "clipboard", "notifications", "controls",
 ];
 
 /// Which tabs there were when `panels` was written.
@@ -392,6 +392,14 @@ pub struct AiApp {
     pub name: String,
     /// What opens: `https://…`, a program's path or `shell:AppsFolder\<id>`.
     pub target: String,
+}
+
+/// The Terminal tab.
+#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct TerminalCfg {
+    /// What commands run in.
+    pub shell: crate::terminal::Shell,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -870,6 +878,7 @@ pub struct Config {
     pub preview: PreviewCfg,
     pub screenshots: ScreenshotsCfg,
     pub ai: AiCfg,
+    pub terminal: TerminalCfg,
 }
 
 impl Default for Config {
@@ -894,6 +903,7 @@ impl Default for Config {
             preview: PreviewCfg::default(),
             screenshots: ScreenshotsCfg::default(),
             ai: AiCfg::default(),
+            terminal: TerminalCfg::default(),
         };
         c.add_builtin_themes();
         c

@@ -319,7 +319,6 @@ impl Panel for NotifPanel {
             NotifAction::SwitchSort => {
                 self.sort = self.sort.other();
                 self.scroll = 0.0;
-                self.clear_armed = None;
                 if let Err(e) = crate::settings::edit::save_key("notifications", "sort", &crate::settings::edit::toml_string(self.sort.name())) {
                     crate::log::debug(&format!("notification sort not saved: {e}"));
                 }
