@@ -127,7 +127,7 @@ impl NotesPanel {
     fn draw_list(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let new = RectF { h: ROW_H, ..r };
-        p.round_rect(new, ROW_H / 2.0, faint(theme.text, 0x1C));
+        p.button(new);
         p.icon(GLYPH_NEW, RectF { x: new.x + 10.0, w: 16.0, ..new }, 11.0, theme.accent);
         let full = self.notes.iter().filter(|n| !n.is_blank()).count() >= MOST;
         p.text(if full { tr("No more fit") } else { tr("New note") }, RectF { x: new.x + 34.0, w: new.w - 40.0, ..new }, &TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() });
@@ -145,7 +145,7 @@ impl NotesPanel {
             }
             let on = i == self.open;
             if on {
-                p.round_rect(row, 9.0, faint(theme.text, 0x1C));
+                p.chosen(row);
             }
             let color = if on { theme.text } else { theme.subtext };
             p.text(n.title(), RectF { x: row.x + 12.0, w: row.w - 20.0, ..row }, &TextStyle { size: 12.5, weight: if on { 600 } else { 400 }, color, ..TextStyle::default() });
@@ -158,7 +158,10 @@ impl NotesPanel {
 
     fn draw_note(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, RADIUS, faint(theme.text, if self.text.keys.active() { 0x1C } else { 0x12 }));
+        p.card(r, RADIUS);
+        if self.text.keys.active() {
+            p.round_rect(r, RADIUS, faint(theme.text, 0x0A));
+        }
         let foot = RectF { x: r.x + PAD, y: r.y + r.h - FOOT_H - 6.0, w: r.w - 2.0 * PAD, h: FOOT_H };
         let area = RectF { x: r.x + PAD, y: r.y + PAD - 2.0, w: r.w - 2.0 * PAD, h: foot.y - r.y - PAD - 2.0 };
         self.text.draw(p, area, tr("Write something down…"), TEXT);

@@ -9,7 +9,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use super::listener::{Listener, has_package_identity};
 use super::store::{NotifItem, NotifStore, is_muted, muted_with};
 use crate::clipboard::panel::relative_time;
-use crate::config::Rgba;
 use crate::events::AppEvent;
 use crate::i18n::tr;
 use crate::layout::RectF;
@@ -18,7 +17,7 @@ use crate::popups::PopupKind;
 use crate::setup::identity::{self, Outcome};
 use crate::ui::confirm::{ASKING_MS, Confirm, DANGER, question};
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::painter::{Align, CONTROL_RADIUS, Painter, TextStyle, ink_on};
 
 const HEAD_H: f32 = 24.0;
 const GROUP_H: f32 = 22.0;
@@ -130,17 +129,12 @@ impl NotifPanel {
 
     fn draw_message(&self, p: &mut Painter, r: RectF, title: &str, sub: &str) {
         let theme = p.theme.clone();
-        let mid = r.y + r.h / 2.0;
-        p.icon(GLYPH_BELL, RectF { y: mid - 46.0, h: 30.0, ..r }, 22.0, theme.subtext);
-        let t = TextStyle { size: 14.0, weight: 700, color: theme.text, align: Align::Center, ..TextStyle::default() };
-        p.text(title, RectF { y: mid - 10.0, h: 20.0, ..r }, &t);
-        let s = TextStyle { size: 12.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
-        p.text(sub, RectF { y: mid + 12.0, h: 18.0, ..r }, &s);
+        p.sign(r, GLYPH_BELL, theme.subtext, title, sub);
     }
 
     fn draw_head(&self, p: &mut Painter, r: RectF, count: usize, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        let t = TextStyle { size: 13.0, weight: 700, color: theme.text, ..TextStyle::default() };
+        let t = TextStyle { size: 13.0, weight: 600, color: theme.text, ..TextStyle::default() };
         let title = tr("Notifications");
         let tw = p.text_width(title, &t).ceil().min(r.w * 0.5);
         p.text(title, RectF { w: tw + 2.0, ..r }, &t);
@@ -156,7 +150,7 @@ impl NotifPanel {
         let b = if self.confirm.asks(&NotifAction::DismissAll) {
             question(p, b, tr("Clear all?"))
         } else {
-            p.round_rect(b, r.h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x1C));
+            p.button(b);
             p.text(label, b, &st);
             b
         };
@@ -165,7 +159,7 @@ impl NotifPanel {
 
     fn draw_item(&self, p: &mut Painter, r: RectF, it: &NotifItem, now: i64, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, 12.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x12));
+        p.card(r, 8.0);
         hits.push(HitRegion { rect: r, action: Action::Notif(NotifAction::Open(it.id)), drag: false });
         // The app's own picture says who sent it (#24).
         let pic = RectF { x: r.x + 12.0, y: r.y + (r.h - APP_ICON) / 2.0, w: APP_ICON, h: APP_ICON };
@@ -175,7 +169,7 @@ impl NotifPanel {
         }
         let x = pic.x + pic.w + 10.0;
         let w = r.x + r.w - 94.0 - x;
-        let title = TextStyle { size: 12.5, weight: 700, color: theme.text, ..TextStyle::default() };
+        let title = TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() };
         p.text(&it.title, RectF { x, y: r.y + 8.0, w, h: 18.0 }, &title);
         let body = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
         let line = it.body.lines().next().unwrap_or("");
@@ -218,12 +212,11 @@ impl Panel for NotifPanel {
             Access::NoIdentity => {
                 self.draw_message(p, RectF { h: area.h - 40.0, ..area }, tr("Notifications need your permission"), tr("Windows asks once; Wyspa then restarts"));
                 let accent = p.theme.accent;
-                let ink = Rgba(0x10, 0x10, 0x12, 0xFF);
-                let st = TextStyle { size: 12.5, weight: 700, color: ink, align: Align::Center, ..TextStyle::default() };
+                let st = TextStyle { size: 12.5, weight: 600, color: ink_on(accent), align: Align::Center, ..TextStyle::default() };
                 let label = tr("Set up");
                 let bw = (p.text_width(label, &st).ceil() + 28.0).max(92.0);
                 let b = RectF { x: area.x + (area.w - bw) / 2.0, y: area.y + area.h / 2.0 + 24.0, w: bw, h: 30.0 };
-                p.round_rect(b, 15.0, accent);
+                p.round_rect(b, CONTROL_RADIUS, accent);
                 p.text(label, b, &st);
                 hits.push(HitRegion { rect: b, action: Action::Notif(NotifAction::SetUp), drag: false });
                 return;

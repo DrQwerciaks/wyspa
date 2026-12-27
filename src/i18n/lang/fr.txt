@@ -114,7 +114,7 @@ Date and time	Date et heure
 Default apps	Applications par défaut
 Delete it?	Le supprimer ?
 Remove?	Retirer ?
-Skip this app?	Ignorer cette appli ?
+Skip this app?	Ignorer l'appli ?
 Disconnect	Se déconnecter
 Display	Écran
 Drag all	Tout glisser
