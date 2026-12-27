@@ -55,7 +55,7 @@ pub const OPENS: Feel = Feel { damping: 0.86, period: 2_100_000 };
 /// It closes a little sooner, and without going past.
 pub const CLOSES: Feel = Feel { damping: 1.0, period: 1_800_000 };
 /// After this (ms) a closing one is within some 2 % of its size. Windows calls the spring done only more than a second later.
-pub const CLOSED_MS: u32 = (CLOSES.period / 10_000 * 11 / 2) as u32;
+const CLOSED_MS: u32 = (CLOSES.period / 10_000 * 11 / 2) as u32;
 /// Highlights and the like: slightly under-damped, quick.
 const QUICK: Feel = Feel { damping: SPRING_DAMPING, period: SPRING_PERIOD_100NS };
 const SPRING_DAMPING: f32 = 0.82;
@@ -352,6 +352,11 @@ impl IslandVisual {
             Some(at) => self.anchor.InsertVector3(&HSTRING::from("at"), at),
             None => Ok(()),
         }
+    }
+
+    /// How long a closing takes until it looks done (`CLOSED_MS`), at its pace.
+    pub fn closed_ms(&self) -> u32 {
+        (CLOSED_MS as f32 * self.pace) as u32
     }
 
     pub fn set_pace(&mut self, pace: f32) {
