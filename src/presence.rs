@@ -8,7 +8,8 @@ use crate::layout::{RectI, SizeClass};
 pub enum Presence {
     /// Not shown at all (fullscreen app, with `hide_in_fullscreen`).
     Hidden,
-    /// A thin line at the top edge (a maximized window is under the island).
+    /// A thin line at the top edge (a maximized window is under the island);
+    /// with `always_hide` that line isn't drawn, but still catches the pointer.
     Slim,
     Normal,
 }
@@ -18,10 +19,17 @@ pub fn presence(fullscreen: bool, maximized: bool, cfg: &IslandCfg) -> Presence 
     if fullscreen && cfg.hide_in_fullscreen {
         return Presence::Hidden;
     }
-    if (fullscreen || maximized) && cfg.dodge == Dodge::Slim {
+    if cfg.always_hide || ((fullscreen || maximized) && cfg.dodge == Dodge::Slim) {
         return Presence::Slim;
     }
     Presence::Normal
+}
+
+/// Whether the island's window is on the screen. `can_open`: neither paused
+/// nor hidden for a fullscreen app. With `always_hide` only the open island
+/// and popups are seen.
+pub fn seen(can_open: bool, always_hide: bool, size: SizeClass) -> bool {
+    can_open && (!always_hide || size == SizeClass::Expanded || size.is_popup())
 }
 
 /// The size the island takes while closed; `live` is whether something
@@ -119,6 +127,18 @@ mod tests {
     fn fullscreen_without_hide_falls_back_to_dodge() {
         assert_eq!(presence(true, false, &cfg(false, Dodge::Slim)), Presence::Slim);
         assert_eq!(presence(true, false, &cfg(false, Dodge::Off)), Presence::Normal);
+    }
+
+    #[test]
+    fn always_hidden_the_closed_island_is_not_seen_but_can_open() {
+        let always = IslandCfg { always_hide: true, ..cfg(true, Dodge::Off) };
+        assert_eq!(presence(false, false, &always), Presence::Slim, "the thin line's place catches the pointer");
+        assert_eq!(presence(true, false, &always), Presence::Hidden, "fullscreen apps still keep it from opening");
+        for size in SizeClass::ALL {
+            let opened = size == SizeClass::Expanded || size.is_popup();
+            assert_eq!(seen(true, true, size), opened, "{size:?}");
+            assert!(seen(true, false, size) && !seen(false, true, size) && !seen(false, false, size), "{size:?}");
+        }
     }
 
     #[test]
