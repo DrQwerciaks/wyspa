@@ -6,8 +6,6 @@ use std::collections::{HashMap, HashSet};
 use super::windows_settings::{self, Allowed};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use windows::Win32::System::SystemInformation::GetTickCount64;
-
 use super::listener::{Listener, has_package_identity};
 use super::store::{NotifItem, NotifStore, is_muted, muted_with};
 use crate::clipboard::panel::relative_time;
@@ -18,6 +16,7 @@ use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId, StripIndicator};
 use crate::popups::PopupKind;
 use crate::setup::identity::{self, Outcome};
+use crate::ui::confirm::{ASKING_MS, Confirm, DANGER, question};
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
 
@@ -26,8 +25,6 @@ const GROUP_H: f32 = 22.0;
 const ITEM_H: f32 = 54.0;
 const GAP: f32 = 6.0;
 const WHEEL_STEP: f32 = 48.0;
-const CLEAR_CONFIRM_MS: u64 = 3000;
-const DANGER: Rgba = Rgba(0xFF, 0x45, 0x3A, 0xFF);
 const GLYPH_BELL: char = '\u{EA8F}';
 const GLYPH_CLOSE: char = '\u{E711}';
 const GLYPH_DOT: char = '\u{E91F}';
@@ -84,7 +81,7 @@ pub struct NotifPanel {
     unread: bool,
     is_open: bool,
     scroll: f32,
-    clear_armed: Option<u64>,
+    confirm: Confirm<NotifAction>,
     popups: Vec<PopupKind>,
 }
 
@@ -102,7 +99,7 @@ impl NotifPanel {
             unread: false,
             is_open: false,
             scroll: 0.0,
-            clear_armed: None,
+            confirm: Confirm::default(),
             popups: Vec::new(),
         }
     }
@@ -152,17 +149,17 @@ impl NotifPanel {
         if count == 0 {
             return;
         }
-        let armed = self.clear_armed.is_some_and(|t| tick_ms().saturating_sub(t) <= CLEAR_CONFIRM_MS);
-        let (label, least, fg, bg) = if armed {
-            (tr("Clear all?"), 84.0, DANGER, Rgba(DANGER.0, DANGER.1, DANGER.2, 0x33))
-        } else {
-            (tr("Clear all"), 72.0, theme.subtext, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x14))
-        };
-        let st = TextStyle { size: 11.5, weight: 600, color: fg, align: Align::Center, ..TextStyle::default() };
-        let w = (p.text_width(label, &st).ceil() + 22.0).max(least);
+        let st = TextStyle { size: 11.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
+        let label = tr("Clear all");
+        let w = (p.text_width(label, &st).ceil() + 22.0).max(72.0);
         let b = RectF { x: r.x + r.w - w, w, ..r };
-        p.round_rect(b, r.h / 2.0, bg);
-        p.text(label, b, &st);
+        let b = if self.confirm.asks(&NotifAction::DismissAll) {
+            question(p, b, tr("Clear all?"))
+        } else {
+            p.round_rect(b, r.h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x1C));
+            p.text(label, b, &st);
+            b
+        };
         hits.push(HitRegion { rect: b, action: Action::Notif(NotifAction::DismissAll), drag: false });
     }
 
@@ -183,6 +180,12 @@ impl NotifPanel {
         let body = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
         let line = it.body.lines().next().unwrap_or("");
         p.text(line, RectF { x, y: r.y + 28.0, w, h: 18.0 }, &body);
+        let dismiss = NotifAction::Dismiss(it.id);
+        if self.confirm.asks(&dismiss) {
+            let b = question(p, RectF { x: r.x + r.w - 88.0, y: r.y + 6.0, w: 82.0, h: 24.0 }, tr("Clear?"));
+            hits.push(HitRegion { rect: b, action: Action::Notif(dismiss), drag: false });
+            return;
+        }
         let age = TextStyle { size: 11.0, color: theme.subtext, align: Align::Right, ..TextStyle::default() };
         p.text(&relative_time(now, it.at_ms), RectF { x: r.x + r.w - 94.0, y: r.y + 8.0, w: 30.0, h: 18.0 }, &age);
         let mute = RectF { x: r.x + r.w - 58.0, y: r.y + 4.0, w: 26.0, h: 26.0 };
@@ -190,7 +193,7 @@ impl NotifPanel {
         hits.push(HitRegion { rect: mute, action: Action::Notif(NotifAction::Mute(it.id)), drag: false });
         let close = RectF { x: r.x + r.w - 30.0, y: r.y + 4.0, w: 26.0, h: 26.0 };
         p.icon(GLYPH_CLOSE, close, 10.0, theme.subtext);
-        hits.push(HitRegion { rect: close, action: Action::Notif(NotifAction::Dismiss(it.id)), drag: false });
+        hits.push(HitRegion { rect: close, action: Action::Notif(dismiss), drag: false });
     }
 }
 
@@ -206,10 +209,11 @@ impl Panel for NotifPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.is_open = false;
-        self.clear_armed = None;
+        self.confirm.forget();
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        self.confirm.look();
         match self.access {
             Access::NoIdentity => {
                 self.draw_message(p, RectF { h: area.h - 40.0, ..area }, tr("Notifications need your permission"), tr("Windows asks once; Wyspa then restarts"));
@@ -263,6 +267,10 @@ impl Panel for NotifPanel {
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Notif(a) = a else { return false };
+        match a {
+            NotifAction::Dismiss(_) | NotifAction::DismissAll if !self.confirm.click(*a) => return true,
+            _ => self.confirm.forget(),
+        }
         match *a {
             NotifAction::Open(id) => {
                 if let Some(i) = self.store.items.iter().find(|i| i.id == id) {
@@ -295,12 +303,6 @@ impl Panel for NotifPanel {
                 });
             }
             NotifAction::DismissAll => {
-                let armed = self.clear_armed.is_some_and(|t| tick_ms().saturating_sub(t) <= CLEAR_CONFIRM_MS);
-                if !armed {
-                    self.clear_armed = Some(tick_ms());
-                    return true;
-                }
-                self.clear_armed = None;
                 self.store.clear();
                 if let Some(l) = &self.listener {
                     l.dismiss_all();
@@ -329,6 +331,11 @@ impl Panel for NotifPanel {
         }
     }
 
+    /// Only until the question is gone.
+    fn tick_ms(&self) -> Option<u32> {
+        self.confirm.asking().then_some(ASKING_MS)
+    }
+
     fn on_wheel(&mut self, delta: i32) -> bool {
         self.scroll -= delta as f32 / 120.0 * WHEEL_STEP;
         true
@@ -351,10 +358,6 @@ impl Panel for NotifPanel {
 
 fn now_unix_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
-}
-
-fn tick_ms() -> u64 {
-    unsafe { GetTickCount64() }
 }
 
 #[cfg(test)]

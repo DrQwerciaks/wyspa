@@ -17,6 +17,7 @@ use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId, StripIndicator};
 use crate::popups::PopupKind;
 use crate::taskbar::clock::{clock_text, time_of};
+use crate::ui::confirm::{Confirm, question};
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
@@ -70,6 +71,7 @@ pub struct CalendarPanel {
     wheel: i32,
     reminders: Reminders,
     field: Field,
+    confirm: Confirm<CalAction>,
     /// Rows of the day's reminders scrolled past, and whether the wheel is
     /// over them.
     first: usize,
@@ -90,6 +92,7 @@ impl CalendarPanel {
             wheel: 0,
             reminders: Reminders::default(),
             field: Field::default(),
+            confirm: Confirm::default(),
             first: 0,
             over_day: false,
             day_area: RectF::default(),
@@ -174,10 +177,16 @@ impl CalendarPanel {
             let at = RectF { y, h: *h, ..r };
             match (item, row) {
                 (Item::Mine(one), Some(row)) => {
-                    row.draw(p, at, one);
                     let x = RectF { x: r.x + r.w - 22.0, w: 22.0, h: ROW_H, ..at };
-                    p.icon(GLYPH_REMOVE, x, 9.0, theme.subtext);
-                    hits.push(HitRegion { rect: x, action: Action::Cal(CalAction::Remove(one.at, one.what.clone())), drag: false });
+                    let remove = CalAction::Remove(one.at, one.what.clone());
+                    let x = if self.confirm.asks(&remove) {
+                        question(p, x, tr("Delete it?"))
+                    } else {
+                        p.icon(GLYPH_REMOVE, x, 9.0, theme.subtext);
+                        x
+                    };
+                    row.draw(p, at, one, x.x - 2.0);
+                    hits.push(HitRegion { rect: x, action: Action::Cal(remove), drag: false });
                 }
                 (Item::Event(colour, e), _) => draw_event(p, at, *colour, e, self.picked),
                 (Item::Mine(_), None) => {}
@@ -355,7 +364,8 @@ impl Row {
         }
     }
 
-    fn draw(&self, p: &mut Painter, r: RectF, one: &Reminder) {
+    /// Its first line ends at `right`.
+    fn draw(&self, p: &mut Painter, r: RectF, one: &Reminder, right: f32) {
         let theme = p.theme.clone();
         let line = RectF { h: ROW_H, ..r };
         let (glyph, color) = if one.said { (GLYPH_DONE, theme.subtext) } else { (GLYPH_BELL, theme.accent) };
@@ -365,7 +375,7 @@ impl Row {
         p.text(&at, RectF { x: r.x + 20.0, w: tw, ..line }, &time);
         let Some(l) = &self.lines else {
             let x = r.x + 20.0 + tw + 7.0;
-            p.text(&one.what, RectF { x, w: r.x + r.w - 24.0 - x, ..line }, &TextStyle { weight: 400, ..time });
+            p.text(&one.what, RectF { x, w: (right - x).max(0.0), ..line }, &TextStyle { weight: 400, ..time });
             return;
         };
         p.push_clip(RectF { y: r.y + ROW_H - 4.0, h: r.h - ROW_H + 3.0, ..r });
@@ -394,10 +404,12 @@ impl Panel for CalendarPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.field.release();
+        self.confirm.forget();
         self.reminders.see();
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        self.confirm.look();
         let today = Day::today();
         let left = RectF { w: DAY_W, ..area };
         self.day_area = left;
@@ -421,6 +433,10 @@ impl Panel for CalendarPanel {
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Cal(a) = a else { return false };
+        match a {
+            CalAction::Remove(..) if !self.confirm.click(a.clone()) => return true,
+            _ => self.confirm.forget(),
+        }
         match a {
             CalAction::Move(by) => self.month = self.month.moved(*by),
             CalAction::Pick(d) => self.go_to(*d),

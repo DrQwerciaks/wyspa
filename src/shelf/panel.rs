@@ -18,6 +18,7 @@ use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::image::upload_pbgra;
 use crate::search::shell::show_in_folder;
 use crate::tools::panel::fitted;
+use crate::ui::confirm::{ASKING_MS, Confirm, DANGER, question, question_w};
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
 use crate::{kept, log, tools};
@@ -71,6 +72,7 @@ pub struct ShelfPanel {
     area: RectF,
     scroll: f32,
     trouble: Option<&'static str>,
+    confirm: Confirm<ShelfAction>,
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -196,6 +198,14 @@ impl ShelfPanel {
         let theme = p.theme.clone();
         let st = TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() };
         let mut right = r.x + r.w;
+        let asks = self.confirm.asks(&ShelfAction::Clear);
+        if asks {
+            let mid = TextStyle { size: 12.0, ..st };
+            let w = p.text_width(tr("Clear"), &mid).ceil() + 25.0;
+            let b = question(p, RectF { x: right - w, w, ..r }, tr("Clear?"));
+            hits.push(HitRegion { rect: b, action: Action::Shelf(ShelfAction::Clear), drag: false });
+            right = b.x - GAP;
+        }
         let mut pill = |p: &mut Painter, glyph: Option<char>, label: &str, a: ShelfAction| {
             let mid = TextStyle { size: 12.0, align: Align::Center, ..st };
             let icon = if glyph.is_some() { 20.0 } else { 0.0 };
@@ -209,7 +219,9 @@ impl ShelfPanel {
             hits.push(HitRegion { rect: b, action: Action::Shelf(a), drag: false });
             right = b.x - GAP;
         };
-        pill(p, None, tr("Clear"), ShelfAction::Clear);
+        if !asks {
+            pill(p, None, tr("Clear"), ShelfAction::Clear);
+        }
         if self.items.len() > 1 {
             pill(p, Some(GLYPH_ALL), tr("Drag all"), ShelfAction::All);
         }
@@ -250,13 +262,23 @@ impl ShelfPanel {
             }
             None => p.icon(GLYPH_FILE, place, 26.0, theme.subtext),
         }
+        let remove = ShelfAction::Remove(i.path.clone());
+        let asks = self.confirm.asks(&remove);
         let st = TextStyle { size: 11.0, color: if gone { theme.subtext } else { theme.text }, align: Align::Center, ..TextStyle::default() };
-        let words = if gone { tr("Not there now").into() } else { i.name() };
-        p.text(&words, RectF { x: r.x + 6.0, y: r.y + r.h - 24.0, w: r.w - 12.0, h: 18.0 }, &st);
+        let name = RectF { x: r.x + 6.0, y: r.y + r.h - 24.0, w: r.w - 12.0, h: 18.0 };
         hits.push(HitRegion { rect: r, action: Action::Shelf(ShelfAction::Show(i.path.clone())), drag: false });
         let x = RectF { x: r.x + r.w - 21.0, y: r.y + 1.0, w: 20.0, h: 20.0 };
-        p.icon(GLYPH_REMOVE, x, 8.0, theme.subtext);
-        hits.push(HitRegion { rect: x, action: Action::Shelf(ShelfAction::Remove(i.path.clone())), drag: false });
+        if asks {
+            // The question stands where the name was: the × has no room for it.
+            let w = question_w(p, RectF::default(), tr("Remove?")).min(name.w);
+            let b = question(p, RectF { x: name.x + (name.w - w) / 2.0, w, ..name }, tr("Remove?"));
+            hits.push(HitRegion { rect: b, action: Action::Shelf(remove.clone()), drag: false });
+        } else {
+            let words = if gone { tr("Not there now").into() } else { i.name() };
+            p.text(&words, name, &st);
+        }
+        p.icon(GLYPH_REMOVE, x, 8.0, if asks { DANGER } else { theme.subtext });
+        hits.push(HitRegion { rect: x, action: Action::Shelf(remove), drag: false });
     }
 
     fn draw_tiles(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
@@ -296,11 +318,13 @@ impl Panel for ShelfPanel {
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.dragged = None;
         self.trouble = None;
+        self.confirm.forget();
         self.scroll = 0.0;
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
         self.area = area;
+        self.confirm.look();
         if let Some(convert) = self.dragged {
             self.draw_zones(p, area, convert);
             return;
@@ -317,6 +341,10 @@ impl Panel for ShelfPanel {
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Shelf(a) = a else { return false };
+        match a {
+            ShelfAction::Remove(_) | ShelfAction::Clear if !self.confirm.click(a.clone()) => return true,
+            _ => self.confirm.forget(),
+        }
         match a {
             ShelfAction::Show(path) => {
                 if !self.gone.contains(path) {
@@ -376,6 +404,11 @@ impl Panel for ShelfPanel {
 
     fn on_hover(&mut self, x: f32, y: f32) {
         self.at = (x, y);
+    }
+
+    /// Only until the question is gone.
+    fn tick_ms(&self) -> Option<u32> {
+        self.confirm.asking().then_some(ASKING_MS)
     }
 
     fn on_wheel(&mut self, delta: i32) -> bool {
