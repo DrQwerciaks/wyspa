@@ -1,6 +1,7 @@
 //! The music panel: art, title, artist, seek bar and transport buttons, plus
 //! the closed island's live activity (art + equaliser) while playing.
 
+use crate::render::verses::{LEAD_MS, Verse, sung_ms};
 use crate::i18n::tr;
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -383,6 +384,16 @@ impl MusicPanel {
 /// The closed island's ring moves on this often.
 const LIVE_MS: u32 = 1000;
 
+/// The lines for the closed island at `pos_ms`: they go up a little before they are sung. A break is a note.
+fn verse(lines: &[LyricLine], pos_ms: u64, now_ms: u64) -> Verse {
+    let words = |i: usize| lines.get(i).map_or(String::new(), |l| if l.text.trim().is_empty() { "♪".into() } else { l.text.trim().to_string() });
+    let at = current_line(lines, pos_ms + LEAD_MS).map_or(0, |i| i + 1);
+    let start = at.checked_sub(1).map_or(0, |i| lines[i].at_ms as u64);
+    let now = at.checked_sub(1).map_or(String::new(), words);
+    let gap = lines.get(at).map(|l| (l.at_ms as u64).saturating_sub(start));
+    Verse { at, sung: sung_ms(&now, gap), now, next: words(at), origin: now_ms as i64 - pos_ms as i64, starts_in: start as i64 - pos_ms as i64 }
+}
+
 /// Until the next line of the lyrics is sung, or the ring moves on.
 fn until_next_line(lines: &[LyricLine], pos_ms: u64) -> u32 {
     let next = lines.iter().map(|l| l.at_ms as u64).find(|at| *at > pos_ms);
@@ -563,16 +574,18 @@ impl Panel for MusicPanel {
         if !s.playing || !super::is_player(&s.app_id) {
             return None;
         }
-        let pos = estimate_position(s, now_ms());
+        let now = now_ms();
+        let pos = estimate_position(s, now);
+        let lines = self.lines_for(&(s.title.clone(), s.artist.clone())).filter(|l| self.lyrics_on && !l.is_empty());
         Some(Live {
             art: self.art.clone(),
             color: self.art_accent.filter(|_| self.cover_colour).or(self.bars).unwrap_or(Rgba(0xFF, 0xFF, 0xFF, 0xFF)),
             playing: true,
             title: s.title.clone(),
             artist: s.artist.clone(),
-            lyric: self.lyric_pair(s, pos).map(|(now, _)| now).filter(|l| !l.trim().is_empty()),
+            verse: lines.map(|l| verse(l, pos, now)),
             part: (s.duration_ms > 0).then(|| pos as f32 / s.duration_ms as f32),
-            next_ms: self.lines_for(&(s.title.clone(), s.artist.clone())).filter(|_| self.lyrics_on).map_or(LIVE_MS, |l| until_next_line(l, pos)),
+            next_ms: lines.map_or(LIVE_MS, |l| until_next_line(l, pos + LEAD_MS)),
         })
     }
 }
@@ -710,6 +723,18 @@ mod tests {
         for id in ["MSEdge", "Chrome", "308046B0AF4A39CB", "Opera.exe", "GTA5.exe", "vlc.exe", "Discord.exe", ""] {
             assert!(!crate::music::is_player(id), "{id}");
         }
+    }
+
+    #[test]
+    fn the_closed_island_knows_the_line_and_the_one_after() {
+        let l = |at_ms, text: &str| LyricLine { at_ms, text: text.into() };
+        let lines = [l(5_000, "a"), l(7_000, " "), l(20_000, "c")];
+        let v = |pos| verse(&lines, pos, 100_000);
+        assert_eq!((v(0).at, v(0).now.as_str(), v(0).next.as_str()), (0, "", "a"));
+        let early = v(5_000 - LEAD_MS);
+        assert_eq!((early.at, early.now.as_str(), early.next.as_str(), early.starts_in), (1, "a", "♪", LEAD_MS as i64));
+        assert_eq!((v(6_000).starts_in, v(6_000).origin), (-1_000, 94_000));
+        assert_eq!((v(30_000).now.as_str(), v(30_000).next.as_str()), ("c", ""));
     }
 
     #[test]

@@ -205,6 +205,8 @@ pub struct App {
     back_to: Option<PanelId>,
     /// The tab last written down.
     kept_tab: Option<PanelId>,
+    /// What the closed island shows of the lyrics: where, and how wide the lines are.
+    lyrics: Option<(crate::render::verses::Verse, RectF, (f32, f32))>,
     tray: Tray,
     taskbar_created: u32,
     /// Single-instance mutex; released early on Restart.
@@ -262,16 +264,12 @@ fn live_title_area(full: RectF) -> RectF {
     RectF { x, w: (end - x).max(0.0), ..full }
 }
 
-/// The line being sung over the song's name, or its title over its artist; each cut short with "…".
+/// The song's title over its artist, each cut short with "…".
 /// `count`: how far a copy or a timer is, in the artist's place meanwhile.
 fn draw_live_title(p: &mut Painter, area: RectF, l: &crate::panels::Live, theme: &crate::config::Theme, count: Option<&str>) {
     let mid = area.y + area.h / 2.0;
     let title = TextStyle { size: 12.0, weight: 600, color: theme.text, ..TextStyle::default() };
-    let song = if l.artist.is_empty() { l.title.clone() } else { format!("{} · {}", l.title, l.artist) };
-    let (first, second) = match &l.lyric {
-        Some(line) => (line, &song),
-        None => (&l.title, &l.artist),
-    };
+    let (first, second) = (&l.title, &l.artist);
     if second.is_empty() && count.is_none() {
         p.text(first, RectF { y: mid - 8.0, h: 16.0, ..area }, &title);
         return;
@@ -279,6 +277,17 @@ fn draw_live_title(p: &mut Painter, area: RectF, l: &crate::panels::Live, theme:
     p.text(first, RectF { y: mid - 15.0, h: 15.0, ..area }, &title);
     let artist = TextStyle { size: 11.0, color: if count.is_some() { theme.accent } else { theme.subtext }, ..TextStyle::default() };
     p.text(count.unwrap_or(second), RectF { y: mid, h: 14.0, ..area }, &artist);
+}
+
+/// Beside the lyrics the song's name takes no more than this.
+const NAME_MOST: f32 = 92.0;
+const NAME_GAP: f32 = 12.0;
+
+/// The room for the name when there are lyrics, and for those after it.
+fn name_and_lyrics(area: RectF, name: f32) -> (RectF, RectF) {
+    let w = name.min(NAME_MOST);
+    let x = area.x + w + NAME_GAP;
+    (RectF { w, ..area }, RectF { x, w: (area.x + area.w - x).max(0.0), ..area })
 }
 
 /// Between the cover and the bars where no title is wanted: the time, or how far a copy or a timer is.
@@ -490,6 +499,7 @@ impl App {
             daily_from: None,
             back_to: None,
             kept_tab,
+            lyrics: None,
             tray,
             taskbar_created,
             mutex,
@@ -948,6 +958,7 @@ impl App {
         let part = self.panels.iter().find(|p| p.countdown().is_some()).and_then(|p| p.progress());
         let panels = &mut self.panels;
         let mut hits = Vec::new();
+        let mut lyrics = None;
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
             match size {
                 SizeClass::Expanded => {
@@ -979,7 +990,17 @@ impl App {
                     if let Some(l) = &live {
                         draw_live_song(p, full, l);
                         if size == SizeClass::Music {
-                            draw_live_title(p, live_title_area(full), l, &theme, count.as_deref());
+                            let area = live_title_area(full);
+                            let name = l.verse.as_ref().map(|v| {
+                                let bold = TextStyle { size: 12.0, weight: 600, ..TextStyle::default() };
+                                let soft = TextStyle { size: 11.0, ..TextStyle::default() };
+                                let wide = p.text_width(&l.title, &bold).max(p.text_width(count.as_deref().unwrap_or(&l.artist), &soft)).ceil() + 2.0;
+                                let (name, room) = name_and_lyrics(area, wide);
+                                let st = crate::render::verses::style();
+                                lyrics = Some((v.clone(), room, (p.text_width(&v.now, &st), p.text_width(&v.next, &st))));
+                                name
+                            });
+                            draw_live_title(p, name.unwrap_or(area), l, &theme, count.as_deref());
                         } else {
                             draw_live_middle(p, live_title_area(full), &theme, count.as_deref());
                         }
@@ -1004,6 +1025,8 @@ impl App {
             log::debug(&format!("redraw failed: {e}"));
         }
         self.hits = hits;
+        self.lyrics = lyrics;
+        self.update_lyrics();
         self.update_tick();
     }
 
@@ -1033,6 +1056,25 @@ impl App {
         }
     }
 
+    /// The lyrics come and go with the bars.
+    fn update_lyrics(&mut self) {
+        if !self.visual.bars_shown() {
+            return;
+        }
+        let theme = self.cfg.current.active_theme();
+        let pen = crate::render::verses::Pen { dev: &self.dev, cache: &self.text, theme };
+        let done = match &self.lyrics {
+            Some((v, r, widths)) => {
+                let room = crate::render::verses::Room { x: r.x, w: r.w, h: r.h, scale: self.monitor.scale };
+                self.visual.verses.show(v, room, *widths, &pen)
+            }
+            None => self.visual.verses.hide(),
+        };
+        if let Err(e) = done {
+            log::debug(&format!("lyrics failed: {e}"));
+        }
+    }
+
     /// Equaliser bars on the closed pill while something plays.
     fn update_bars(&mut self) {
         let live = self.panels.iter().find_map(|p| p.live());
@@ -1049,6 +1091,7 @@ impl App {
         if let Err(e) = self.visual.set_bars(place) {
             log::debug(&format!("bars failed: {e}"));
         }
+        self.update_lyrics();
     }
 
     /// Gives an event to every panel; redraws if any of them changed.
@@ -2301,6 +2344,15 @@ mod tests {
     }
 
     #[test]
+    fn the_lyrics_take_what_the_name_leaves() {
+        let area = RectF { x: 60.0, y: 0.0, w: 280.0, h: 34.0 };
+        let (name, lyrics) = name_and_lyrics(area, 40.0);
+        assert_eq!((name.w, lyrics.x, lyrics.w), (40.0, 112.0, 228.0));
+        let (name, lyrics) = name_and_lyrics(area, 300.0);
+        assert!(name.w == NAME_MOST && lyrics.w > 170.0, "a long name leaves them room");
+    }
+
+    #[test]
     fn it_opens_where_it_was() {
         let ids = [PanelId::Music, PanelId::Files, PanelId::Notes];
         assert_eq!(kept_index("notes", &ids), 2);
@@ -2326,7 +2378,7 @@ mod tests {
     #[test]
     fn picture_closed_with_work() {
         use crate::ui::painter::shot;
-        let live = |art| crate::panels::Live { art, color: Rgba(0xE0, 0x5A, 0x8A, 0xFF), playing: true, title: "A song".into(), artist: "Someone".into(), lyric: None, part: Some(0.43), next_ms: 1000 };
+        let live = |art| crate::panels::Live { art, color: Rgba(0xE0, 0x5A, 0x8A, 0xFF), playing: true, title: "A song".into(), artist: "Someone".into(), verse: None, part: Some(0.43), next_ms: 1000 };
         for (name, count) in [("closed-rest", None), ("closed-copy", Some(0.45))] {
             let words = count.map(|_| "45%".to_string());
             shot::clear(name, 148, 30, |p| {
@@ -2345,12 +2397,6 @@ mod tests {
         shot::clear("closed-title-copy", 350, 34, |p| {
             let (theme, full) = (p.theme.clone(), RectF { x: 0.0, y: 0.0, w: 350.0, h: 34.0 });
             draw_live_title(p, live_title_area(full), &live(None), &theme, Some("45%"));
-        });
-        shot::clear("closed-lyric", 370, 34, |p| {
-            let (theme, full) = (p.theme.clone(), RectF { x: 0.0, y: 0.0, w: 370.0, h: 34.0 });
-            let l = crate::panels::Live { lyric: Some("And here is the line that is sung".into()), ..live(Some(shot::landscape(p, 44, 44, 1))) };
-            draw_live_song(p, full, &l);
-            draw_live_title(p, live_title_area(full), &l, &theme, None);
         });
         shot::clear("popup-done", 380, 60, |p| {
             let done = PopupKind::Done { title: "Copied to Backup".into(), detail: "D:\\Backup".into(), path: "D:/".into() };

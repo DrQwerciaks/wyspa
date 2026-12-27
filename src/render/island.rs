@@ -32,6 +32,7 @@ use crate::events::WM_APP_ANIM_DONE;
 use crate::render::device::RenderDevice;
 use crate::render::hyper::Hyper;
 use crate::render::shoulder::{Edge, Shoulders, body_clip};
+use crate::render::verses::Verses;
 
 /// How a spring goes: its damping ratio and its period without damping (100 ns).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -68,6 +69,8 @@ pub struct IslandVisual {
     bars: ContainerVisual,
     bar_sprites: Vec<SpriteVisual>,
     bars_on: bool,
+    /// The lyrics between them and the cover.
+    pub verses: Verses,
     hwnd: isize,
     dev_compositor: windows::UI::Composition::Compositor,
     /// Set while the glass waits (`hold_glass`), with the move it was told meanwhile.
@@ -227,6 +230,7 @@ impl IslandVisual {
         let bars = c.CreateContainerVisual()?;
         bars.SetIsVisible(false)?;
         kids.InsertAtTop(&bars)?;
+        let verses = Verses::new(c, &island)?;
 
         let surface = dev.create_surface(1.0, 1.0)?;
         let brush = c.CreateSurfaceBrushWithSurface(&surface)?;
@@ -261,6 +265,7 @@ impl IslandVisual {
             bars,
             bar_sprites: Vec::new(),
             bars_on: false,
+            verses,
             hwnd: hwnd.0 as isize,
             dev_compositor: c.clone(),
             held: None,
@@ -522,6 +527,7 @@ impl IslandVisual {
     /// `h` tall, in `color`; `None` hides and stops them.
     pub fn set_bars(&mut self, place: Option<(f32, f32, f32, f32, Rgba)>) -> Result<()> {
         let Some((x, y, h, scale, col)) = place else {
+            self.verses.hide()?;
             if self.bars_on {
                 for b in &self.bar_sprites {
                     b.StopAnimation(&HSTRING::from("Scale.Y"))?;
@@ -563,6 +569,10 @@ impl IslandVisual {
         self.bars.SetIsVisible(true)?;
         self.bars_on = true;
         Ok(())
+    }
+
+    pub fn bars_shown(&self) -> bool {
+        self.bars_on
     }
 
     /// Resizes the content drawing surface (physical pixels) and the visual showing it.
@@ -657,6 +667,55 @@ mod tests {
     }
 
     const RED: Rgba = Rgba(255, 0, 0, 255);
+
+    /// The light runs through a line as fast as the song does, also through one longer than its room, and the next line comes up.
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_the_light_goes_through_the_line_in_time() {
+        use crate::render::verses::{Pen, Room, Verse, style};
+        let (stage, mut v) = Stage::new();
+        let theme = solid(Rgba(0, 0, 0, 255));
+        v.set_theme(&theme).unwrap();
+        v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2::default(), 0.0, None, 0.0, false).unwrap();
+        let cache = crate::ui::painter::TextCache::default();
+        let room = Room { x: 100.0, w: 200.0, h: 34.0, scale: 1.0 };
+        let lines = ["HHHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH", "HHHH HHHH"];
+        let width = |t: &str| {
+            let mut w = 0.0;
+            crate::ui::painter::draw_on(v.content_surface(), &stage.dev.dwrite, &cache, &theme, 1.0, |p| w = p.text_width(t, &style())).unwrap();
+            w
+        };
+        let widths = lines.map(width);
+        let edge = || {
+            let shot = crate::tools::capture::grab(stage.at).unwrap();
+            // The last column of the upper row that is fully lit.
+            (0..W as usize).rev().find(|x| (2..16usize).any(|y| shot.px[(y * W as usize + x) * 4] > 200)).map(|x| x as i32 - 100)
+        };
+        let mut wrong = Vec::new();
+        for i in 0..2 {
+            let verse = Verse { at: i + 1, now: lines[i].into(), next: lines[i + 1].into(), origin: 0, starts_in: 200, sung: 2_000 };
+            v.verses.show(&verse, room, (widths[i], widths[i + 1]), &Pen { dev: &stage.dev, cache: &cache, theme: &theme }).unwrap();
+            let start = Instant::now();
+            let mut seen = Vec::new();
+            while start.elapsed() < Duration::from_millis(2_500) {
+                let t = start.elapsed().as_millis() as i64;
+                seen.push((t, edge()));
+                wait(16);
+            }
+            for (t, e) in &seen {
+                let part = ((*t - 200) as f32 / 2_000.0).clamp(0.0, 1.0);
+                let lit = widths[i] * part;
+                let want = (lit - (lit - 100.0).clamp(0.0, (widths[i] - 200.0).max(0.0))) as i32;
+                // 70 ms of it, and the gap between two letters.
+                let slack = (widths[i] * 0.035) as i32 + 10;
+                if (700..2_150).contains(t) && e.is_none_or(|e| (e - want).abs() > slack) {
+                    wrong.push((i, *t, *e, want));
+                }
+            }
+            println!("line {i}, {} wide, {} looks: {:?}", widths[i], seen.len(), seen.iter().step_by(12).collect::<Vec<_>>());
+        }
+        assert!(wrong.is_empty(), "(line, ms, seen, wanted): {wrong:?}");
+    }
 
     #[test]
     fn the_bars_flow_without_a_jump() {
