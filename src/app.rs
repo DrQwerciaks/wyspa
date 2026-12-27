@@ -39,7 +39,7 @@ use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
 use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, presence, rest_size, seen};
 use crate::render::device::RenderDevice;
-use crate::render::island::{CLOSED_MS, IslandVisual};
+use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
@@ -1023,7 +1023,7 @@ impl App {
             if animate && !moved {
                 // It goes once it has shrunk.
                 unsafe {
-                    SetTimer(Some(self.hwnd()), TIMER_GONE, CLOSED_MS, None);
+                    SetTimer(Some(self.hwnd()), TIMER_GONE, self.visual.closed_ms(), None);
                 }
             } else {
                 self.show_window(false);
