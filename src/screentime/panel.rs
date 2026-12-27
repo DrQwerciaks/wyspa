@@ -34,7 +34,7 @@ const TICK_MS: u32 = 5000;
 
 const GLYPH_APP: char = '\u{E7AC}';
 const GLYPH_DELETE: char = '\u{E74D}';
-const GLYPH_TIME: char = '\u{E823}';
+const GLYPH_TIME: char = '\u{F182}';
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum TimeAction {

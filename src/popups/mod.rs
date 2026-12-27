@@ -28,6 +28,9 @@ pub enum PopupKind {
     Error(String),
     /// The Widgets tab's timer ran out.
     Timer { minutes: u32 },
+    /// The Clock tab's alarm or timer. It rings until stopped there, or
+    /// only says what was missed.
+    Alarm { title: String, detail: String, rings: bool },
     /// A reminder from the Calendar tab.
     Reminder { what: String, when: String },
     /// `aumid`: the app it came from, opened by a click (empty: unknown).
@@ -51,7 +54,8 @@ impl PopupKind {
         match self {
             PopupKind::Error(_) => ERROR_MS,
             PopupKind::Timer { .. } => TIMER_MS,
-            PopupKind::Reminder { .. } => REMINDER_MS,
+            PopupKind::Alarm { rings: true, .. } => crate::clock::ring::LONGEST_MS,
+            PopupKind::Reminder { .. } | PopupKind::Alarm { .. } => REMINDER_MS,
             PopupKind::Bluetooth { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => LONG_MS,
             PopupKind::Done { .. } => DONE_MS,
             _ => configured,
@@ -63,7 +67,7 @@ impl PopupKind {
         match self {
             PopupKind::Volume { .. } | PopupKind::Brightness(_) | PopupKind::Mic(_) => SizeClass::Level,
             PopupKind::Caps(_) | PopupKind::Num(_) | PopupKind::Scroll(_) | PopupKind::Insert(_) => SizeClass::Level,
-            PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } | PopupKind::Done { .. } => {
+            PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Alarm { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } | PopupKind::Done { .. } => {
                 SizeClass::Popup
             },
         }
@@ -76,7 +80,7 @@ impl PopupKind {
 
     /// Waits until it can be seen, when the island is hidden or open.
     pub fn can_wait(&self) -> bool {
-        matches!(self, PopupKind::Reminder { .. })
+        matches!(self, PopupKind::Reminder { .. } | PopupKind::Alarm { .. })
     }
 
     /// `other` takes its place; two reminders both show.
@@ -195,6 +199,7 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
         }
         PopupKind::Error(msg) => ('\u{E783}', tr("Settings error").into(), msg.clone(), None),
         PopupKind::Timer { minutes } => ('\u{E916}', tr("Time's up").into(), trf("Your {} minute timer", &[minutes]), None),
+        PopupKind::Alarm { title, detail, .. } => ('\u{EA8F}', title.clone(), detail.clone(), None),
         PopupKind::Reminder { what, when } => ('\u{E787}', what.clone(), when.clone(), None),
         PopupKind::Notification { app, title, body, .. } => {
             let (title, detail) = notification_text(app, title, body);
