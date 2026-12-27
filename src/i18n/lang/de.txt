@@ -466,6 +466,36 @@ This needs Microsoft Office or LibreOffice	Dafür ist Microsoft Office oder Libr
 Thunderstorm	Gewitter
 Time's up	Zeit abgelaufen
 Timer	Timer
+Alarm	Wecker
+World clock	Weltuhr
+Stopwatch	Stoppuhr
+Next alarm: {}	Nächster Wecker: {}
+No alarms yet	Noch keine Wecker
+All alarms are off	Alle Wecker sind aus
+Add alarm	Wecker hinzufügen
+Snoozed until {}	Schlummert bis {}
+Once	Einmal
+Every day	Jeden Tag
+Weekdays	Montag bis Freitag
+Weekends	Am Wochenende
+Alarm name	Name des Weckers
+Save	Speichern
+Delete	Löschen
+Snooze {} min	{} Min. schlummern
+Stop	Stopp
+Missed alarm	Verpasster Wecker
+Add a city	Stadt hinzufügen
+{} h ahead	{} Std. voraus
+{} h behind	{} Std. zurück
+Same time as here	Gleiche Zeit wie hier
+Looking for it…	Wird gesucht…
+Press Enter to look for it	Zum Suchen Eingabe drücken
+The time and temperature in other cities show here	Hier erscheinen Uhrzeit und Temperatur anderer Städte
+Lap	Runde
+Reset	Zurücksetzen
+Hours	Stunden
+Minutes	Minuten
+Seconds	Sekunden
 To drag out again anywhere	Zum späteren Herausziehen an beliebiger Stelle
 To {}  ·  {}%	In {}  ·  {} %
 Today	Heute
@@ -664,33 +694,3 @@ Todo	Aufgaben
 Folders	Ordner
 Copying to {}	Kopieren nach {}
 Moving to {}	Verschieben nach {}
-Alarm	Wecker
-World clock	Weltuhr
-Stopwatch	Stoppuhr
-Next alarm: {}	Nächster Wecker: {}
-No alarms yet	Noch keine Wecker
-All alarms are off	Alle Wecker sind aus
-Add alarm	Wecker hinzufügen
-Snoozed until {}	Schlummert bis {}
-Once	Einmal
-Every day	Jeden Tag
-Weekdays	Montag bis Freitag
-Weekends	Am Wochenende
-Alarm name	Name des Weckers
-Save	Speichern
-Delete	Löschen
-Snooze {} min	{} Min. schlummern
-Stop	Stopp
-Missed alarm	Verpasster Wecker
-Add a city	Stadt hinzufügen
-{} h ahead	{} Std. voraus
-{} h behind	{} Std. zurück
-Same time as here	Gleiche Zeit wie hier
-Looking for it…	Wird gesucht…
-Press Enter to look for it	Zum Suchen Eingabe drücken
-The time and temperature in other cities show here	Hier erscheinen Uhrzeit und Temperatur anderer Städte
-Lap	Runde
-Reset	Zurücksetzen
-Hours	Stunden
-Minutes	Minuten
-Seconds	Sekunden

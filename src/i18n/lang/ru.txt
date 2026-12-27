@@ -466,6 +466,36 @@ This needs Microsoft Office or LibreOffice	Для этого нужен Microsof
 Thunderstorm	Гроза
 Time's up	Время вышло
 Timer	Таймер
+Alarm	Будильник
+World clock	Мир
+Stopwatch	Секундомер
+Next alarm: {}	Следующий будильник: {}
+No alarms yet	Будильников пока нет
+All alarms are off	Все будильники выключены
+Add alarm	Добавить будильник
+Snoozed until {}	Отложен до {}
+Once	Один раз
+Every day	Каждый день
+Weekdays	По будням
+Weekends	По выходным
+Alarm name	Название будильника
+Save	Сохранить
+Delete	Удалить
+Snooze {} min	Отложить на {} мин
+Stop	Остановить
+Missed alarm	Пропущенный будильник
+Add a city	Добавить город
+{} h ahead	на {} ч впереди
+{} h behind	на {} ч позади
+Same time as here	Время как здесь
+Looking for it…	Поиск…
+Press Enter to look for it	Нажмите Enter, чтобы найти
+The time and temperature in other cities show here	Здесь будут время и температура в других городах
+Lap	Круг
+Reset	Сбросить
+Hours	Часы
+Minutes	Минуты
+Seconds	Секунды
 To drag out again anywhere	Чтобы потом перетащить куда угодно
 To {}  ·  {}%	В {}  ·  {}%
 Today	Сегодня
@@ -664,33 +694,3 @@ Todo	Задачи
 Folders	Папки
 Copying to {}	Копирование в {}
 Moving to {}	Перемещение в {}
-Alarm	Будильник
-World clock	Мир
-Stopwatch	Секундомер
-Next alarm: {}	Следующий будильник: {}
-No alarms yet	Будильников пока нет
-All alarms are off	Все будильники выключены
-Add alarm	Добавить будильник
-Snoozed until {}	Отложен до {}
-Once	Один раз
-Every day	Каждый день
-Weekdays	По будням
-Weekends	По выходным
-Alarm name	Название будильника
-Save	Сохранить
-Delete	Удалить
-Snooze {} min	Отложить на {} мин
-Stop	Остановить
-Missed alarm	Пропущенный будильник
-Add a city	Добавить город
-{} h ahead	на {} ч впереди
-{} h behind	на {} ч позади
-Same time as here	Время как здесь
-Looking for it…	Поиск…
-Press Enter to look for it	Нажмите Enter, чтобы найти
-The time and temperature in other cities show here	Здесь будут время и температура в других городах
-Lap	Круг
-Reset	Сбросить
-Hours	Часы
-Minutes	Минуты
-Seconds	Секунды
