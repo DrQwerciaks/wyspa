@@ -4,15 +4,20 @@ pub mod panel;
 
 use serde::{Deserialize, Serialize};
 
+use crate::ui::dress::Kept;
+
 /// The most notes there are.
 pub const MOST: usize = 100;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Note {
     /// The name it was given; empty: called by its first words.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
     pub text: String,
+    /// Its formats, beside the text.
+    #[serde(default, skip_serializing_if = "Kept::is_empty")]
+    pub looks: Kept,
     /// When it was last written in (ms since 1970).
     pub at_ms: i64,
 }
@@ -23,12 +28,12 @@ impl Note {
     }
 
     /// The name it was given, or its first line with something in it.
-    pub fn title(&self) -> &str {
-        if self.name.is_empty() { self.first_words().unwrap_or(crate::i18n::tr("New note")) } else { &self.name }
+    pub fn title(&self) -> String {
+        if self.name.is_empty() { self.first_words().unwrap_or_else(|| crate::i18n::tr("New note").into()) } else { self.name.clone() }
     }
 
-    pub fn first_words(&self) -> Option<&str> {
-        self.text.lines().map(str::trim).find(|l| !l.is_empty())
+    pub fn first_words(&self) -> Option<String> {
+        self.text.lines().map(str::trim).find(|l| !l.is_empty()).map(str::to_string)
     }
 }
 
@@ -44,7 +49,7 @@ mod tests {
     use super::*;
 
     fn note(text: &str, at_ms: i64) -> Note {
-        Note { name: String::new(), text: text.into(), at_ms }
+        Note { text: text.into(), at_ms, ..Note::default() }
     }
 
     #[test]

@@ -297,7 +297,7 @@ impl Panel for TerminalPanel {
             p.round_rect(card, RADIUS, faint(theme.text, 0x0A));
         }
         let w = card.w - 2.0 * PAD - INPUT_X;
-        let one = p.lines("x", w, &TextStyle { size: TEXT, mono: true, ..TextStyle::default() }).map_or(TEXT * 1.2, |l| crate::ui::textbox::height_of(&l));
+        let one = p.lines("x", w, &TextStyle { size: TEXT, mono: true, ..TextStyle::default() }).map_or(TEXT * 1.2, |l| crate::ui::lines::height_of(&l));
         let input_h = self.input.measure(p, w, TEXT).clamp(one, one * INPUT_LINES);
         let input = RectF { x: card.x + PAD + INPUT_X, y: card.y + card.h - INPUT_PAD - input_h, w, h: input_h };
         let line = input.y - INPUT_PAD;

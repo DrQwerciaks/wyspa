@@ -1,6 +1,10 @@
 //! Text being written: typing, selecting, undoing (pure; `textbox` draws it).
 
+mod rich;
+
 use std::ops::Range;
+
+use super::dress::{CODE, Dress};
 
 /// Characters a text can have.
 pub const MAX_TEXT: usize = 20_000;
@@ -19,18 +23,22 @@ pub enum Unit {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Text {
     text: String,
+    /// Only `rich` puts anything but plain in here.
+    dress: Dress,
+    /// The look chosen for what is typed next.
+    pen: Option<u8>,
     /// Where the next character goes, and where the selection began (bytes).
     caret: usize,
     anchor: usize,
-    /// The text and the caret before each step.
-    before: Vec<(String, usize)>,
+    /// The text, its looks and the caret before each step.
+    before: Vec<(String, Dress, usize)>,
     /// The last step was typing a word's letter: the next one joins it.
     in_word: bool,
 }
 
 impl Text {
     pub fn new(text: &str) -> Text {
-        Text { text: text.into(), caret: text.len(), anchor: text.len(), ..Text::default() }
+        Text { text: text.into(), dress: Dress::plain(text), caret: text.len(), anchor: text.len(), ..Text::default() }
     }
 
     pub fn as_str(&self) -> &str {
@@ -57,6 +65,7 @@ impl Text {
             self.anchor = self.caret;
         }
         self.in_word = false;
+        self.pen = None;
     }
 
     /// The word or line that has the character at `at`.
@@ -130,10 +139,26 @@ impl Text {
 
     /// False when there is nothing left to undo.
     pub fn undo(&mut self) -> bool {
-        let Some((text, caret)) = self.before.pop() else { return false };
-        self.text = text;
+        let Some((text, dress, caret)) = self.before.pop() else { return false };
+        (self.text, self.dress) = (text, dress);
         self.go_to(caret, false);
         true
+    }
+
+    fn keep_step(&mut self) {
+        self.before.push((self.text.clone(), self.dress.clone(), self.caret));
+        if self.before.len() > MAX_UNDO {
+            self.before.remove(0);
+        }
+    }
+
+    /// The look that goes on at `at`: the one before it in the line. Code
+    /// goes on only inside of it.
+    fn look_at(&self, at: usize) -> u8 {
+        let bits = self.dress.bits();
+        let (before, after) = (at.checked_sub(1).filter(|i| self.text.as_bytes()[*i] != b'\n').map(|i| bits[i]), bits.get(at).copied().unwrap_or(0));
+        let look = before.unwrap_or(after);
+        if before.is_none() || after & CODE == 0 { look & !CODE } else { look }
     }
 
     fn remove(&mut self, else_this: Range<usize>) {
@@ -155,11 +180,18 @@ impl Text {
             return;
         }
         if !joins {
-            self.before.push((self.text.clone(), self.caret));
-            if self.before.len() > MAX_UNDO {
-                self.before.remove(0);
-            }
+            self.keep_step();
         }
+        let look = match self.pen {
+            Some(look) => look,
+            None if gone.is_empty() => self.look_at(gone.start),
+            None => self.dress.bits()[gone.start],
+        };
+        let mut new = Dress::plain(&with);
+        for (i, _) in with.bytes().enumerate().filter(|(_, b)| *b != b'\n') {
+            new.put(i..i + 1, look, true);
+        }
+        self.dress.splice(&self.text, gone.clone(), &new);
         self.text.replace_range(gone.clone(), &with);
         self.go_to(gone.start + with.len(), false);
     }
