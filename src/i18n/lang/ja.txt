@@ -266,6 +266,7 @@ Move to {}	{} に移動
 Moved to {}	{} に移動しました
 Multitasking	マルチタスク
 Music	音楽
+Music from other apps too	他のアプリの音楽も表示
 Muted	ミュート
 Muted apps	ミュートしたアプリ
 NET	ネット
@@ -328,6 +329,7 @@ Office couldn't convert that file	Office でそのファイルを変換できま
 Office took too long	Office の処理に時間がかかりすぎました
 On	オン
 On GitHub, every 10 minutes; they are installed when you say so	GitHub で 10 分ごとに確認。インストールは指示したときだけ
+On the closed island, from a browser for example; its videos show too	閉じたアイランドに表示します（ブラウザーなど）。動画も表示されます
 On the island, 10 minutes before each one starts	各予定の 10 分前にアイランドに表示
 On the left, under “Settings for my calendars”, pick a calendar.	左側の「マイカレンダーの設定」でカレンダーを選びます。
 Only icons on the buttons	ボタンにはアイコンのみ

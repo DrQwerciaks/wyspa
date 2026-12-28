@@ -25,9 +25,10 @@ add-on list and its folders keep that name.
 
 - **Looks like rustyfiles.** Its colours, accent, font, text size, language and HyperGlass, followed while it runs.
   With HyperGlass its sliders and music buttons are of glass too.
-- **Music**: cover, controls, volume and synced lyrics, for any player that tells Windows what it plays. While a music player
-  (Spotify, Apple Music, Rustify and the like; not a browser or a game) plays, the closed island comes out a little: how far the song is, its
-  cover and title, the lyrics flowing along as they are sung, and bars that move to that player's sound (nothing of it is kept).
+- **Music**: cover, controls, volume and synced lyrics, for any player that tells Windows what it plays. While something
+  plays, the closed island comes out a little: how far the song is, its
+  cover and title, the lyrics flowing along as they are sung, and bars that move to that app's sound (nothing of it is kept).
+  That counts for a browser too, YouTube Music for example, and so for its videos; Settings, Music keeps it to music players.
   The island can take the cover's colour, which then flows into the next song's (Settings, Music).
 - **On every screen**: follows the pointer, stays on one screen, or shows an island on each (Settings, Screen).
 - **Out of the way**: take the open island by a free spot or its grip and push it up; a thin line stays, which you click or pull to get it back.
@@ -79,6 +80,8 @@ text cursors.
 
 0.3.1 draws its icons on Windows 10 too, where they were empty boxes. It also opens where it sometimes stayed away: on another screen
 while one shows a fullscreen app, and when the pointer comes back right after it closed.
+
+0.3.2 shows music from browsers and other apps on the closed island too, and its glass asks less of the processor while nothing moves behind it.
 
 ## Building
 

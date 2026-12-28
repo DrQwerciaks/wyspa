@@ -266,6 +266,7 @@ Move to {}	{} में ले जाएँ
 Moved to {}	{} में ले जाया गया
 Multitasking	मल्टीटास्किंग
 Music	संगीत
+Music from other apps too	दूसरे ऐप्स का संगीत भी
 Muted	म्यूट
 Muted apps	म्यूट किए गए ऐप्स
 NET	नेटवर्क
@@ -328,6 +329,7 @@ Office couldn't convert that file	Office वह फ़ाइल कन्वर�
 Office took too long	Office ने बहुत समय लिया
 On	चालू
 On GitHub, every 10 minutes; they are installed when you say so	GitHub पर, हर 10 मिनट में; आपके कहने पर इंस्टॉल होते हैं
+On the closed island, from a browser for example; its videos show too	बंद आइलैंड पर, जैसे ब्राउज़र से; उसके वीडियो भी दिखते हैं
 On the island, 10 minutes before each one starts	आइलैंड पर, हर इवेंट शुरू होने से 10 मिनट पहले
 On the left, under “Settings for my calendars”, pick a calendar.	बाईं ओर, “Settings for my calendars” के नीचे एक कैलेंडर चुनें।
 Only icons on the buttons	बटनों पर केवल आइकन

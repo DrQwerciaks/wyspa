@@ -360,19 +360,27 @@ impl Default for PopupsCfg {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MusicCfg {
     /// Synced lyrics from LRCLIB. The only network feature; off by default.
     pub lyrics: bool,
     /// The island takes on the music's colour while it plays.
     pub tint: bool,
+    /// The closed island shows what any app plays, a browser's videos too; off: only music players (`music::is_player`).
+    pub any_app: bool,
     /// The player the island follows when several have music: its
     /// AppUserModelID as Windows' media controls give it; "" = the one
     /// playing (#27).
     pub player: String,
     /// The buttons under the record show only the app icons, no names.
     pub icons_only: bool,
+}
+
+impl Default for MusicCfg {
+    fn default() -> Self {
+        Self { lyrics: false, tint: false, any_app: true, player: String::new(), icons_only: false }
+    }
 }
 
 /// The AI tab (#27): which of the well-known assistants it shows, and the
@@ -1087,6 +1095,13 @@ mod tests {
         assert!(parse("[music]
 tint = true
 ").unwrap().music.tint);
+    }
+
+    #[test]
+    fn a_browsers_music_is_on_the_closed_island_until_turned_off() {
+        assert!(MusicCfg::default().any_app);
+        assert!(parse("[music]\ntint = true\n").unwrap().music.any_app, "also for settings from before");
+        assert!(!parse("[music]\nany_app = false\n").unwrap().music.any_app);
     }
 
     #[test]

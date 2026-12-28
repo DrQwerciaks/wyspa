@@ -35,8 +35,8 @@ pub enum MusicAction {
     Seek(f32),
 }
 
-/// Programs that play music, by a part of the id Windows' media controls give them. Only these show themselves on the closed island:
-/// a browser, a game or a film player stays in the Music tab.
+/// Programs that play music, by a part of the id Windows' media controls give them. With `[music] any_app` off only these show
+/// themselves on the closed island: a browser, a game or a film player stays in the Music tab.
 const PLAYERS: [&str; 15] =
     ["spotify", "applemusic", "itunes", "rustyfiles", "rustify", "zunemusic", "tidal", "deezer", "amazonmusic", "qobuz", "foobar2000", "musicbee", "aimp", "winamp", "ytmdesktop"];
 

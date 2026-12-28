@@ -297,6 +297,7 @@ Moved to {}
 Moving to {}
 Multitasking
 Music
+Music from other apps too
 Muted
 Muted apps
 NET
@@ -373,6 +374,7 @@ Office couldn't convert that file
 Office took too long
 On
 On GitHub, every 10 minutes; they are installed when you say so
+On the closed island, from a browser for example; its videos show too
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 Once

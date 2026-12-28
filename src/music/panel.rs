@@ -212,6 +212,8 @@ pub struct MusicPanel {
     /// The colour of the closed island's bars: rustyfiles' accent, or the cover's where the user asked for it.
     bars: Option<Rgba>,
     cover_colour: bool,
+    /// Shown on the closed island whatever app plays it.
+    any_app: bool,
     /// Seek fraction while the user drags the bar.
     drag: Option<f32>,
     lyrics_on: bool,
@@ -250,6 +252,7 @@ impl MusicPanel {
             art_accent: None,
             bars: None,
             cover_colour: false,
+            any_app: false,
             drag: None,
             lyrics_on: false,
             lyrics: VecDeque::new(),
@@ -308,6 +311,7 @@ impl MusicPanel {
     fn follow_look(&mut self, ctx: &Ctx) {
         self.bars = Some(ctx.cfg.active_theme().accent);
         self.cover_colour = ctx.cfg.music.tint;
+        self.any_app = ctx.cfg.music.any_app;
     }
 
     fn lines_for(&self, key: &TrackKey) -> Option<&Vec<LyricLine>> {
@@ -545,6 +549,10 @@ impl Panel for MusicPanel {
 
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
         match e {
+            AppEvent::ConfigChanged => {
+                self.follow_look(ctx);
+                true
+            }
             AppEvent::Media(snap) => {
                 self.follow_look(ctx);
                 let before = std::mem::replace(&mut self.snap, snap.clone());
@@ -609,7 +617,7 @@ impl Panel for MusicPanel {
 
     fn live(&self) -> Option<Live> {
         let s = self.snap.as_ref()?;
-        if !s.playing || !super::is_player(&s.app_id) {
+        if !s.playing || !(self.any_app || super::is_player(&s.app_id)) {
             return None;
         }
         let now = now_ms();
@@ -799,6 +807,19 @@ mod tests {
         assert_eq!(until_next_line(&lines, 5_100), 300);
         assert_eq!(until_next_line(&lines, 6_000), LIVE_MS, "the ring moves meanwhile");
         assert_eq!(until_next_line(&lines, 30_000), LIVE_MS);
+    }
+
+    #[test]
+    fn a_browsers_music_shows_on_the_closed_island_unless_turned_off() {
+        let mut m = playing();
+        for (app, any, shown) in [("MSEdge", true, true), ("MSEdge", false, false), ("Spotify.exe", false, true), ("vlc.exe", true, true)] {
+            m.snap.as_mut().unwrap().app_id = app.into();
+            m.any_app = any;
+            assert_eq!(m.live().is_some(), shown, "{app}, {any}");
+        }
+        m.snap.as_mut().unwrap().playing = false;
+        m.any_app = true;
+        assert!(m.live().is_none(), "paused");
     }
 
     #[test]

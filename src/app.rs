@@ -1930,6 +1930,11 @@ impl App {
         }
         self.update_foreground_watch();
         self.tell_tabs();
+        // What a tab shows on the closed island may depend on them; its size comes next.
+        let hwnd = self.tx.hwnd();
+        for p in self.panels.iter_mut() {
+            p.on_event(&AppEvent::ConfigChanged, &mut Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev });
+        }
         self.presence = self.compute_presence();
         if self.size != SizeClass::Expanded {
             self.size = self.rest_size();
@@ -1938,6 +1943,8 @@ impl App {
         self.apply_visibility();
         self.update_sources();
         self.redraw();
+        // (none on an open island or a popup)
+        self.update_bars();
     }
 
     fn set_paused(&mut self, paused: bool) {

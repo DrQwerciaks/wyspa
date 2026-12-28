@@ -290,6 +290,7 @@ Move to {}	Przenieś do {}
 Moved to {}	Przeniesiono do {}
 Multitasking	Wielozadaniowość
 Music	Muzyka
+Music from other apps too	Muzyka też z innych aplikacji
 Muted	Wyciszono
 Muted apps	Wyciszone aplikacje
 NET	SIEĆ
@@ -362,6 +363,7 @@ Office couldn't convert that file	Office nie przekonwertował tego pliku
 Office took too long	Office trwało za długo
 On	Wł.
 On GitHub, every 10 minutes; they are installed when you say so	Na GitHubie, co 10 minut; instalowane, gdy się zgodzisz
+On the closed island, from a browser for example; its videos show too	Na zamkniętej wyspie, np. z przeglądarki; jej filmy też się pokażą
 On the island, 10 minutes before each one starts	Na wyspie, 10 minut przed każdym
 On the left, under “Settings for my calendars”, pick a calendar.	Po lewej, w „Ustawieniach moich kalendarzy”, wybierz kalendarz.
 Only icons on the buttons	Tylko ikony na przyciskach
