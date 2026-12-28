@@ -77,7 +77,8 @@ with AI: the Clock tab, the Terminal tab, the gear, tabs that glide, tabs you ca
 always hidden, notifications by date, with their text and with sound, popups for more lock keys, questions before deleting, and the hand and
 text cursors.
 
-0.3.1 draws its icons on Windows 10 too, where they were empty boxes.
+0.3.1 draws its icons on Windows 10 too, where they were empty boxes. It also opens where it sometimes stayed away: on another screen
+while one shows a fullscreen app, and when the pointer comes back right after it closed.
 
 ## Building
 

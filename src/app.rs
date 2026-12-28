@@ -15,7 +15,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TM
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, HWND_TOPMOST, KillTimer, PostMessageW, RegisterWindowMessageW, SW_HIDE, SW_SHOWNOACTIVATE,
-    SPI_SETDESKWALLPAPER, SW_SHOWNORMAL, SWP_NOACTIVATE, SetTimer, SetWindowPos, ShowWindow, WM_CAPTURECHANGED, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_SETTINGCHANGE, WM_LBUTTONDOWN,
+    SPI_SETDESKWALLPAPER, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetTimer, SetWindowPos, ShowWindow, WM_CAPTURECHANGED, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_SETTINGCHANGE, WM_LBUTTONDOWN,
     WM_LBUTTONUP,
     WM_CHAR, WM_CLIPBOARDUPDATE, WM_CLOSE, WM_HOTKEY, WM_KEYDOWN, WM_MOUSEMOVE, WM_SYSCHAR, WM_SYSKEYUP, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_RBUTTONUP, WM_SETCURSOR, WM_TIMER,
 };
@@ -39,7 +39,7 @@ use crate::popups::volume_keys::{self, VolumeKeys};
 use crate::setup::identity::Outcome;
 use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
-use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, presence, rest_size, seen};
+use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, poll_every, presence, rest_size, seen};
 use crate::render::device::RenderDevice;
 use crate::render::frames::FrameClock;
 use crate::render::island::IslandVisual;
@@ -139,8 +139,8 @@ const TWINS_REST_MS: u64 = 500;
 const LINE_PAD: f32 = 14.0;
 const WM_INPUT: u32 = 0x00FF;
 const WM_POWERBROADCAST: u32 = 0x0218;
-/// Cursor poll while the island is visible: hover dwell and monitor follow.
-const POLL_MS: u32 = 100;
+/// While hidden for a fullscreen app: looks this often whether it still is one.
+const HIDDEN_LOOK_MS: u64 = 1000;
 /// From Win32_UI_Controls; defined here to avoid pulling in that whole feature.
 const WM_MOUSELEAVE: u32 = 0x02A3;
 /// One wheel notch: a finger's swipe turns the tabs by this much.
@@ -182,7 +182,8 @@ pub struct App {
     paused: bool,
     /// Whether the window is on the screen now. Nothing is drawn while it isn't.
     shown: bool,
-    polling: bool,
+    polling: u32,
+    hidden_look: u64,
     tracking_leave: bool,
     collapse_pending: bool,
     panels: Vec<Box<dyn Panel>>,
@@ -590,7 +591,8 @@ impl App {
             reserved: None,
             paused: false,
             shown: false,
-            polling: false,
+            polling: 0,
+            hidden_look: 0,
             tracking_leave: false,
             collapse_pending: false,
             panels,
@@ -1497,7 +1499,6 @@ impl App {
             return;
         }
         overlay::set_click_through(self.hwnd(), true);
-        self.dwell.block_until_leave();
         self.end_tab_drag();
         self.dragging = None;
         self.press = None;
@@ -1511,6 +1512,8 @@ impl App {
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("collapse failed: {e}"));
         }
+        let inside = self.cursor_inside();
+        self.dwell.closed(inside);
         self.come_back_soon();
     }
 
@@ -1948,7 +1951,7 @@ impl App {
     }
 
     /// Shows/hides the window for pause, fullscreen and `always_hide`, and runs
-    /// the poll only while the island can open.
+    /// the poll while the island can open here or on another screen.
     fn apply_visibility(&mut self) {
         let can_open = !self.paused && self.presence != Presence::Hidden;
         self.update_volume_keys();
@@ -1959,7 +1962,7 @@ impl App {
             self.redraw();
         }
         self.update_twins();
-        self.set_polling(can_open || self.on_every_screen() && !self.paused);
+        self.set_polling(poll_every(self.paused, self.presence == Presence::Hidden, self.on_every_screen()));
         for p in self.panels.iter_mut() {
             p.on_visibility(can_open);
         }
@@ -1983,6 +1986,10 @@ impl App {
             let _ = ShowWindow(self.hwnd(), if show { SW_SHOWNOACTIVATE } else { SW_HIDE });
         }
         if show {
+            // Others that stay on top may have come over it since.
+            unsafe {
+                let _ = SetWindowPos(self.hwnd(), Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
             // The glass's last picture is from before it was hidden.
             rf_glass::shown(self.hwnd().0 as isize);
         } else {
@@ -1998,14 +2005,15 @@ impl App {
         self.shown && !self.seen_at(self.size)
     }
 
-    fn set_polling(&mut self, on: bool) {
-        if on == self.polling {
+    /// Looks at the pointer every `ms`; 0: not at all.
+    fn set_polling(&mut self, ms: u32) {
+        if ms == self.polling {
             return;
         }
-        self.polling = on;
+        self.polling = ms;
         unsafe {
-            if on {
-                SetTimer(Some(self.hwnd()), TIMER_POLL, POLL_MS, None);
+            if ms > 0 {
+                SetTimer(Some(self.hwnd()), TIMER_POLL, ms, None);
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_POLL);
             }
@@ -2100,12 +2108,13 @@ impl App {
             }
             return;
         }
-        if !self.away() && self.dwell.update(inside, now, delay) {
+        let hidden = self.presence == Presence::Hidden;
+        if !hidden && !self.away() && self.dwell.update(inside, now, delay) {
             self.pick_first_tab(now);
             self.expand();
             return;
         }
-        if !self.waiting.is_empty() {
+        if !hidden && !self.waiting.is_empty() {
             self.show_waiting();
         }
         let follow = matches!(self.cfg.current.general.follow, FollowMode::Follow | FollowMode::Every);
@@ -2115,8 +2124,14 @@ impl App {
                 if m.id != self.monitor.id {
                     self.refresh_monitor();
                     self.on_foreground();
+                    return;
                 }
             }
+        }
+        // Not every end of fullscreen is told: only the front window's app is listened to.
+        if hidden && now >= self.hidden_look + HIDDEN_LOOK_MS {
+            self.hidden_look = now;
+            self.on_foreground();
         }
     }
 
