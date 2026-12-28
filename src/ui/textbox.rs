@@ -4,15 +4,15 @@
 use std::ops::Range;
 
 use windows::Win32::Foundation::HWND;
-use windows::Win32::Graphics::DirectWrite::{DWRITE_HIT_TEST_METRICS, IDWriteTextLayout};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetDoubleClickTime, GetKeyState, VIRTUAL_KEY, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END, VK_HOME, VK_LEFT, VK_RIGHT, VK_SHIFT, VK_UP,
 };
 use windows::Win32::UI::WindowsAndMessaging::{GetMessageTime, GetSystemMetrics, SM_CXDOUBLECLK};
-use windows::core::BOOL;
 
-use super::edit::{Text, Unit, from_utf16, to_utf16};
+use super::dress::{Dress, Format};
+use super::edit::{Text, Unit};
 use super::field::Keyboard;
+use super::lines::{Lines, height_of};
 use crate::clipboard::watch::{self, Payload};
 use crate::config::Rgba;
 use crate::layout::RectF;
@@ -21,8 +21,6 @@ use crate::ui::painter::{Painter, TextStyle};
 
 const WHEEL_STEP: f32 = 48.0;
 const CARET_W: f32 = 1.5;
-/// Selections longer than this many lines are drawn up to there.
-const MAX_LINES: usize = 64;
 /// How wide the text of one line may get: it is never broken.
 const ONE_LINE_W: f32 = 100_000.0;
 /// The caret and what is selected in one line are this high.
@@ -31,7 +29,9 @@ const ONE_LINE_MARK_H: f32 = 18.0;
 
 /// What Ctrl and a letter arrive as.
 const CTRL_A: char = '\u{1}';
+const CTRL_B: char = '\u{2}';
 const CTRL_C: char = '\u{3}';
+const CTRL_U: char = '\u{15}';
 const CTRL_V: char = '\u{16}';
 const CTRL_X: char = '\u{18}';
 const CTRL_Z: char = '\u{1a}';
@@ -73,11 +73,15 @@ pub struct TextBox {
     mono: bool,
     /// Only to select and copy from: no caret, nothing typed.
     read_only: bool,
+    /// With formats: see `dress`.
+    rich: bool,
+    /// What was copied last, with its looks, for when it is pasted here.
+    copied: Option<(String, Dress)>,
     /// All in one line, which moves sideways when it is too long.
     one_line: bool,
     /// As drawn last: where, and the lines.
     area: RectF,
-    lines: Option<IDWriteTextLayout>,
+    lines: Option<Lines>,
     origin: (f32, f32),
     scroll: f32,
     /// The caret has moved since: bring it into view.
@@ -99,16 +103,15 @@ fn into_view(scroll: f32, top: f32, bottom: f32, h: f32) -> f32 {
     scroll.max(bottom - h).min(top).max(0.0)
 }
 
-/// How high all of `lines` are.
-pub fn height_of(lines: &IDWriteTextLayout) -> f32 {
-    let mut m = Default::default();
-    unsafe { lines.GetMetrics(&mut m) }.map_or(0.0, |_| m.height)
-}
-
 impl TextBox {
     /// For code and commands.
     pub fn mono() -> TextBox {
         TextBox { mono: true, ..TextBox::default() }
+    }
+
+    /// For text with formats.
+    pub fn rich() -> TextBox {
+        TextBox { rich: true, ..TextBox::default() }
     }
 
     /// For a few words, drawn with `draw_line`.
@@ -127,7 +130,15 @@ impl TextBox {
 
     /// Another text, with the caret at its end.
     pub fn set(&mut self, text: &str) {
-        self.text = Text::new(text);
+        self.set_dressed(text, Dress::plain(text));
+    }
+
+    pub fn dress(&self) -> &Dress {
+        self.text.dress()
+    }
+
+    pub fn set_dressed(&mut self, text: &str, dress: Dress) {
+        self.text = Text::dressed(text, dress);
         (self.unit, self.first) = (Unit::Char, 0..0);
         self.lines = None;
         self.scroll = 0.0;
@@ -176,6 +187,36 @@ impl TextBox {
         self.moved();
     }
 
+    /// Whether all that is selected is in this format.
+    pub fn has(&self, f: Format) -> bool {
+        self.text.has(f)
+    }
+
+    /// Puts what is selected in this format, or takes it off.
+    pub fn format(&mut self, f: Format) {
+        self.text.format(f);
+        self.follow = true;
+    }
+
+    #[cfg(test)]
+    pub fn select(&mut self, r: Range<usize>) {
+        self.text.go_to(r.start, false);
+        self.text.go_to(r.end, true);
+        self.moved();
+    }
+
+    /// Where the selection is on show, from the top of its first line to the
+    /// bottom of its last.
+    pub fn selection_on_show(&self) -> Option<RectF> {
+        let (top, bottom) = (self.area.y, self.area.y + self.area.h);
+        let lines = self.selected_lines();
+        let mut seen = lines.iter().filter(|r| r.y + r.h > top && r.y < bottom);
+        let first = *seen.next()?;
+        let last = seen.next_back().unwrap_or(&first);
+        let y = first.y.max(top);
+        Some(RectF { y, h: (last.y + last.h).min(bottom) - y, ..first })
+    }
+
     fn style(&self, p: &Painter, size: f32) -> TextStyle {
         TextStyle { size, color: p.theme.text, mono: self.mono, ..TextStyle::default() }
     }
@@ -192,10 +233,7 @@ impl TextBox {
 
     /// The caret's place in the lines (x, top, height).
     fn caret(&self) -> Option<(f32, f32, f32)> {
-        let lines = self.lines.as_ref()?;
-        let (mut x, mut y, mut m) = (0f32, 0f32, DWRITE_HIT_TEST_METRICS::default());
-        unsafe { lines.HitTestTextPosition(to_utf16(self.text(), self.text.caret()), false, &mut x, &mut y, &mut m).ok()? };
-        Some((x, y, m.height))
+        self.lines.as_ref()?.caret(self.text.caret())
     }
 
     /// The place in the text nearest to a point in the lines.
@@ -205,11 +243,7 @@ impl TextBox {
 
     /// The character at a point in the lines, and the nearest of its sides.
     fn hit(&self, x: f32, y: f32) -> Option<(usize, usize)> {
-        let lines = self.lines.as_ref()?;
-        let (mut after, mut inside, mut m) = (BOOL(0), BOOL(0), DWRITE_HIT_TEST_METRICS::default());
-        unsafe { lines.HitTestPoint(x, y, &mut after, &mut inside, &mut m).ok()? };
-        let side = if after.as_bool() { m.length } else { 0 };
-        Some((from_utf16(self.text(), m.textPosition), from_utf16(self.text(), m.textPosition + side)))
+        self.lines.as_ref()?.hit(x, y)
     }
 
     /// Whether a point of the island is in here.
@@ -271,7 +305,7 @@ impl TextBox {
     }
 
     fn height(&self) -> Option<f32> {
-        self.lines.as_ref().map(height_of)
+        self.lines.as_ref().map(Lines::height)
     }
 
     /// The start or the end of the line the caret is in, as it is drawn.
@@ -317,6 +351,10 @@ impl TextBox {
         if self.read_only && !matches!(c, CTRL_A | CTRL_C) {
             return;
         }
+        if self.rich && self.on_rich_char(c, hwnd) {
+            self.moved();
+            return;
+        }
         match c {
             '\r' | '\n' => self.text.type_char('\n'),
             '\u{8}' => self.text.backspace(false),
@@ -344,6 +382,34 @@ impl TextBox {
         self.moved();
     }
 
+    /// What is different with formats; false for all the rest.
+    fn on_rich_char(&mut self, c: char, hwnd: HWND) -> bool {
+        match c {
+            '\r' | '\n' => self.text.type_rich('\n'),
+            '\u{8}' => self.text.backspace_rich(false),
+            CTRL_BACKSPACE => self.text.backspace_rich(true),
+            CTRL_B => self.text.format(Format::Bold),
+            CTRL_U => self.text.format(Format::Underline),
+            // Ctrl+I arrives as a tab does.
+            '\t' if held(VK_CONTROL) => self.text.format(Format::Italic),
+            '\t' => return self.text.move_points(held(VK_SHIFT)),
+            CTRL_C | CTRL_X if self.has_selection() => {
+                self.copied = Some(self.text.taken());
+                return false;
+            }
+            CTRL_V => {
+                let Some(t) = watch::read_text(hwnd) else { return true };
+                match &self.copied {
+                    Some((s, dress)) if *s == t.replace("\r\n", "\n") => self.text.insert_dressed(s, dress),
+                    _ => self.text.insert_markdown(&t),
+                }
+            }
+            c if c.is_control() => return false,
+            c => self.text.type_rich(c),
+        }
+        true
+    }
+
     fn copy(&self, hwnd: HWND) {
         if self.text.selection().is_empty() {
             return;
@@ -361,8 +427,11 @@ impl TextBox {
         let theme = p.theme.clone();
         let st = self.style(p, size);
         self.area = r;
-        self.lines = p.lines(self.text(), r.w, &st);
-        let Some(lines) = self.lines.clone() else { return };
+        let old = self.lines.take();
+        self.lines = if self.rich { Lines::dressed(p, self.text(), self.dress(), r.w, &st, old) } else { Lines::plain(p, self.text(), r.w, &st) };
+        if self.lines.is_none() {
+            return;
+        }
         let caret = self.caret();
         if let Some((_, y, h)) = caret.filter(|_| std::mem::take(&mut self.follow)) {
             self.scroll = into_view(self.scroll, y, y + h, r.h);
@@ -371,18 +440,23 @@ impl TextBox {
         p.push_clip(r);
         let origin = (r.x, r.y - self.scroll);
         self.origin = origin;
+        if let Some(l) = &self.lines {
+            l.draw_behind(p, origin, r);
+        }
         if self.keys.active() || self.read_only {
-            for s in self.selected_lines(&lines, origin) {
+            for s in self.selected_lines() {
                 p.round_rect(s, 2.0, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x55));
             }
         }
-        p.draw_lines(&lines, origin.0, origin.1, theme.text);
+        if let Some(l) = &self.lines {
+            l.draw(p, origin, r);
+        }
         if let Some((x, y, h)) = caret.filter(|_| self.keys.active()) {
             let x = (origin.0 + x).min(r.x + r.w - CARET_W);
             p.round_rect(RectF { x, y: origin.1 + y, w: CARET_W, h }, CARET_W / 2.0, theme.text);
         }
         p.pop_clip();
-        if self.text().is_empty() && !self.keys.active() {
+        if self.text().is_empty() && self.dress().is_plain() && !self.keys.active() {
             p.text(hint, RectF { h: size * 1.4, ..r }, &TextStyle { color: theme.subtext, ..st });
         }
     }
@@ -393,8 +467,8 @@ impl TextBox {
         let st = self.style(p, size);
         let active = self.keys.active();
         self.area = r;
-        self.lines = p.lines(self.text(), ONE_LINE_W, &st);
-        let Some(lines) = self.lines.clone() else { return };
+        self.lines = Lines::plain(p, self.text(), ONE_LINE_W, &st);
+        let Some(height) = self.height() else { return };
         let caret_x = self.caret().map_or(0.0, |(x, ..)| x);
         if !active {
             // From its start; where the caret is matters once it is used.
@@ -404,7 +478,7 @@ impl TextBox {
         }
         let width = p.text_width(self.text(), &st);
         self.scroll = self.scroll.min(width + 2.0 * CARET_W - r.w).max(0.0);
-        self.origin = (r.x - self.scroll, r.y + (r.h - height_of(&lines)) / 2.0);
+        self.origin = (r.x - self.scroll, r.y + (r.h - height) / 2.0);
         if !active {
             let (text, color) = if self.text().is_empty() { (hint, theme.subtext) } else { (self.text(), theme.text) };
             p.text(text, r, &TextStyle { color, ..st });
@@ -412,27 +486,20 @@ impl TextBox {
         }
         let middle = |h: f32| RectF { y: r.y + (r.h - h) / 2.0, h, ..r };
         p.push_clip(r);
-        for s in self.selected_lines(&lines, self.origin) {
+        for s in self.selected_lines() {
             p.round_rect(RectF { x: s.x, w: s.w, ..middle(ONE_LINE_MARK_H) }, 3.0, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x70));
         }
-        p.draw_lines(&lines, self.origin.0, self.origin.1, theme.text);
+        if let Some(l) = &self.lines {
+            l.draw(p, self.origin, r);
+        }
         // A drawn caret, centred in the box (a typed "|" sits low).
         let x = (self.origin.0 + caret_x + 1.0).min(r.x + r.w - CARET_W);
         p.round_rect(RectF { x, w: CARET_W, ..middle(ONE_LINE_CARET_H) }, CARET_W / 2.0, theme.text);
         p.pop_clip();
     }
 
-    fn selected_lines(&self, lines: &IDWriteTextLayout, (x, y): (f32, f32)) -> Vec<RectF> {
-        let s = self.text.selection();
-        if s.is_empty() {
-            return Vec::new();
-        }
-        let (from, to) = (to_utf16(self.text(), s.start), to_utf16(self.text(), s.end));
-        let mut found = vec![DWRITE_HIT_TEST_METRICS::default(); MAX_LINES];
-        let mut n = 0;
-        // More than fit: the first ones are still filled in.
-        let _ = unsafe { lines.HitTestTextRange(from, to - from, x, y, Some(&mut found), &mut n) };
-        found.iter().take((n as usize).min(MAX_LINES)).map(|m| RectF { x: m.left, y: m.top, w: m.width.max(3.0), h: m.height }).collect()
+    fn selected_lines(&self) -> Vec<RectF> {
+        self.lines.as_ref().map_or_else(Vec::new, |l| l.places(self.text.selection(), self.origin))
     }
 }
 
@@ -530,6 +597,39 @@ mod tests {
         assert_eq!((b.scroll, b.text.caret()), (0.0, 0));
         click(&mut b, 2, 12.0, 40.0);
         assert_eq!(b.text.selected(), "alpha");
+    }
+
+    #[test]
+    fn formats_are_drawn_and_clicked_where_they_are() {
+        let rich = |text: &str| {
+            let mut b = TextBox::rich();
+            b.keys = Keyboard::used();
+            text.chars().for_each(|c| b.on_char(c, HWND::default()));
+            drawn(&mut b);
+            b
+        };
+        assert!(rich("# a").height().unwrap() > rich("a").height().unwrap() * 1.2);
+        let mut b = rich("- 👍 **one**\ntwo");
+        assert_eq!(b.text(), "👍 one\ntwo");
+        // A click on the dot goes to the start of its line, right of it.
+        assert!(b.press(11.0, 12.0));
+        assert_eq!(b.text.caret(), 0);
+        drawn(&mut b);
+        assert!(b.caret().unwrap().0 > 5.0);
+        b.drag(129.0, 12.0);
+        assert_eq!(b.text.selected(), "👍 one");
+        assert_eq!(b.selection_on_show().unwrap().y, 10.0);
+        b.step(true, false);
+        assert_eq!(b.text.caret(), b.text().len());
+        b.on_key(VK_HOME);
+        assert_eq!(b.text.caret(), "👍 one\n".len());
+        b.on_char('\u{8}', HWND::default());
+        assert_eq!(b.text(), "👍 one\ntwo", "first it is no point any more");
+        // Signs mean nothing in other boxes.
+        let mut other = TextBox::default();
+        "**a**".chars().for_each(|c| other.on_char(c, HWND::default()));
+        other.on_char(CTRL_B, HWND::default());
+        assert_eq!(other.text(), "**a**");
     }
 
     #[test]
