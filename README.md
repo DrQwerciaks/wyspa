@@ -76,6 +76,8 @@ Nearly all of it is the work of [IAmSympathy](https://github.com/IAmSympathy): t
 drag into order, the animation speed, the island that is always hidden, notifications by date, with their text and with sound, popups for more
 lock keys, questions before deleting, and the hand and text cursors.
 
+0.3.1 draws its icons on Windows 10 too, where they were empty boxes.
+
 ## Building
 
 Windows 11 and Rust (MSVC): `cargo build --release`, `cargo test`.
