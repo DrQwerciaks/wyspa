@@ -385,6 +385,8 @@ impl Panel for TerminalPanel {
         if !self.in_output && !self.input.press(x, y) {
             return false;
         }
+        // What is selected is in one place only, so Ctrl+C is clear.
+        if self.in_output { self.input.deselect() } else { self.output.deselect() }
         self.clear_armed = None;
         self.input.keys.focus(ctx.hwnd);
         true
