@@ -84,6 +84,9 @@ text cursors.
 0.3.1 draws its icons on Windows 10 too, where they were empty boxes. It also opens where it sometimes stayed away: on another screen
 while one shows a fullscreen app, and when the pointer comes back right after it closed.
 
+0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
+quotes come from a bar over a selection or from typed Markdown.
+
 0.3.4 is IAmSympathy's: Zen and other Firefox-based browsers are recognised in Music, nothing overlaps in a low island, the
 wheel turns the volume, and a double or triple click selects a word or a line.
 
