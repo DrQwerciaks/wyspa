@@ -611,6 +611,7 @@ Windows' picture support is missing	Thiếu hỗ trợ ảnh của Windows
 Windows' search isn't running, so files are left out	Tìm kiếm của Windows không chạy nên các tệp bị bỏ qua
 With Auto-hide off: maximised windows fill the screen	Khi tắt Tự động ẩn: cửa sổ phóng to lấp đầy màn hình
 With Auto-hide on	Khi bật Tự động ẩn
+With help from {}	Với sự giúp đỡ của {}
 With more than one screen	Khi có nhiều hơn một màn hình
 Without it, the strip lights up only under the pointer	Nếu không bật, dải chỉ sáng lên dưới con trỏ
 Working on it…	Đang xử lý…

@@ -602,6 +602,7 @@ Windows' folder wasn't found	Папка Windows не найдена
 Windows' picture support is missing	В Windows нет поддержки изображений
 Windows' search isn't running, so files are left out	Поиск Windows не запущен, поэтому файлы не показываются
 With Auto-hide on	При включенном автоскрытии
+With help from {}	При участии {}
 With more than one screen	При нескольких экранах
 Working on it…	Выполняется…
 Write something down…	Запишите что-нибудь…

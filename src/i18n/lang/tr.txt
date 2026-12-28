@@ -643,6 +643,7 @@ Windows' search isn't running, so files are left out	Windows Search çalışmıy
 Wired	Kablolu
 With Auto-hide off: maximised windows fill the screen	Otomatik gizleme kapalıyken: ekranı kaplayan pencereler tüm ekranı doldurur
 With Auto-hide on	Otomatik gizleme açıkken
+With help from {}	Katkıda bulunan: {}
 With more than one screen	Birden fazla ekranla
 Without it, the strip lights up only under the pointer	Bu kapalıyken şerit yalnızca işaretçinin altında yanar
 Working on it…	Üzerinde çalışılıyor…

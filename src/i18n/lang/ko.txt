@@ -602,6 +602,7 @@ Windows' folder wasn't found	Windows 폴더를 찾을 수 없습니다
 Windows' picture support is missing	Windows의 사진 지원 기능이 없습니다
 Windows' search isn't running, so files are left out	Windows 검색이 실행되지 않아 파일은 제외됩니다
 With Auto-hide on	자동 숨기기가 켜져 있을 때
+With help from {}	도움: {}
 With more than one screen	화면이 두 개 이상일 때
 Working on it…	처리 중…
 Write something down…	메모를 입력하세요…

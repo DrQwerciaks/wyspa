@@ -602,6 +602,7 @@ Windows' folder wasn't found	No se encontró la carpeta de Windows
 Windows' picture support is missing	Falta la compatibilidad con imágenes de Windows
 Windows' search isn't running, so files are left out	La búsqueda de Windows no se está ejecutando, así que se omiten los archivos
 With Auto-hide on	Con Ocultar automáticamente activado
+With help from {}	Con la ayuda de {}
 With more than one screen	Con más de una pantalla
 Working on it…	Trabajando en ello…
 Write something down…	Escribe algo…

@@ -1158,7 +1158,7 @@ mod tests {
         let mut c = ClockPanel { length: Numbers::length(5 * 60), ..ClockPanel::default() };
         c.alarms.set(None, 7 * 60, 0b1_1111, "Work", now);
         c.alarms.set(None, 9 * 60 + 30, 0b110_0000, "", now);
-        c.alarms.set(None, 22 * 60, 0b1001, "Take the bins out", now);
+        c.alarms.set(None, 22 * 60, alarms::EVERY_DAY, "Water the plants", now);
         let off = c.alarms.list[1].id;
         c.alarms.switch(off, now);
         shot("tab-clock", &mut c);

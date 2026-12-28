@@ -1356,8 +1356,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
         Control::Updates => 112.0,
-        Control::Support if w < SUPPORT_BESIDE => 112.0 + SUPPORT_STEP,
-        Control::Support => 112.0,
+        Control::Support => support_height(w),
         Control::Calendars => calendars::height(feeds::feeds().len()),
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
@@ -1415,9 +1414,13 @@ fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
     }
 }
 
-/// From this width on both authors fit beside each other; below, the second is this much lower.
+/// From this width on both authors fit beside each other; below, the second is this much lower. Who helped comes under them.
 const SUPPORT_BESIDE: f32 = 520.0;
 const SUPPORT_STEP: f32 = 72.0;
+
+fn support_height(w: f32) -> f32 {
+    112.0 + SUPPORT_STEP * if w < SUPPORT_BESIDE { 2.0 } else { 1.0 }
+}
 
 /// This program and its author's support page (when there is one), and beside it whose code it is built on, with theirs.
 fn draw_support(p: &mut Painter, ptr: &Pointer, r: RectF, mine: Option<&'static str>, hits: &mut Vec<(RectF, Hit)>) {
@@ -1433,6 +1436,9 @@ fn draw_support(p: &mut Painter, ptr: &Pointer, r: RectF, mine: Option<&'static 
     }
     p.text(&trf("Built on the code of {}", &[&"PixelPerch (MIT)"]), RectF { x, y: y + 40.0, w, h: 18.0 }, &st);
     draw_buttons(p, ptr, x, y + 68.0, [(trf("Support {}", &[&"Rover1218"]).as_str(), Hit::Web(crate::update::SUPPORT_FIRST))], hits);
+    let (x, y) = (r.x + INSET, r.y + support_height(r.w) - 112.0);
+    p.text(&trf("With help from {}", &[&"IAmSympathy"]), RectF { x, y: y + 40.0, w, h: 18.0 }, &st);
+    draw_buttons(p, ptr, x, y + 68.0, [("GitHub", Hit::Web(crate::update::HELPER))], hits);
 }
 
 fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits: &mut Vec<(RectF, Hit)>) {
@@ -1640,13 +1646,15 @@ mod tests {
 
     #[test]
     fn the_support_card_has_a_button_for_us_only_when_there_is_a_page() {
-        for (w, mine, count) in [(700.0, None, 2), (700.0, Some("https://example.com"), 3), (400.0, Some("https://example.com"), 3)] {
+        for (w, mine, count) in [(700.0, None, 3), (700.0, Some("https://example.com"), 4), (400.0, Some("https://example.com"), 4)] {
             let mut hits = Vec::new();
-            let r = RectF { x: 0.0, y: 0.0, w, h: if w < SUPPORT_BESIDE { 112.0 + SUPPORT_STEP } else { 112.0 } };
-            crate::ui::painter::shot::take(&format!("support-{w}-{count}"), 700, 190, |p| draw_support(p, &Pointer::default(), r, mine, &mut hits));
+            let r = RectF { x: 0.0, y: 0.0, w, h: support_height(w) };
+            crate::ui::painter::shot::take(&format!("support-{w}-{count}"), 700, 260, |p| draw_support(p, &Pointer::default(), r, mine, &mut hits));
             assert_eq!(hits.len(), count);
             assert!(hits.iter().all(|(b, _)| b.x + b.w <= r.w && b.y + b.h <= r.h));
-            assert_eq!(hits.iter().filter(|(_, h)| matches!(h, Hit::Web(p) if *p == crate::update::SUPPORT_FIRST)).count(), 1);
+            for page in [crate::update::SUPPORT_FIRST, crate::update::HELPER] {
+                assert_eq!(hits.iter().filter(|(_, h)| matches!(h, Hit::Web(p) if *p == page)).count(), 1);
+            }
         }
     }
 

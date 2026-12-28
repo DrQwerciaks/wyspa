@@ -602,6 +602,7 @@ Windows' folder wasn't found	Der Windows-Ordner wurde nicht gefunden
 Windows' picture support is missing	Die Bildunterstützung von Windows fehlt
 Windows' search isn't running, so files are left out	Die Windows-Suche läuft nicht, daher fehlen Dateien
 With Auto-hide on	Bei automatischem Ausblenden
+With help from {}	Mit Hilfe von {}
 With more than one screen	Mit mehreren Bildschirmen
 Working on it…	Wird ausgeführt…
 Write something down…	Etwas notieren…

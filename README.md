@@ -6,7 +6,7 @@ add-on list and its folders keep that name.
 
 ![A tour of the island](media/ripple-island.gif)
 
-**[Watch the whole video, with sound](media/ripple-island-edit.mp4)** (51 seconds)
+**[Watch the whole video, with sound](media/ripple-island-edit.mp4)** (51 seconds; both show 0.2.0)
 
 <sub>In the recording: "Fame is a Gun" by Addison Rae, its cover and lyrics as the island shows them; the lyrics come from
 [LRCLIB](https://lrclib.net). The song, its lyrics and its cover belong to their owners. The other content is made up.</sub>
@@ -16,6 +16,8 @@ add-on list and its folders keep that name.
 ![The Files tab while a download runs](assets/files.png)
 
 ![A message pops up](assets/popup.png)
+
+![Alarms in the Clock tab](assets/clock.png)
 
 ![The clipboard history](assets/clipboard.png)
 
@@ -34,7 +36,12 @@ add-on list and its folders keep that name.
 - **Clock**: alarms, the time and temperature in other cities, a stopwatch and a timer. Ripple Island has to run for an alarm to ring.
 - **Drop files on it**: into a folder or onto a drive, copied or moved by Windows itself, or kept on the shelf.
 - **Clipboard history** in step with rustyfiles: what you copy is in it, and what you pick again from rustyfiles' own list moves up here.
-- **Popups** for messages, finished copies and downloads, volume, headphones and timers.
+- **Popups** for messages (their title and first words), finished copies and downloads, volume, headphones, timers, alarms, and Caps Lock, Num Lock,
+  Scroll Lock and Insert, each with its own switch.
+- **Notifications** by date or by app, with Windows' sound if you want it (off at first).
+- **Yours to arrange**: drag the tabs into your order, choose how fast the island opens and closes, or hide it until the pointer rests at the
+  top edge (Settings, Tabs, Behaviour and General).
+- **Asks before it deletes**: the first click asks in red, only the second one does it.
 - **Shelf, calendar, notes, weather and timer, screenshots and conversions, notifications, quick controls.**
 - Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, terminal (PowerShell or cmd), screen time.
 
@@ -42,8 +49,9 @@ It speaks English, Polish and eleven more languages.
 
 ## Using it
 
-Install it from Settings › Add-ons in rustyfiles, where new versions come from too, and open it. Then hover the top edge of the screen. The gear at the right of its tabs opens Settings; right-click the island for Settings and Quit; starting it again opens Settings too. It starts with
-Windows only if you turn that on.
+Install it from Settings › Add-ons in rustyfiles, where new versions come from too, and open it. Then hover the top edge of the screen. The
+gear at the right of its tabs opens Settings; right-click the island for Settings and Quit; starting it again opens Settings too. It starts
+with Windows only if you turn that on.
 
 `wyspa.exe --settings` opens Settings, `--quit` ends it, `--uninstall` ends it and takes its start entry back.
 
@@ -59,11 +67,20 @@ Picsum). Search and AI only open pages in your browser.
 It reads, and never writes, rustyfiles' `look.json`, its pinned folders and the journals of running copies, and Windows' list of the files
 opened last. If HyperDownload runs, it asks it on this PC how far its downloads are; it never starts it.
 
+With the notification sound on, it also looks up in Windows' own notification database, without changing it, whether a message is a silent one.
+The Terminal tab, once you turn it on, runs what you type in PowerShell or cmd with the rights of your account.
+
+## New in 0.3.0
+
+Nearly all of it is the work of [IAmSympathy](https://github.com/IAmSympathy): the Clock tab, the Terminal tab, the gear, tabs that glide, tabs you can
+drag into order, the animation speed, the island that is always hidden, notifications by date, with their text and with sound, popups for more
+lock keys, questions before deleting, and the hand and text cursors.
+
 ## Building
 
 Windows 11 and Rust (MSVC): `cargo build --release`, `cargo test`.
 
 ## Thanks
 
-To [PixelPerch](https://github.com/Rover1218/PixelPerch) by Rover1218, whose island this began as, and to rustyfiles for the glass. See
-[UPSTREAM.md](UPSTREAM.md). MIT licence.
+To [PixelPerch](https://github.com/Rover1218/PixelPerch) by Rover1218, whose island this began as, to
+[IAmSympathy](https://github.com/IAmSympathy) for most of 0.3.0, and to rustyfiles for the glass. See [UPSTREAM.md](UPSTREAM.md). MIT licence.
