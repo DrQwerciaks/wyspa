@@ -129,6 +129,12 @@ impl Field {
         self.line.keys.release();
     }
 
+    /// The keyboard goes from here to `other`, or from there to here,
+    /// without another window having it in between.
+    pub fn swap_keys(&mut self, other: &mut Keyboard) {
+        std::mem::swap(&mut self.line.keys, other);
+    }
+
     /// A typed character, or Ctrl and a letter.
     pub fn on_char(&mut self, c: char, hwnd: HWND) {
         match c {

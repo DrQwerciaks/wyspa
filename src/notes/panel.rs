@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
 
 use super::{MOST, Note, tidied};
@@ -14,6 +15,7 @@ use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::ui::confirm::{ASKING_MS, Confirm, question};
+use crate::ui::field::{Field, MAX_TEXT};
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Painter, TextStyle};
 use crate::ui::textbox::TextBox;
@@ -30,6 +32,9 @@ const WHEEL_STEP: f32 = 33.0;
 /// What was written is kept this long after at the latest.
 const SAVE_MS: u64 = 1000;
 
+/// What Ctrl+A arrives as.
+const CTRL_A: char = '\u{1}';
+
 const GLYPH_NEW: char = '\u{E710}';
 const GLYPH_DELETE: char = '\u{E74D}';
 
@@ -37,6 +42,8 @@ const GLYPH_DELETE: char = '\u{E74D}';
 pub enum NoteAction {
     New,
     Open(usize),
+    /// A click on the name of the open one.
+    Rename,
     /// The open one; only the second click does it.
     Delete,
 }
@@ -46,6 +53,9 @@ pub struct NotesPanel {
     notes: Vec<Note>,
     open: usize,
     text: TextBox,
+    /// The open one's name while it is being changed, and what it was.
+    naming: Option<String>,
+    name: Field,
     /// Where they are kept, once read.
     file: Option<PathBuf>,
     /// Written in since it was saved.
@@ -76,7 +86,7 @@ impl NotesPanel {
     /// There always is an open one: a blank one when there are none.
     fn open_note(&mut self, i: usize) {
         if self.notes.is_empty() {
-            self.notes.push(Note { text: String::new(), at_ms: now_unix_ms() });
+            self.notes.push(Note { name: String::new(), text: String::new(), at_ms: now_unix_ms() });
         }
         self.open = i.min(self.notes.len() - 1);
         self.text.set(&self.notes[self.open].text);
@@ -87,7 +97,34 @@ impl NotesPanel {
     fn written(&mut self) {
         let Some(n) = self.notes.get_mut(self.open) else { return };
         if n.text != self.text.text() {
-            *n = Note { text: self.text.text().to_string(), at_ms: now_unix_ms() };
+            n.text = self.text.text().to_string();
+            n.at_ms = now_unix_ms();
+            self.dirty = true;
+        }
+    }
+
+    /// The open one's name goes into a field, all selected.
+    fn rename(&mut self, hwnd: HWND) {
+        if self.naming.is_none() {
+            let Some(n) = self.notes.get(self.open) else { return };
+            let now = if n.name.is_empty() { n.first_words().unwrap_or("") } else { &n.name };
+            let now: String = now.chars().take(MAX_TEXT).collect();
+            self.name.set(&now);
+            self.name.on_char(CTRL_A, hwnd);
+            self.naming = Some(now);
+            self.name.swap_keys(&mut self.text.keys);
+        }
+        self.name.focus(hwnd);
+    }
+
+    /// Keeps what is in the name's field, and writing goes on in the text.
+    /// Emptied: it is called by its first words again.
+    fn named(&mut self) {
+        let Some(was) = self.naming.take() else { return };
+        self.name.swap_keys(&mut self.text.keys);
+        let new = self.name.text().trim();
+        if let Some(n) = self.notes.get_mut(self.open).filter(|_| new != was) {
+            n.name = new.to_string();
             self.dirty = true;
         }
     }
@@ -109,7 +146,7 @@ impl NotesPanel {
             return;
         }
         self.notes.retain(|n| !n.is_blank());
-        self.notes.insert(0, Note { text: String::new(), at_ms: now_unix_ms() });
+        self.notes.insert(0, Note { name: String::new(), text: String::new(), at_ms: now_unix_ms() });
         self.scroll = 0.0;
         self.open_note(0);
     }
@@ -148,10 +185,16 @@ impl NotesPanel {
                 p.chosen(row);
             }
             let color = if on { theme.text } else { theme.subtext };
-            p.text(n.title(), RectF { x: row.x + 12.0, w: row.w - 20.0, ..row }, &TextStyle { size: 12.5, weight: if on { 600 } else { 400 }, color, ..TextStyle::default() });
+            let words = RectF { x: row.x + 12.0, w: row.w - 20.0, ..row };
+            if on && self.naming.is_some() {
+                p.field(row, true);
+                self.name.draw(p, words, "", 12.5);
+            } else {
+                p.text(n.title(), words, &TextStyle { size: 12.5, weight: if on { 600 } else { 400 }, color, ..TextStyle::default() });
+            }
             let top = row.y.max(list.y);
             let seen = RectF { y: top, h: (row.y + row.h).min(list.y + list.h) - top, ..row };
-            hits.push(HitRegion { rect: seen, action: Action::Note(NoteAction::Open(i)), drag: false });
+            hits.push(HitRegion { rect: seen, action: Action::Note(if on { NoteAction::Rename } else { NoteAction::Open(i) }), drag: false });
         }
         p.pop_clip();
     }
@@ -193,6 +236,7 @@ impl Panel for NotesPanel {
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
+        self.named();
         self.text.keys.release();
         self.written();
         self.save(true);
@@ -214,12 +258,16 @@ impl Panel for NotesPanel {
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Note(a) = a else { return false };
         self.written();
+        if *a != NoteAction::Rename {
+            self.named();
+        }
         match a {
             NoteAction::New => {
                 self.new_note();
                 self.text.keys.focus(ctx.hwnd);
             }
             NoteAction::Open(i) => self.open_note(*i),
+            NoteAction::Rename => self.rename(ctx.hwnd),
             NoteAction::Delete => self.delete(),
         }
         true
@@ -234,7 +282,22 @@ impl Panel for NotesPanel {
         (self.dirty || self.confirm.asking()).then_some(ASKING_MS)
     }
 
+    fn field(&mut self) -> Option<&mut Field> {
+        self.naming.is_some().then_some(&mut self.name)
+    }
+
     fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
+        if self.name.active() {
+            match c {
+                '\r' => self.named(),
+                '\u{1b}' => {
+                    self.naming = None;
+                    self.name.release();
+                }
+                c => self.name.on_char(c, ctx.hwnd),
+            }
+            return true;
+        }
         if !self.text.keys.active() {
             return false;
         }
@@ -248,21 +311,31 @@ impl Panel for NotesPanel {
     }
 
     fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
+        if self.name.active() {
+            return self.name.on_key(key);
+        }
         let meant = self.text.keys.active() && self.text.on_key(key);
         self.written();
         meant
     }
 
     fn on_press(&mut self, x: f32, y: f32, ctx: &mut Ctx) -> bool {
+        if self.field().is_some_and(|f| f.press(x, y)) {
+            return true;
+        }
         if !self.text.press(x, y) {
             return false;
         }
+        self.named();
         self.text.keys.focus(ctx.hwnd);
         true
     }
 
     fn on_press_move(&mut self, x: f32, y: f32) {
-        self.text.drag(x, y);
+        match self.field() {
+            Some(f) => f.drag(x, y),
+            None => self.text.drag(x, y),
+        }
     }
 
     fn over_text(&self, x: f32, y: f32) -> bool {
@@ -274,7 +347,7 @@ impl Panel for NotesPanel {
     }
 
     fn holds_open(&self) -> bool {
-        self.text.keys.has_keyboard()
+        self.text.keys.has_keyboard() || self.name.has_keyboard()
     }
 
     fn on_wheel(&mut self, delta: i32) -> bool {
@@ -289,6 +362,7 @@ impl Panel for NotesPanel {
 
 impl Drop for NotesPanel {
     fn drop(&mut self) {
+        self.named();
         self.written();
         self.save(true);
     }
@@ -297,7 +371,6 @@ impl Drop for NotesPanel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::Foundation::HWND;
 
     fn panel(name: &str) -> NotesPanel {
         let mut n = NotesPanel::new();
@@ -355,10 +428,55 @@ mod tests {
         std::fs::remove_file(kept::test_file("notes-delete")).unwrap();
     }
 
+    fn call(n: &mut NotesPanel, name: &str) {
+        n.rename(HWND::default());
+        name.chars().for_each(|c| n.name.on_char(c, HWND::default()));
+        n.named();
+    }
+
+    #[test]
+    fn a_name_stays_whatever_is_written_until_it_is_emptied() {
+        let mut n = panel("notes-name");
+        write(&mut n, "milk");
+        call(&mut n, "");
+        assert_eq!(n.notes[0].name, "", "left as it was: still by its first words");
+        call(&mut n, " Shopping ");
+        assert_eq!((titles(&n), n.text.text()), (vec!["Shopping"], "milk"), "typed over what it was called");
+        write(&mut n, " and tea");
+        assert_eq!(titles(&n), ["Shopping"]);
+        drop(n);
+        let mut n = panel("notes-name");
+        assert_eq!(titles(&n), ["Shopping"]);
+        call(&mut n, "\u{8}");
+        assert_eq!(titles(&n), ["milk and tea"]);
+        drop(n);
+        std::fs::remove_file(kept::test_file("notes-name")).unwrap();
+    }
+
+    #[test]
+    fn a_note_with_only_a_name_is_kept() {
+        let mut n = panel("notes-only-name");
+        call(&mut n, "Ideas");
+        n.new_note();
+        assert_eq!(titles(&n), ["New note", "Ideas"]);
+        n.dirty = false;
+    }
+
+    #[test]
+    #[ignore = "a picture"]
+    fn picture_notes_name() {
+        let mut n = NotesPanel::new();
+        n.notes = vec![Note { name: "Groceries".into(), text: "milk\ntea".into(), at_ms: now_unix_ms() }];
+        n.open_note(0);
+        n.text.keys = crate::ui::field::Keyboard::used();
+        n.rename(HWND::default());
+        crate::ui::painter::shot::tab_as("notes-name", PanelId::Notes, |p, area, hits| n.draw(p, area, hits));
+    }
+
     #[test]
     #[ignore = "a picture for the README"]
     fn picture_notes() {
-        let ago = |text: &str, m: i64| Note { text: text.into(), at_ms: now_unix_ms() - m * 60_000 };
+        let ago = |text: &str, m: i64| Note { name: String::new(), text: text.into(), at_ms: now_unix_ms() - m * 60_000 };
         let mut n = NotesPanel::new();
         n.notes = vec![
             ago("Trip to the hills\n\nTickets: coach B, seats 14 and 15\nTake: torch, rain jacket, charger\n\nAsk Mira about the guest house", 2),
