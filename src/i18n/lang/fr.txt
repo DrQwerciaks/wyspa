@@ -127,6 +127,7 @@ Default apps	Applications par défaut
 Delete it?	Le supprimer ?
 Remove?	Retirer ?
 Skip this app?	Ignorer l'appli ?
+Smooth	Fluide
 Disconnect	Se déconnecter
 Display	Écran
 Drag all	Tout glisser
@@ -145,6 +146,7 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Entrée ouvre  ·  
 Events from the calendars you use	Événements de vos calendriers
 Every screen	Tous les écrans
 Extend	Étendre
+Fast	Rapide
 Fetched from LRCLIB using only the song title and artist	Récupérées sur LRCLIB à partir du titre et de l'artiste uniquement
 File shelf	Étagère à fichiers
 Files	Fichiers
@@ -373,6 +375,7 @@ Ripple's own dock	Le dock de Ripple
 Popup time	Durée des popups
 Popups	Popups
 Power and battery	Alimentation et batterie
+Preset	Préréglage
 Press Enter to save	Appuyez sur Entrée pour enregistrer
 Preview files with Space	Aperçu des fichiers avec Espace
 Printers and scanners	Imprimantes et scanners
@@ -411,6 +414,7 @@ Search the web for “{}”	Rechercher « {} » sur le web
 Second screen only	Deuxième écran uniquement
 Secured	Sécurisé
 Set up	Configurer
+Sets the three below at once	Règle les trois ci-dessous en une fois
 Setting up	Configuration
 Settings	Paramètres
 Settings and clipboard history live here	Les paramètres et l'historique du Presse-papiers sont stockés ici

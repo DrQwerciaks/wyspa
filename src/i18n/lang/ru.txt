@@ -127,6 +127,7 @@ Default apps	Приложения по умолчанию
 Delete it?	Удалить?
 Remove?	Убрать?
 Skip this app?	Пропускать?
+Smooth	Плавно
 Disconnect	Отключиться
 Display	Дисплей
 Drag all	Перетащить все
@@ -145,6 +146,7 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter — откр�
 Events from the calendars you use	События из ваших календарей
 Every screen	Все экраны
 Extend	Расширить
+Fast	Быстро
 Fetched from LRCLIB using only the song title and artist	Загружается из LRCLIB только по названию песни и исполнителю
 File shelf	Полка файлов
 Files	Файлы
@@ -373,6 +375,7 @@ Ripple's own dock	Собственный док Ripple
 Popup time	Время показа окон
 Popups	Всплывающие окна
 Power and battery	Питание и батарея
+Preset	Готовый набор
 Press Enter to save	Нажмите Enter, чтобы сохранить
 Preview files with Space	Просмотр файлов клавишей Пробел
 Printers and scanners	Принтеры и сканеры
@@ -411,6 +414,7 @@ Search the web for “{}”	Искать «{}» в Интернете
 Second screen only	Только второй экран
 Secured	Защищено
 Set up	Настроить
+Sets the three below at once	Задаёт сразу три параметра ниже
 Setting up	Настройка
 Settings	Параметры
 Settings and clipboard history live here	Здесь хранятся параметры и журнал буфера обмена

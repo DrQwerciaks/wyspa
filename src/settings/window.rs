@@ -37,7 +37,7 @@ use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
-use super::model::{Control, Page, Row, arrange_tabs, cards, chosen_language, dragged_to, languages, panel_on, shown_pages, slider_toml, slider_value, toggle_panel};
+use super::model::{Control, Page, Row, TEMPOS, arrange_tabs, cards, chosen_language, dragged_to, languages, panel_on, shown_pages, slider_toml, slider_value, tempo_keys, tempo_of, toggle_panel};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
 use crate::i18n::{tr, trf};
@@ -96,6 +96,8 @@ enum Hit {
     Nav(usize),
     Toggle(&'static str, &'static str, bool),
     Choice(&'static str, &'static str, &'static str),
+    /// A preset of `TEMPOS`.
+    Tempo(usize),
     Language(&'static str),
     Slider(usize, RectF),
     Panel(&'static str, bool),
@@ -634,6 +636,10 @@ impl Win {
                 self.write(t, k, &on.to_string());
             }
             Hit::Choice(t, k, v) => self.write(t, k, &toml_string(v)),
+            Hit::Tempo(i) => {
+                let keys = tempo_keys(i);
+                self.write_all("island", &keys.each_ref().map(|(k, v)| (*k, v.as_str())));
+            }
             Hit::Panel(name, on) => self.flip_tab(name, on),
             Hit::Grip(name) => {
                 self.press_tab(name, (x, y), false);
@@ -1037,6 +1043,7 @@ impl View {
                 widgets::SWITCH_W + widgets::SWITCH_WORDS_GAP + words
             }
             Control::Choice { options, .. } => widgets::segments_width(p, &labels(options)),
+            Control::Tempo => widgets::segments_width(p, &TEMPOS.map(|t| tr(t.0))),
             Control::Slider { .. } => SLIDER_W + VALUE_W,
             _ => 0.0,
         }
@@ -1086,6 +1093,12 @@ impl View {
                 let x = right - widgets::segments_width(p, &names);
                 let segs = widgets::segments(p, &self.ptr, x, cy, &names, chosen);
                 hits.extend(segs.into_iter().zip(options.iter()).map(|(s, (v, _))| (s, Hit::Choice(table, key, v))));
+            }
+            Control::Tempo => {
+                let names = TEMPOS.map(|t| tr(t.0));
+                let x = right - widgets::segments_width(p, &names);
+                let segs = widgets::segments(p, &self.ptr, x, cy, &names, tempo_of(&self.cfg));
+                hits.extend(segs.into_iter().enumerate().map(|(i, s)| (s, Hit::Tempo(i))));
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
             Control::Themes => self.draw_themes(p, r, hits),

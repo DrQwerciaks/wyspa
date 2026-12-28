@@ -127,6 +127,7 @@ Default apps	Ứng dụng mặc định
 Delete it?	Xóa mục này?
 Remove?	Gỡ bỏ?
 Skip this app?	Bỏ qua ứng dụng?
+Smooth	Mượt
 Disconnect	Ngắt kết nối
 Display	Hiển thị
 Drag all	Kéo tất cả
@@ -146,6 +147,7 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter để mở  �
 Events from the calendars you use	Sự kiện từ các lịch bạn dùng
 Every screen	Mọi màn hình
 Extend	Mở rộng
+Fast	Nhanh
 Fetched from LRCLIB using only the song title and artist	Lấy từ LRCLIB chỉ bằng tên bài hát và nghệ sĩ
 File shelf	Ngăn tệp
 Files	Tệp
@@ -375,6 +377,7 @@ Ripple's own dock	Dock riêng của Ripple
 Popup time	Thời gian hiện popup
 Popups	Popup
 Power and battery	Nguồn & pin
+Preset	Thiết lập sẵn
 Press Enter to save	Nhấn Enter để lưu
 Preview files with Space	Xem trước tệp bằng Space
 Printers and scanners	Máy in & máy quét
@@ -413,6 +416,7 @@ Search the web for “{}”	Tìm “{}” trên web
 Second screen only	Chỉ màn hình thứ hai
 Secured	Có bảo mật
 Set up	Thiết lập
+Sets the three below at once	Đặt cả ba mục bên dưới cùng lúc
 Setting up	Đang thiết lập
 Settings	Cài đặt
 Settings and clipboard history live here	Cài đặt và lịch sử bảng nhớ tạm được lưu ở đây

@@ -127,6 +127,7 @@ Default apps	डिफ़ॉल्ट ऐप्स
 Delete it?	हटाएँ?
 Remove?	हटाएँ?
 Skip this app?	यह ऐप छोड़ें?
+Smooth	सहज
 Disconnect	डिस्कनेक्ट करें
 Display	डिस्प्ले
 Drag all	सभी खींचें
@@ -145,6 +146,7 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter: खोले
 Events from the calendars you use	आपके कैलेंडर के इवेंट
 Every screen	हर स्क्रीन
 Extend	विस्तारित करें
+Fast	तेज़
 Fetched from LRCLIB using only the song title and artist	केवल गाने के शीर्षक और कलाकार से LRCLIB से लाए गए
 File shelf	फ़ाइल शेल्फ़
 Files	फ़ाइलें
@@ -373,6 +375,7 @@ Ripple's own dock	Ripple का अपना डॉक
 Popup time	पॉपअप समय
 Popups	पॉपअप
 Power and battery	पावर और बैटरी
+Preset	प्रीसेट
 Press Enter to save	सहेजने के लिए Enter दबाएँ
 Preview files with Space	Space से फ़ाइलों का पूर्वावलोकन
 Printers and scanners	प्रिंटर और स्कैनर
@@ -411,6 +414,7 @@ Search the web for “{}”	वेब पर “{}” खोजें
 Second screen only	केवल दूसरी स्क्रीन
 Secured	सुरक्षित
 Set up	सेट अप करें
+Sets the three below at once	नीचे के तीनों को एक साथ सेट करता है
 Setting up	सेट अप हो रहा है
 Settings	सेटिंग्स
 Settings and clipboard history live here	सेटिंग्स और क्लिपबोर्ड इतिहास यहाँ रहते हैं

@@ -129,6 +129,7 @@ Default apps	Varsayılan uygulamalar
 Delete it?	Silinsin mi?
 Remove?	Kaldırılsın mı?
 Skip this app?	Uygulama atlansın mı?
+Smooth	Akıcı
 Desktop PCs only	Yalnızca masaüstü bilgisayarlar
 Disabled	Devre dışı
 Disconnect	Bağlantıyı kes
@@ -150,6 +151,7 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter açar  ·  Ct
 Events from the calendars you use	Kullandığınız takvimlerdeki etkinlikler
 Every screen	Her ekran
 Extend	Genişlet
+Fast	Hızlı
 Fetched from LRCLIB using only the song title and artist	Yalnızca şarkı adı ve sanatçı kullanılarak LRCLIB'den alındı
 File shelf	Dosya rafı
 Files	Dosyalar
@@ -392,6 +394,7 @@ Ripple's own dock	Ripple'ın kendi dock'u
 Popup time	Açılır pencere süresi
 Popups	Açılır pencereler
 Power and battery	Güç ve pil
+Preset	Hazır ayar
 Press Enter to save	Kaydetmek için Enter'a basın
 Preview files with Space	Space ile dosya önizleme
 Printers and scanners	Yazıcılar ve tarayıcılar
@@ -432,6 +435,7 @@ Search the web for “{}”	Web'de ara: “{}”
 Second screen only	Yalnızca ikinci ekran
 Secured	Güvenli
 Set up	Ayarla
+Sets the three below at once	Aşağıdaki üçünü birden ayarlar
 Setting up	Ayarlanıyor
 Settings	Ayarlar
 Settings and clipboard history live here	Ayarlar ve pano geçmişi burada durur

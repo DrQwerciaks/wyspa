@@ -82,6 +82,7 @@ text cursors.
 while one shows a fullscreen app, and when the pointer comes back right after it closed.
 
 0.3.2 shows music from browsers and other apps on the closed island too, and its glass asks less of the processor while nothing moves behind it.
+Settings, Behaviour has two presets for how it opens and closes: Smooth, as before, and Fast, almost at once.
 
 ## Building
 

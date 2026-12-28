@@ -1395,7 +1395,7 @@ impl App {
     /// The closed island is on its way: its content comes once the old one is gone.
     fn come_back_soon(&self) {
         unsafe {
-            SetTimer(Some(self.hwnd()), TIMER_BACK, FADE_OUT_MS as u32, None);
+            SetTimer(Some(self.hwnd()), TIMER_BACK, self.visual.fade_ms(FADE_OUT_MS) as u32, None);
         }
     }
 

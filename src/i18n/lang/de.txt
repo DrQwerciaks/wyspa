@@ -127,6 +127,7 @@ Default apps	Standard-Apps
 Delete it?	Löschen?
 Remove?	Entfernen?
 Skip this app?	App auslassen?
+Smooth	Sanft
 Disconnect	Trennen
 Display	Bildschirm
 Drag all	Alle ziehen
@@ -145,6 +146,7 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Eingabe öffnet  ·
 Events from the calendars you use	Termine aus Ihren Kalendern
 Every screen	Alle Bildschirme
 Extend	Erweitern
+Fast	Schnell
 Fetched from LRCLIB using only the song title and artist	Von LRCLIB, nur anhand von Titel und Interpret
 File shelf	Dateiablage
 Files	Dateien
@@ -373,6 +375,7 @@ Ripple's own dock	Das eigene Dock von Ripple
 Popup time	Popup-Dauer
 Popups	Popups
 Power and battery	Netzbetrieb und Akku
+Preset	Voreinstellung
 Press Enter to save	Zum Speichern Eingabe drücken
 Preview files with Space	Dateivorschau mit Leertaste
 Printers and scanners	Drucker und Scanner
@@ -411,6 +414,7 @@ Search the web for “{}”	Im Web nach „{}“ suchen
 Second screen only	Nur zweiter Bildschirm
 Secured	Gesichert
 Set up	Einrichten
+Sets the three below at once	Stellt die drei Werte darunter auf einmal ein
 Setting up	Wird eingerichtet
 Settings	Einstellungen
 Settings and clipboard history live here	Hier liegen Einstellungen und Zwischenablageverlauf

@@ -131,6 +131,7 @@ Default apps	Aplikacje domyślne
 Delete it?	Usunąć?
 Remove?	Usunąć?
 Skip this app?	Pomijać aplikację?
+Smooth	Płynny
 Desktop PCs only	Tylko komputery stacjonarne
 Disabled	Wyłączone
 Disconnect	Rozłącz
@@ -154,6 +155,7 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter otwiera  ·  
 Events from the calendars you use	Wydarzenia z Twoich kalendarzy
 Every screen	Każdy ekran
 Extend	Rozszerz
+Fast	Szybki
 Fetched from LRCLIB using only the song title and artist	Pobierane z LRCLIB tylko na podstawie tytułu i wykonawcy
 File shelf	Półka
 Files	Pliki
@@ -411,6 +413,7 @@ Pop up when Windows' banners are off	Wysuwaj, gdy banery Windows są wyłączone
 Popup time	Czas wyświetlania
 Popups	Dymki
 Power and battery	Zasilanie i bateria
+Preset	Preset
 Press Enter to save	Naciśnij Enter, aby zapisać
 Preview files with Space	Podgląd plików Spacją
 Printers and scanners	Drukarki i skanery
@@ -454,6 +457,7 @@ Search the web for “{}”	Szukaj w sieci „{}”
 Second screen only	Tylko drugi ekran
 Secured	Zabezpieczona
 Set up	Skonfiguruj
+Sets the three below at once	Ustawia naraz trzy opcje poniżej
 Setting up	Konfiguruję
 Settings	Ustawienia
 Settings and clipboard history live here	Tu są ustawienia i historia schowka

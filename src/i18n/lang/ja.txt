@@ -127,6 +127,7 @@ Default apps	既定のアプリ
 Delete it?	削除しますか？
 Remove?	外しますか？
 Skip this app?	このアプリを除外？
+Smooth	なめらか
 Disconnect	切断
 Display	ディスプレイ
 Drag all	すべてドラッグ
@@ -145,6 +146,7 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter で開く  ·
 Events from the calendars you use	使っているカレンダーの予定
 Every screen	すべての画面
 Extend	拡張
+Fast	高速
 Fetched from LRCLIB using only the song title and artist	曲名とアーティスト名だけで LRCLIB から取得
 File shelf	ファイル シェルフ
 Files	ファイル
@@ -373,6 +375,7 @@ Ripple's own dock	Ripple 独自のドック
 Popup time	ポップアップの表示時間
 Popups	ポップアップ
 Power and battery	電源とバッテリー
+Preset	プリセット
 Press Enter to save	Enter で保存
 Preview files with Space	Space でファイルをプレビュー
 Printers and scanners	プリンターとスキャナー
@@ -411,6 +414,7 @@ Search the web for “{}”	「{}」を Web で検索
 Second screen only	セカンド スクリーンのみ
 Secured	セキュリティ保護あり
 Set up	設定する
+Sets the three below at once	下の3つをまとめて設定します
 Setting up	設定中
 Settings	設定
 Settings and clipboard history live here	設定とクリップボードの履歴がここに保存されます

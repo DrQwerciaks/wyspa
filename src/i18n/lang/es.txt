@@ -127,6 +127,7 @@ Default apps	Aplicaciones predeterminadas
 Delete it?	¿Eliminar?
 Remove?	¿Quitar?
 Skip this app?	¿Omitir esta app?
+Smooth	Suave
 Disconnect	Desconectar
 Display	Pantalla
 Drag all	Arrastrar todo
@@ -145,6 +146,7 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Entrar abre  ·  Ct
 Events from the calendars you use	Eventos de los calendarios que usas
 Every screen	Todas las pantallas
 Extend	Extender
+Fast	Rápido
 Fetched from LRCLIB using only the song title and artist	Obtenida de LRCLIB solo con el título y el artista
 File shelf	Estante de archivos
 Files	Archivos
@@ -373,6 +375,7 @@ Ripple's own dock	El propio dock de Ripple
 Popup time	Duración de los avisos
 Popups	Avisos emergentes
 Power and battery	Energía y batería
+Preset	Ajuste rápido
 Press Enter to save	Pulsa Entrar para guardar
 Preview files with Space	Vista previa de archivos con Espacio
 Printers and scanners	Impresoras y escáneres
@@ -411,6 +414,7 @@ Search the web for “{}”	Buscar “{}” en la web
 Second screen only	Solo segunda pantalla
 Secured	Segura
 Set up	Configurar
+Sets the three below at once	Cambia los tres de abajo a la vez
 Setting up	Configurando
 Settings	Configuración
 Settings and clipboard history live here	La configuración y el historial del portapapeles se guardan aquí

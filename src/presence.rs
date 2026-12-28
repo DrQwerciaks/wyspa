@@ -102,7 +102,7 @@ pub fn poll_every(paused: bool, hidden: bool, on_every_screen: bool) -> u32 {
     }
 }
 
-pub const POLL_MS: u32 = 100;
+pub const POLL_MS: u32 = 50;
 pub const HIDDEN_POLL_MS: u32 = 500;
 
 /// The area that counts as "on the island" while it is open: its window
