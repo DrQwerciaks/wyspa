@@ -72,9 +72,10 @@ The Terminal tab, once you turn it on, runs what you type in PowerShell or cmd w
 
 ## New in 0.3.0
 
-Nearly all of it is the work of [IAmSympathy](https://github.com/IAmSympathy): the Clock tab, the Terminal tab, the gear, tabs that glide, tabs you can
-drag into order, the animation speed, the island that is always hidden, notifications by date, with their text and with sound, popups for more
-lock keys, questions before deleting, and the hand and text cursors.
+Nearly all of it began with [IAmSympathy](https://github.com/IAmSympathy), who had the ideas and tested them by hand; the code was written
+with AI: the Clock tab, the Terminal tab, the gear, tabs that glide, tabs you can drag into order, the animation speed, the island that is
+always hidden, notifications by date, with their text and with sound, popups for more lock keys, questions before deleting, and the hand and
+text cursors.
 
 0.3.1 draws its icons on Windows 10 too, where they were empty boxes.
 
@@ -85,4 +86,5 @@ Windows 11 and Rust (MSVC): `cargo build --release`, `cargo test`.
 ## Thanks
 
 To [PixelPerch](https://github.com/Rover1218/PixelPerch) by Rover1218, whose island this began as, to
-[IAmSympathy](https://github.com/IAmSympathy) for most of 0.3.0, and to rustyfiles for the glass. See [UPSTREAM.md](UPSTREAM.md). MIT licence.
+[IAmSympathy](https://github.com/IAmSympathy) for the ideas and testing behind most of 0.3.0, and to rustyfiles for the glass. See
+[UPSTREAM.md](UPSTREAM.md). MIT licence.

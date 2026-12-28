@@ -48,6 +48,7 @@ Brightness	Độ sáng
 Built-in screen	Màn hình tích hợp
 Commands run with your account's rights	Lệnh chạy với quyền của tài khoản bạn
 Couldn't start {}: {}	Không thể khởi động {}: {}
+Ideas and testing: {}	Ý tưởng và kiểm thử: {}
 Screen {}	Màn hình {}
 Brightness can't be changed on this screen	Không thể đổi độ sáng trên màn hình này
 Built on the code of {}	Xây dựng trên mã nguồn của {}
@@ -611,7 +612,6 @@ Windows' picture support is missing	Thiếu hỗ trợ ảnh của Windows
 Windows' search isn't running, so files are left out	Tìm kiếm của Windows không chạy nên các tệp bị bỏ qua
 With Auto-hide off: maximised windows fill the screen	Khi tắt Tự động ẩn: cửa sổ phóng to lấp đầy màn hình
 With Auto-hide on	Khi bật Tự động ẩn
-With help from {}	Với sự giúp đỡ của {}
 With more than one screen	Khi có nhiều hơn một màn hình
 Without it, the strip lights up only under the pointer	Nếu không bật, dải chỉ sáng lên dưới con trỏ
 Working on it…	Đang xử lý…

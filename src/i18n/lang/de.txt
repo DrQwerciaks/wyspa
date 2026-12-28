@@ -49,6 +49,7 @@ Brightness	Helligkeit
 Built-in screen	Integrierter Bildschirm
 Commands run with your account's rights	Befehle laufen mit den Rechten deines Kontos
 Couldn't start {}: {}	{} konnte nicht gestartet werden: {}
+Ideas and testing: {}	Ideen und Tests: {}
 Screen {}	Bildschirm {}
 Brightness can't be changed on this screen	Helligkeit ist auf diesem Bildschirm nicht änderbar
 Built on the code of {}	Basiert auf dem Code von {}
@@ -602,7 +603,6 @@ Windows' folder wasn't found	Der Windows-Ordner wurde nicht gefunden
 Windows' picture support is missing	Die Bildunterstützung von Windows fehlt
 Windows' search isn't running, so files are left out	Die Windows-Suche läuft nicht, daher fehlen Dateien
 With Auto-hide on	Bei automatischem Ausblenden
-With help from {}	Mit Hilfe von {}
 With more than one screen	Mit mehreren Bildschirmen
 Working on it…	Wird ausgeführt…
 Write something down…	Etwas notieren…

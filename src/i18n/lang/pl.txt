@@ -59,6 +59,7 @@ Camera	Aparat
 Can't be read	Nie można odczytać
 Cancel	Anuluj
 Caps Lock	Caps Lock
+Ideas and testing: {}	Pomysły i testy: {}
 Num Lock	Num Lock
 Scroll Lock	Scroll Lock
 Insert	Insert
@@ -671,7 +672,6 @@ Windows' search isn't running, so files are left out	Wyszukiwanie Windows nie dz
 Wired	Przewodowe
 With Auto-hide off: maximised windows fill the screen	Bez autoukrywania: zmaksymalizowane okna wypełniają ekran
 With Auto-hide on	Z autoukrywaniem
-With help from {}	Z pomocą {}
 With more than one screen	Przy kilku ekranach
 Without it, right-click the island for Settings and Quit	Bez niej kliknij wyspę prawym przyciskiem: Ustawienia i Zakończ
 Without it, the strip lights up only under the pointer	Bez niego pasek rozjaśnia się tylko pod kursorem

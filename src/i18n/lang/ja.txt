@@ -49,6 +49,7 @@ Brightness	明るさ
 Built-in screen	内蔵ディスプレイ
 Commands run with your account's rights	コマンドはあなたのアカウントの権限で実行されます
 Couldn't start {}: {}	{} を起動できませんでした: {}
+Ideas and testing: {}	アイデアとテスト: {}
 Screen {}	ディスプレイ {}
 Brightness can't be changed on this screen	この画面では明るさを変更できません
 Built on the code of {}	{} のコードを基に作成
@@ -602,7 +603,6 @@ Windows' folder wasn't found	Windows フォルダーが見つかりません
 Windows' picture support is missing	Windows の画像サポートがありません
 Windows' search isn't running, so files are left out	Windows Search が実行されていないため、ファイルは含まれません
 With Auto-hide on	自動的に隠すがオンのとき
-With help from {}	協力: {}
 With more than one screen	複数の画面があるとき
 Working on it…	処理中…
 Write something down…	何か書き留めましょう…

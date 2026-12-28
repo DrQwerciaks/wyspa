@@ -1437,7 +1437,7 @@ fn draw_support(p: &mut Painter, ptr: &Pointer, r: RectF, mine: Option<&'static 
     p.text(&trf("Built on the code of {}", &[&"PixelPerch (MIT)"]), RectF { x, y: y + 40.0, w, h: 18.0 }, &st);
     draw_buttons(p, ptr, x, y + 68.0, [(trf("Support {}", &[&"Rover1218"]).as_str(), Hit::Web(crate::update::SUPPORT_FIRST))], hits);
     let (x, y) = (r.x + INSET, r.y + support_height(r.w) - 112.0);
-    p.text(&trf("With help from {}", &[&"IAmSympathy"]), RectF { x, y: y + 40.0, w, h: 18.0 }, &st);
+    p.text(&trf("Ideas and testing: {}", &[&"IAmSympathy"]), RectF { x, y: y + 40.0, w, h: 18.0 }, &st);
     draw_buttons(p, ptr, x, y + 68.0, [("GitHub", Hit::Web(crate::update::HELPER))], hits);
 }
 

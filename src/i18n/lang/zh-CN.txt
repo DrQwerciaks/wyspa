@@ -49,6 +49,7 @@ Brightness	亮度
 Built-in screen	内置屏幕
 Commands run with your account's rights	命令以你的账户权限运行
 Couldn't start {}: {}	无法启动 {}：{}
+Ideas and testing: {}	创意与测试：{}
 Screen {}	屏幕 {}
 Brightness can't be changed on this screen	无法更改此屏幕的亮度
 Built on the code of {}	基于 {} 的代码开发
@@ -602,7 +603,6 @@ Windows' folder wasn't found	未找到 Windows 文件夹
 Windows' picture support is missing	缺少 Windows 图片支持组件
 Windows' search isn't running, so files are left out	Windows 搜索未运行，因此不包括文件
 With Auto-hide on	开启自动隐藏时
-With help from {}	协助：{}
 With more than one screen	有多个屏幕时
 Working on it…	正在处理…
 Write something down…	写点什么…

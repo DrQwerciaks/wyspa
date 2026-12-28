@@ -49,6 +49,7 @@ Brightness	Brilho
 Built-in screen	Tela integrada
 Commands run with your account's rights	Os comandos são executados com as permissões da sua conta
 Couldn't start {}: {}	Não foi possível iniciar {}: {}
+Ideas and testing: {}	Ideias e testes: {}
 Screen {}	Tela {}
 Brightness can't be changed on this screen	Não é possível mudar o brilho desta tela
 Built on the code of {}	Baseado no código do {}
@@ -602,7 +603,6 @@ Windows' folder wasn't found	A pasta do Windows não foi encontrada
 Windows' picture support is missing	O suporte a imagens do Windows está ausente
 Windows' search isn't running, so files are left out	A pesquisa do Windows não está em execução, então os arquivos ficam de fora
 With Auto-hide on	Com Ocultar automaticamente ativado
-With help from {}	Com a ajuda de {}
 With more than one screen	Com mais de uma tela
 Working on it…	Trabalhando nisso…
 Write something down…	Anote algo…

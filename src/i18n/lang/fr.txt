@@ -49,6 +49,7 @@ Brightness	Luminosité
 Built-in screen	Écran intégré
 Commands run with your account's rights	Les commandes s'exécutent avec les droits de votre compte
 Couldn't start {}: {}	Impossible de démarrer {} : {}
+Ideas and testing: {}	Idées et tests : {}
 Screen {}	Écran {}
 Brightness can't be changed on this screen	Impossible de modifier la luminosité de cet écran
 Built on the code of {}	Basé sur le code de {}
@@ -602,7 +603,6 @@ Windows' folder wasn't found	Le dossier de Windows est introuvable
 Windows' picture support is missing	La prise en charge des images de Windows est absente
 Windows' search isn't running, so files are left out	La recherche Windows ne fonctionne pas : les fichiers sont exclus
 With Auto-hide on	Avec le masquage auto
-With help from {}	Avec l’aide de {}
 With more than one screen	Avec plusieurs écrans
 Working on it…	En cours…
 Write something down…	Notez quelque chose…

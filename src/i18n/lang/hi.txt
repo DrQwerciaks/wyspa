@@ -49,6 +49,7 @@ Brightness	चमक
 Built-in screen	बिल्ट-इन स्क्रीन
 Commands run with your account's rights	कमांड आपके खाते के अधिकारों से चलते हैं
 Couldn't start {}: {}	{} शुरू नहीं हो सका: {}
+Ideas and testing: {}	विचार और परीक्षण: {}
 Screen {}	स्क्रीन {}
 Brightness can't be changed on this screen	इस स्क्रीन पर चमक नहीं बदली जा सकती
 Built on the code of {}	{} के कोड पर आधारित
@@ -602,7 +603,6 @@ Windows' folder wasn't found	Windows का फ़ोल्डर नहीं �
 Windows' picture support is missing	Windows में चित्र समर्थन नहीं है
 Windows' search isn't running, so files are left out	Windows खोज नहीं चल रही, इसलिए फ़ाइलें छोड़ दी गई हैं
 With Auto-hide on	स्वतः छिपाएँ चालू होने पर
-With help from {}	{} के सहयोग से
 With more than one screen	एक से अधिक स्क्रीन होने पर
 Working on it…	काम चल रहा है…
 Write something down…	कुछ लिखें…
