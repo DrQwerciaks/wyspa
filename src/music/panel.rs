@@ -12,8 +12,9 @@ use windows::Win32::System::SystemInformation::GetTickCount64;
 use super::lyrics::{DURATION_SLACK_MS, LyricLine, TrackQuery, current_line, fetch};
 use super::session::MusicService;
 use super::timeline::{estimate_position, steady_position};
+use super::sites::{self, Sites};
 use super::{MediaSnapshot, MusicAction, empty};
-use crate::config::Rgba;
+use crate::config::{MusicCfg, MusicShow, Rgba};
 use crate::controls::audio::{AppVolume, Audio};
 use crate::events::{AppEvent, EventSender};
 use crate::layout::RectF;
@@ -104,7 +105,7 @@ fn button_boxes(r: RectF) -> [(MusicAction, RectF); 3] {
 }
 
 /// The music plays in a web browser: its name says nothing about the song.
-fn is_browser(app_id: &str) -> bool {
+pub(super) fn is_browser(app_id: &str) -> bool {
     ["Chrome", "Edge", "Opera", "Brave", "Vivaldi", "Firefox"].contains(&app_name(app_id).as_str())
 }
 
@@ -212,8 +213,9 @@ pub struct MusicPanel {
     /// The colour of the closed island's bars: rustyfiles' accent, or the cover's where the user asked for it.
     bars: Option<Rgba>,
     cover_colour: bool,
-    /// Shown on the closed island whatever app plays it.
-    any_app: bool,
+    /// What the closed island shows, and where a browser's music comes from.
+    cfg: MusicCfg,
+    sites: Sites,
     /// Seek fraction while the user drags the bar.
     drag: Option<f32>,
     lyrics_on: bool,
@@ -245,14 +247,15 @@ pub struct MusicPanel {
 impl MusicPanel {
     pub fn new(tx: EventSender) -> Self {
         MusicPanel {
-            svc: MusicService::start(tx),
+            svc: MusicService::start(tx.clone()),
             snap: None,
             art_src: None,
             art: None,
             art_accent: None,
             bars: None,
             cover_colour: false,
-            any_app: false,
+            cfg: MusicCfg::default(),
+            sites: Sites::new(tx),
             drag: None,
             lyrics_on: false,
             lyrics: VecDeque::new(),
@@ -311,7 +314,19 @@ impl MusicPanel {
     fn follow_look(&mut self, ctx: &Ctx) {
         self.bars = Some(ctx.cfg.active_theme().accent);
         self.cover_colour = ctx.cfg.music.tint;
-        self.any_app = ctx.cfg.music.any_app;
+        self.cfg = ctx.cfg.music.clone();
+        self.follow_site();
+    }
+
+    /// A browser says a title and not the website: that is looked up while it plays.
+    fn follow_site(&mut self) {
+        let song = self.snap.as_ref().filter(|s| s.playing && self.cfg.show == MusicShow::Music && sites::is_browser(&s.app_id));
+        self.sites.follow(song.map(|s| (s.app_id.as_str(), s.title.as_str(), s.artist.as_str())), &self.cfg);
+    }
+
+    /// Whether the closed island shows what plays.
+    fn is_music(&self, s: &MediaSnapshot) -> bool {
+        self.cfg.show == MusicShow::All || super::is_player(&s.app_id) || sites::is_site_app(&s.app_id, &self.cfg) || self.sites.shows(&s.app_id)
     }
 
     fn lines_for(&self, key: &TrackKey) -> Option<&Vec<LyricLine>> {
@@ -554,8 +569,13 @@ impl Panel for MusicPanel {
                 true
             }
             AppEvent::Media(snap) => {
-                self.follow_look(ctx);
                 let before = std::mem::replace(&mut self.snap, snap.clone());
+                // Nothing played, or something else begins after a pause: it may come from anywhere.
+                let goes_on = before.as_ref().zip(snap.as_ref()).is_some_and(|(b, s)| b.playing || b.title == s.title);
+                if !goes_on {
+                    self.sites.forget();
+                }
+                self.follow_look(ctx);
                 if let (Some(s), None) = (before, snap) {
                     self.last = Some(empty::Last { title: s.title, artist: s.artist, art: self.art.clone() });
                     self.places = empty::places(ctx.dev, &ctx.cfg.music.player, ctx.cfg.taskbar.pinned.as_deref().unwrap_or_default(), ctx.cfg.music.icons_only);
@@ -570,6 +590,7 @@ impl Panel for MusicPanel {
                 }
                 true
             }
+            AppEvent::MusicSite { app, title, shows } => self.sites.answer(app, title, *shows),
             AppEvent::Volume { level, muted } => {
                 // The master volume moved; the row shows the player's own
                 // level when it has one, and that did not change.
@@ -617,7 +638,7 @@ impl Panel for MusicPanel {
 
     fn live(&self) -> Option<Live> {
         let s = self.snap.as_ref()?;
-        if !s.playing || !(self.any_app || super::is_player(&s.app_id)) {
+        if !s.playing || !self.is_music(s) {
             return None;
         }
         let now = now_ms();
@@ -810,15 +831,16 @@ mod tests {
     }
 
     #[test]
-    fn a_browsers_music_shows_on_the_closed_island_unless_turned_off() {
+    fn a_browser_shows_on_the_closed_island_only_when_everything_is_asked_for_or_its_website_is_known() {
         let mut m = playing();
-        for (app, any, shown) in [("MSEdge", true, true), ("MSEdge", false, false), ("Spotify.exe", false, true), ("vlc.exe", true, true)] {
+        use MusicShow::{All, Music};
+        for (app, show, shown) in [("MSEdge", All, true), ("MSEdge", Music, false), ("Spotify.exe", Music, true), ("vlc.exe", All, true), ("vlc.exe", Music, false)] {
             m.snap.as_mut().unwrap().app_id = app.into();
-            m.any_app = any;
-            assert_eq!(m.live().is_some(), shown, "{app}, {any}");
+            m.cfg.show = show;
+            assert_eq!(m.live().is_some(), shown, "{app}, {show:?}");
         }
         m.snap.as_mut().unwrap().playing = false;
-        m.any_app = true;
+        m.cfg.show = All;
         assert!(m.live().is_none(), "paused");
     }
 

@@ -1819,6 +1819,7 @@ impl App {
                 self.push_popup(PopupKind::Bluetooth { name, battery });
             }
             AppEvent::Media(_)
+            | AppEvent::MusicSite { .. }
             | AppEvent::Lyrics { .. }
             | AppEvent::Weather { .. }
             | AppEvent::TimerEnded(_)

@@ -367,8 +367,12 @@ pub struct MusicCfg {
     pub lyrics: bool,
     /// The island takes on the music's colour while it plays.
     pub tint: bool,
-    /// The closed island shows what any app plays, a browser's videos too; off: only music players (`music::is_player`).
-    pub any_app: bool,
+    /// What the closed island shows.
+    pub show: MusicShow,
+    /// The user's own websites whose sound counts as music, as hosts ("radio.example.com").
+    pub sites: Vec<String>,
+    /// The built-in ones (`music::sites::SITES`) that don't, by their hosts.
+    pub sites_off: Vec<String>,
     /// The player the island follows when several have music: its
     /// AppUserModelID as Windows' media controls give it; "" = the one
     /// playing (#27).
@@ -377,9 +381,19 @@ pub struct MusicCfg {
     pub icons_only: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MusicShow {
+    /// Music players, and in a browser the music websites.
+    #[default]
+    Music,
+    /// Whatever any app plays, films and videos too.
+    All,
+}
+
 impl Default for MusicCfg {
     fn default() -> Self {
-        Self { lyrics: false, tint: false, any_app: true, player: String::new(), icons_only: false }
+        Self { lyrics: false, tint: false, show: MusicShow::Music, sites: Vec::new(), sites_off: Vec::new(), player: String::new(), icons_only: false }
     }
 }
 
@@ -1098,10 +1112,10 @@ tint = true
     }
 
     #[test]
-    fn a_browsers_music_is_on_the_closed_island_until_turned_off() {
-        assert!(MusicCfg::default().any_app);
-        assert!(parse("[music]\ntint = true\n").unwrap().music.any_app, "also for settings from before");
-        assert!(!parse("[music]\nany_app = false\n").unwrap().music.any_app);
+    fn the_closed_island_shows_music_only_until_asked_for_everything() {
+        assert_eq!(parse("[music]\ntint = true\n").unwrap().music.show, MusicShow::Music);
+        let m = parse("[music]\nshow = \"all\"\nsites = [\"radio.example\"]\nsites_off = [\"youtube.com\"]\n").unwrap().music;
+        assert_eq!((m.show, m.sites.len(), m.sites_off.len()), (MusicShow::All, 1, 1));
     }
 
     #[test]

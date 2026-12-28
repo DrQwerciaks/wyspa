@@ -30,6 +30,7 @@ Always
 Always hide the island
 Animation speed
 Anime
+Another website: copy its link, then press Paste link.
 Answer what is running…
 App
 Appearance
@@ -154,6 +155,7 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes
 Events from the calendars you use
 Every day
 Every screen
+Everything
 Extend
 Fast
 Fetched from LRCLIB using only the song title and artist
@@ -230,6 +232,7 @@ Island
 Island in the music's colour
 It couldn't be saved
 It is in the AI tab already.
+It is on the list already.
 It stays on your PC. Off in Settings, Tabs.
 Items to keep
 Its level; a click opens the volume, the wheel over it turns it
@@ -298,7 +301,8 @@ Moved to {}
 Moving to {}
 Multitasking
 Music
-Music from other apps too
+Music on the closed island
+Music websites
 Muted
 Muted apps
 NET
@@ -375,12 +379,13 @@ Office couldn't convert that file
 Office took too long
 On
 On GitHub, every 10 minutes; they are installed when you say so
-On the closed island, from a browser for example; its videos show too
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 Once
 Only icons on the buttons
 Only in a text field
+Only music
+Only music, or films and videos from any app too
 Only read: Ripple never changes your calendar.
 Only that screen's
 Open
@@ -552,10 +557,12 @@ That time is over
 The AI tab is full: hide one to add another.
 The Windows logo in your accent colour, or in Windows' blue
 The clipboard has no link or program path.
+The clipboard has no website link.
 The closed island stays a thin line; hover it to see the music
 The dock sits in the middle of this edge
 The last ones show here
 The link didn't answer: check the internet connection, or copy it again.
+The list is full: take one off first.
 The notch already shows the time when nothing is playing
 The one playing
 The picture service didn't answer
@@ -679,6 +686,7 @@ Wired
 With Auto-hide off: maximised windows fill the screen
 With Auto-hide on
 With more than one screen
+With only music, these show from a browser; click to turn one off or on
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working on it…

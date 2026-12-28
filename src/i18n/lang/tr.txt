@@ -28,6 +28,7 @@ Alt+Space	Alt+Space
 Always	Her zaman
 Animation speed	Animasyon hızı
 Anime	Anime
+Another website: copy its link, then press Paste link.	Başka bir site: bağlantısını kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Answer what is running…	Çalışan programa yanıt verin…
 App	Uygulama
 Appearance	Görünüm
@@ -66,6 +67,8 @@ Num Lock	Num Lock
 Scroll Lock	Scroll Lock
 Insert	Insert
 Only in a text field	Yalnızca metin alanında
+Only music	Yalnızca müzik
+Only music, or films and videos from any app too	Yalnızca müzik ya da her uygulamadan film ve videolar da
 Cast	Yayınla
 Changing…	Değiştiriliyor…
 Check for updates	Güncellemeleri denetle
@@ -150,6 +153,7 @@ Energy saver	Enerji tasarrufu
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter açar  ·  Ctrl+Enter klasörü gösterir  ·  Esc kapatır
 Events from the calendars you use	Kullandığınız takvimlerdeki etkinlikler
 Every screen	Her ekran
+Everything	Her şey
 Extend	Genişlet
 Fast	Hızlı
 Fetched from LRCLIB using only the song title and artist	Yalnızca şarkı adı ve sanatçı kullanılarak LRCLIB'den alındı
@@ -283,7 +287,8 @@ Move to {}	{} konumuna taşı
 Moved to {}	{} konumuna taşındı
 Multitasking	Çoklu görev
 Music	Müzik
-Music from other apps too	Diğer uygulamaların müziği de
+Music on the closed island	Kapalı adada müzik
+Music websites	Müzik siteleri
 Muted	Sessiz
 Muted apps	Sessize alınan uygulamalar
 NET	AĞ
@@ -350,7 +355,6 @@ Office couldn't convert that file	Office bu dosyayı dönüştüremedi
 Office took too long	Office çok uzun sürdü
 On	Açık
 On GitHub, every 10 minutes; they are installed when you say so	GitHub her 10 dakikada bir kontrol edilir. Güncellemeler onayınızla yüklenir
-On the closed island, from a browser for example; its videos show too	Kapalı adada, örneğin tarayıcıdan; videoları da görünür
 On the island, 10 minutes before each one starts	Adada, her biri başlamadan 10 dakika önce
 On the left, under “Settings for my calendars”, pick a calendar.	Solda, “Takvimlerimin ayarları” altında bir takvim seçin.
 Only icons on the buttons	Düğmelerde yalnızca simgeler
@@ -507,6 +511,7 @@ Wider while music plays, with the title and artist beside the cover	Müzik çala
 The dock sits in the middle of this edge	Dock bu kenarın ortasında durur
 The last ones show here	Son ekran görüntüleri burada görünür
 The link didn't answer: check the internet connection, or copy it again.	Bağlantı yanıt vermedi: internet bağlantısını denetleyin veya yeniden kopyalayın.
+The list is full: take one off first.	Liste dolu: önce birini kaldırın.
 The notch already shows the time when nothing is playing	Hiçbir şey çalmıyorken çentik zaten saati gösterir
 The picture service didn't answer	Resim hizmeti yanıt vermedi
 The shelf is full	Raf dolu
@@ -651,6 +656,7 @@ Wired	Kablolu
 With Auto-hide off: maximised windows fill the screen	Otomatik gizleme kapalıyken: ekranı kaplayan pencereler tüm ekranı doldurur
 With Auto-hide on	Otomatik gizleme açıkken
 With more than one screen	Birden fazla ekranla
+With only music, these show from a browser; click to turn one off or on	Yalnızca müzikte tarayıcıdan bunlar görünür; değiştirmek için tıklayın
 Without it, the strip lights up only under the pointer	Bu kapalıyken şerit yalnızca işaretçinin altında yanar
 Working on it…	Üzerinde çalışılıyor…
 Write something down…	Bir şeyler yazın…
@@ -709,6 +715,7 @@ Automatic	Otomatik
 Click one to show or hide it in the AI tab	Asistanı Yapay zekâ sekmesinde göstermek veya gizlemek için üzerine tıklayın
 Click to add	Eklemek için tıklayın
 It is in the AI tab already.	Zaten yapay zekâ sekmesinde.
+It is on the list already.	Zaten listede.
 Looking for apps on this PC…	Bu bilgisayardaki uygulamalar aranıyor…
 No AI apps found on this PC.	Bu bilgisayarda yapay zekâ uygulaması bulunamadı.
 Nothing to do	Yapılacak bir şey yok
@@ -716,6 +723,7 @@ Or copy a website's link or a program's path, then press Paste link.	Bir site ba
 Player to follow	İzlenecek oynatıcı
 The AI tab is full: hide one to add another.	Yapay zekâ sekmesi dolu. Yeni asistan eklemek için mevcut asistanlardan birini gizleyin.
 The clipboard has no link or program path.	Panoda bağlantı veya program yolu yok.
+The clipboard has no website link.	Panoda bir web sitesi bağlantısı yok.
 The one playing	Çalan
 Website	Web sitesi
 When several apps have music, the island shows this one	Birden çok uygulamada müzik varken ada bunu gösterir

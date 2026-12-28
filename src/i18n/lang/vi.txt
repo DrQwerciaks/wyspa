@@ -26,6 +26,7 @@ Alt+Space	Alt+Space
 Always	Luôn luôn
 Animation speed	Tốc độ hoạt ảnh
 Anime	Anime
+Another website: copy its link, then press Paste link.	Trang khác: sao chép liên kết của nó, rồi nhấn Dán liên kết.
 Answer what is running…	Trả lời chương trình đang chạy…
 App	Ứng dụng
 Appearance	Giao diện
@@ -64,6 +65,8 @@ Num Lock	Num Lock
 Scroll Lock	Scroll Lock
 Insert	Insert
 Only in a text field	Chỉ trong ô nhập văn bản
+Only music	Chỉ nhạc
+Only music, or films and videos from any app too	Chỉ nhạc, hoặc cả phim và video từ mọi ứng dụng
 Cast	Truyền
 Changing…	Đang đổi…
 Check for updates	Kiểm tra cập nhật
@@ -146,6 +149,7 @@ Energy saver	Trình tiết kiệm năng lượng
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter để mở  ·  Ctrl+Enter hiện thư mục  ·  Esc để đóng
 Events from the calendars you use	Sự kiện từ các lịch bạn dùng
 Every screen	Mọi màn hình
+Everything	Tất cả
 Extend	Mở rộng
 Fast	Nhanh
 Fetched from LRCLIB using only the song title and artist	Lấy từ LRCLIB chỉ bằng tên bài hát và nghệ sĩ
@@ -270,7 +274,8 @@ Move to {}	Chuyển vào {}
 Moved to {}	Đã chuyển vào {}
 Multitasking	Đa nhiệm
 Music	Nhạc
-Music from other apps too	Cả nhạc từ ứng dụng khác
+Music on the closed island	Nhạc trên island khi đóng
+Music websites	Trang web nhạc
 Muted	Đã tắt tiếng
 Muted apps	Ứng dụng bị tắt tiếng
 NET	MẠNG
@@ -333,7 +338,6 @@ Office couldn't convert that file	Office không thể chuyển đổi tệp đó
 Office took too long	Office mất quá nhiều thời gian
 On	Bật
 On GitHub, every 10 minutes; they are installed when you say so	Kiểm tra trên GitHub mỗi 10 phút. Chỉ cài đặt khi bạn đồng ý
-On the closed island, from a browser for example; its videos show too	Trên island khi đóng, ví dụ từ trình duyệt; video của nó cũng hiện
 On the island, 10 minutes before each one starts	Trên island, 10 phút trước khi mỗi sự kiện bắt đầu
 On the left, under “Settings for my calendars”, pick a calendar.	Ở bên trái, dưới “Cài đặt cho lịch của tôi” (“Settings for my calendars”), hãy chọn một lịch.
 Only icons on the buttons	Chỉ biểu tượng trên các nút
@@ -485,6 +489,7 @@ Wider while music plays, with the title and artist beside the cover	Rộng hơn 
 The dock sits in the middle of this edge	Dock nằm ở giữa cạnh này
 The last ones show here	Ảnh chụp màn hình gần đây sẽ hiện ở đây
 The link didn't answer: check the internet connection, or copy it again.	Liên kết không phản hồi: hãy kiểm tra kết nối internet, hoặc sao chép lại.
+The list is full: take one off first.	Danh sách đã đầy: hãy bỏ bớt một trang trước.
 The notch already shows the time when nothing is playing	Notch đã hiện giờ khi không phát gì
 The picture service didn't answer	Dịch vụ ảnh không phản hồi
 The shelf is full	Ngăn tệp đã đầy
@@ -619,6 +624,7 @@ Windows' search isn't running, so files are left out	Tìm kiếm của Windows k
 With Auto-hide off: maximised windows fill the screen	Khi tắt Tự động ẩn: cửa sổ phóng to lấp đầy màn hình
 With Auto-hide on	Khi bật Tự động ẩn
 With more than one screen	Khi có nhiều hơn một màn hình
+With only music, these show from a browser; click to turn one off or on	Khi chọn chỉ nhạc, các trang này hiện từ trình duyệt; nhấp để bật tắt
 Without it, the strip lights up only under the pointer	Nếu không bật, dải chỉ sáng lên dưới con trỏ
 Working on it…	Đang xử lý…
 Write something down…	Ghi gì đó xuống…
@@ -709,6 +715,7 @@ Automatic	Tự động
 Click one to show or hide it in the AI tab	Nhấp vào một mục để hiện hoặc ẩn trong thẻ AI
 Click to add	Nhấp để thêm
 It is in the AI tab already.	Đã có trong thẻ AI.
+It is on the list already.	Trang này đã có trong danh sách.
 Looking for apps on this PC…	Đang tìm ứng dụng trên máy này…
 No AI apps found on this PC.	Không tìm thấy ứng dụng AI nào trên máy này.
 Nothing to do	Không có việc gì
@@ -716,6 +723,7 @@ Or copy a website's link or a program's path, then press Paste link.	Hoặc sao 
 Player to follow	Trình phát ưu tiên
 The AI tab is full: hide one to add another.	Thẻ AI đã đầy: ẩn bớt một mục để thêm mục khác.
 The clipboard has no link or program path.	Bộ nhớ tạm không có liên kết hay đường dẫn chương trình.
+The clipboard has no website link.	Bộ nhớ tạm không có liên kết trang web.
 The one playing	Ứng dụng đang phát nhạc
 Website	Trang web
 When several apps have music, the island shows this one	Khi nhiều ứng dụng cùng phát nhạc, island sẽ hiển thị thông tin từ ứng dụng này

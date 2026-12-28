@@ -27,6 +27,7 @@ Alt+Space	Alt+Espaço
 Always	Sempre
 Animation speed	Velocidade da animação
 Anime	Anime
+Another website: copy its link, then press Paste link.	Outro site: copie o link dele e pressione Colar link.
 Answer what is running…	Responda ao programa em execução…
 App	Aplicativo
 Appearance	Aparência
@@ -65,6 +66,8 @@ Num Lock	Num Lock
 Scroll Lock	Scroll Lock
 Insert	Insert
 Only in a text field	Somente em um campo de texto
+Only music	Só música
+Only music, or films and videos from any app too	Só música, ou também filmes e vídeos de qualquer app
 Cast	Transmitir
 Changing…	Alterando…
 Check for updates	Verificar atualizações
@@ -145,6 +148,7 @@ Energy saver	Economia de energia
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter abre  ·  Ctrl+Enter mostra a pasta  ·  Esc fecha
 Events from the calendars you use	Eventos dos calendários que você usa
 Every screen	Todas as telas
+Everything	Tudo
 Extend	Estender
 Fast	Rápido
 Fetched from LRCLIB using only the song title and artist	Obtida do LRCLIB usando só o título e o artista da música
@@ -268,7 +272,8 @@ Move to {}	Mover para {}
 Moved to {}	Movido para {}
 Multitasking	Multitarefa
 Music	Música
-Music from other apps too	Música de outros apps também
+Music on the closed island	Música na ilha fechada
+Music websites	Sites de música
 Muted	Mudo
 Muted apps	Aplicativos silenciados
 NET	REDE
@@ -331,7 +336,6 @@ Office couldn't convert that file	O Office não conseguiu converter esse arquivo
 Office took too long	O Office demorou demais
 On	Ativado
 On GitHub, every 10 minutes; they are installed when you say so	No GitHub, a cada 10 minutos; são instaladas quando você quiser
-On the closed island, from a browser for example; its videos show too	Na ilha fechada, de um navegador, por exemplo; os vídeos dele também aparecem
 On the island, 10 minutes before each one starts	Na ilha, 10 minutos antes de cada um começar
 On the left, under “Settings for my calendars”, pick a calendar.	À esquerda, em “Configurações das minhas agendas”, escolha uma agenda.
 Only icons on the buttons	Apenas ícones nos botões
@@ -480,6 +484,7 @@ That time is over	Esse horário já passou
 The dock sits in the middle of this edge	O dock fica no meio desta borda
 The last ones show here	Suas capturas recentes aparecem aqui
 The link didn't answer: check the internet connection, or copy it again.	O link não respondeu: verifique a conexão com a internet ou copie-o de novo.
+The list is full: take one off first.	A lista está cheia: tire um primeiro.
 The notch already shows the time when nothing is playing	O notch já mostra a hora quando nada está tocando
 The picture service didn't answer	O serviço de imagens não respondeu
 The shelf is full	A prateleira está cheia
@@ -610,6 +615,7 @@ Windows' picture support is missing	O suporte a imagens do Windows está ausente
 Windows' search isn't running, so files are left out	A pesquisa do Windows não está em execução, então os arquivos ficam de fora
 With Auto-hide on	Com Ocultar automaticamente ativado
 With more than one screen	Com mais de uma tela
+With only music, these show from a browser; click to turn one off or on	Em só música, estes aparecem a partir do navegador; clique para alternar
 Working on it…	Trabalhando nisso…
 Write something down…	Anote algo…
 W{}	S{}
@@ -711,6 +717,7 @@ Automatic	Automático
 Click one to show or hide it in the AI tab	Clique em um assistente para exibi-lo ou ocultá-lo na guia IA
 Click to add	Clique para adicionar
 It is in the AI tab already.	Este assistente já está na guia IA.
+It is on the list already.	Já está na lista.
 Looking for apps on this PC…	Procurando apps neste PC…
 No AI apps found on this PC.	Nenhum app de IA encontrado neste PC.
 Nothing to do	Nada a fazer
@@ -718,6 +725,7 @@ Or copy a website's link or a program's path, then press Paste link.	Ou copie o 
 Player to follow	Player preferido
 The AI tab is full: hide one to add another.	A guia IA está cheia. Oculte um assistente para adicionar outro.
 The clipboard has no link or program path.	A área de transferência não tem um link nem caminho de programa.
+The clipboard has no website link.	A área de transferência não tem o link de um site.
 The one playing	Player ativo
 Website	Site
 When several apps have music, the island shows this one	Quando vários apps tocam música, a ilha mostra o player escolhido

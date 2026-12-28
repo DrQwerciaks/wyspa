@@ -37,6 +37,7 @@ use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
+use crate::music::sites::{self, Paste};
 use super::model::{Control, Page, Row, TEMPOS, arrange_tabs, cards, chosen_language, dragged_to, languages, panel_on, shown_pages, slider_toml, slider_value, tempo_keys, tempo_of, toggle_panel};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
@@ -121,7 +122,7 @@ enum Hit {
 impl Hit {
     /// Takes something off a list: only a second click does it.
     fn removes(&self) -> bool {
-        matches!(self, Hit::Unmute(_) | Hit::Unskip(_) | Hit::Cal(CalHit::Remove(_)) | Hit::Apps(AppsHit::Remove(_)))
+        matches!(self, Hit::Unmute(_) | Hit::Unskip(_) | Hit::Cal(CalHit::Remove(_)) | Hit::Apps(AppsHit::Remove(_) | AppsHit::RemoveSite(_)))
     }
 }
 
@@ -773,6 +774,26 @@ impl Win {
                 }
             }
             AppsHit::Player(id) => self.write("music", "player", &toml_string(&id)),
+            AppsHit::Site(host, on) => {
+                let off = sites::off_after(&cfg.music, host, on);
+                self.write("music", "sites_off", &toml_array(&off));
+            }
+            AppsHit::RemoveSite(i) => {
+                let list: Vec<String> = cfg.music.sites.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, s)| s.clone()).collect();
+                self.write("music", "sites", &toml_array(&list));
+            }
+            AppsHit::PasteSite => {
+                // Only on a press: the clipboard is read once and not kept.
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                self.view.apps_said = None;
+                match sites::paste(&self.view.cfg.music, &text) {
+                    Paste::Own(list) => self.write("music", "sites", &toml_array(&list)),
+                    Paste::On(off) => self.write("music", "sites_off", &toml_array(&off)),
+                    Paste::There => self.view.apps_said = Some(k!("It is on the list already.")),
+                    Paste::Full => self.view.apps_said = Some(k!("The list is full: take one off first.")),
+                    Paste::NotALink => self.view.apps_said = Some(k!("The clipboard has no website link.")),
+                }
+            }
         }
     }
 
@@ -1120,7 +1141,7 @@ impl View {
                 calendars::draw(p, &self.ptr, r, self.provider, asked, &mut cal);
                 hits.extend(cal.into_iter().map(|(r, h)| (r, Hit::Cal(h))));
             }
-            Control::AiAssistants | Control::AiAdd | Control::Player => {
+            Control::AiAssistants | Control::AiAdd | Control::Player | Control::Sites => {
                 let mut got = Vec::new();
                 match row.control {
                     Control::AiAssistants => {
@@ -1128,6 +1149,10 @@ impl View {
                         apps::draw_assistants(p, &self.ptr, r, &self.cfg, asked, &mut got);
                     }
                     Control::AiAdd => apps::draw_add(p, &self.ptr, r, &self.cfg, self.apps_said.map(tr), &mut got),
+                    Control::Sites => {
+                        let asked = (0..self.cfg.music.sites.len()).find(|i| self.confirm.asks(&Hit::Apps(AppsHit::RemoveSite(*i))));
+                        apps::draw_sites(p, &self.ptr, r, &self.cfg, asked, self.apps_said.map(tr), &mut got);
+                    }
                     _ => apps::draw_player(p, &self.ptr, r, &self.cfg, &mut got),
                 }
                 hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Apps(h))));
@@ -1366,6 +1391,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::AiAssistants => apps::assistants_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
         Control::Player => apps::player_height(cfg, w),
+        Control::Sites => apps::sites_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
         Control::Updates => 112.0,

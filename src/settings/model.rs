@@ -3,7 +3,7 @@
 
 use std::ops::Range;
 
-use crate::config::{Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
+use crate::config::{MusicShow, Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
 use crate::i18n::Lang;
 use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::{PanelId, panel_order};
@@ -54,6 +54,8 @@ pub enum Control {
     AiAdd,
     /// The music player the island follows.
     Player,
+    /// The websites whose sound counts as music, and Paste link.
+    Sites,
     /// The languages as chips (`general.language`).
     Language,
 }
@@ -122,6 +124,7 @@ impl Control {
                 | Control::AiAssistants
                 | Control::AiAdd
                 | Control::Player
+                | Control::Sites
         )
     }
 }
@@ -619,8 +622,21 @@ pub fn pages() -> Vec<Page> {
                     toggle("music", "lyrics", |c| c.music.lyrics),
                 ),
                 row(k!("Island in the music's colour"), k!("While something plays"), toggle("music", "tint", |c| c.music.tint)),
-                row(k!("Music from other apps too"), k!("On the closed island, from a browser for example; its videos show too"), toggle("music", "any_app", |c| c.music.any_app)),
+                row(
+                    k!("Music on the closed island"),
+                    k!("Only music, or films and videos from any app too"),
+                    Control::Choice {
+                        table: "music",
+                        key: "show",
+                        options: &[("music", k!("Only music")), ("all", k!("Everything"))],
+                        get: |c| match c.music.show {
+                            MusicShow::Music => "music",
+                            MusicShow::All => "all",
+                        },
+                    },
+                ),
                 row(k!("Only icons on the buttons"), k!("Under the record: the apps' icons, without their names"), toggle("music", "icons_only", |c| c.music.icons_only)),
+                row(k!("Music websites"), k!("With only music, these show from a browser; click to turn one off or on"), Control::Sites),
                 row(k!("Player to follow"), k!("When several apps have music, the island shows this one"), Control::Player),
             ],
         },

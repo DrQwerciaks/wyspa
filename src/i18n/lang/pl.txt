@@ -25,6 +25,7 @@ Alt+Space	Alt+Spacja
 Always	Zawsze
 Animation speed	Szybkość animacji
 Anime	Anime
+Another website: copy its link, then press Paste link.	Inna strona: skopiuj jej link, potem naciśnij Wklej link.
 Answer what is running…	Odpowiedz działającemu programowi…
 App	Aplikacja
 Appearance	Wygląd
@@ -64,6 +65,8 @@ Num Lock	Num Lock
 Scroll Lock	Scroll Lock
 Insert	Insert
 Only in a text field	Tylko w polu tekstowym
+Only music	Tylko muzyka
+Only music, or films and videos from any app too	Tylko muzyka albo też filmy i wideo z każdej aplikacji
 Cast	Rzutowanie
 Changing…	Zmieniam…
 Check for updates	Sprawdź aktualizacje
@@ -154,6 +157,7 @@ Energy saver	Oszczędzanie
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter otwiera  ·  Ctrl+Enter pokazuje folder  ·  Esc zamyka
 Events from the calendars you use	Wydarzenia z Twoich kalendarzy
 Every screen	Każdy ekran
+Everything	Wszystko
 Extend	Rozszerz
 Fast	Szybki
 Fetched from LRCLIB using only the song title and artist	Pobierane z LRCLIB tylko na podstawie tytułu i wykonawcy
@@ -229,6 +233,7 @@ Island	Wyspa
 Island in the music's colour	Wyspa w kolorze muzyki
 It couldn't be saved	Nie udało się zapisać
 It is in the AI tab already.	Jest już w zakładce AI.
+It is on the list already.	Ta strona już jest na liście.
 It stays on your PC. Off in Settings, Tabs.	Zostaje na Twoim komputerze. Wyłączysz w Ustawieniach, Zakładki.
 Items to keep	Ile elementów trzymać
 Its level; a click opens the volume, the wheel over it turns it	Poziom; kliknięcie otwiera głośność, kółko ją zmienia
@@ -292,7 +297,8 @@ Move to {}	Przenieś do {}
 Moved to {}	Przeniesiono do {}
 Multitasking	Wielozadaniowość
 Music	Muzyka
-Music from other apps too	Muzyka też z innych aplikacji
+Music on the closed island	Muzyka na zamkniętej wyspie
+Music websites	Strony z muzyką
 Muted	Wyciszono
 Muted apps	Wyciszone aplikacje
 NET	SIEĆ
@@ -365,7 +371,6 @@ Office couldn't convert that file	Office nie przekonwertował tego pliku
 Office took too long	Office trwało za długo
 On	Wł.
 On GitHub, every 10 minutes; they are installed when you say so	Na GitHubie, co 10 minut; instalowane, gdy się zgodzisz
-On the closed island, from a browser for example; its videos show too	Na zamkniętej wyspie, np. z przeglądarki; jej filmy też się pokażą
 On the island, 10 minutes before each one starts	Na wyspie, 10 minut przed każdym
 On the left, under “Settings for my calendars”, pick a calendar.	Po lewej, w „Ustawieniach moich kalendarzy”, wybierz kalendarz.
 Only icons on the buttons	Tylko ikony na przyciskach
@@ -528,10 +533,12 @@ That time is over	Ta pora już minęła
 The AI tab is full: hide one to add another.	Zakładka AI jest pełna: ukryj coś, aby dodać kolejne.
 The Windows logo in your accent colour, or in Windows' blue	Logo Windows w Twoim akcencie albo w niebieskim Windows
 The clipboard has no link or program path.	W schowku nie ma linku ani ścieżki programu.
+The clipboard has no website link.	W schowku nie ma linku do strony.
 The closed island stays a thin line; hover it to see the music	Zamknięta wyspa zostaje cienką kreską; najedź, aby zobaczyć muzykę
 The dock sits in the middle of this edge	Dok stoi na środku tej krawędzi
 The last ones show here	Tu widać ostatnie
 The link didn't answer: check the internet connection, or copy it again.	Link nie odpowiada: sprawdź internet albo skopiuj go ponownie.
+The list is full: take one off first.	Lista jest pełna: najpierw coś z niej usuń.
 The notch already shows the time when nothing is playing	Wyspa i tak pokazuje godzinę, gdy nic nie gra
 The one playing	Ten, który gra
 The picture service didn't answer	Serwis ze zdjęciami nie odpowiada
@@ -679,6 +686,7 @@ Wired	Przewodowe
 With Auto-hide off: maximised windows fill the screen	Bez autoukrywania: zmaksymalizowane okna wypełniają ekran
 With Auto-hide on	Z autoukrywaniem
 With more than one screen	Przy kilku ekranach
+With only music, these show from a browser; click to turn one off or on	Przy „Tylko muzyka” te strony widać z przeglądarki; kliknij, by wyłączyć lub włączyć
 Without it, right-click the island for Settings and Quit	Bez niej kliknij wyspę prawym przyciskiem: Ustawienia i Zakończ
 Without it, the strip lights up only under the pointer	Bez niego pasek rozjaśnia się tylko pod kursorem
 Working on it…	Pracuję nad tym…

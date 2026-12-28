@@ -28,7 +28,8 @@ add-on list and its folders keep that name.
 - **Music**: cover, controls, volume and synced lyrics, for any player that tells Windows what it plays. While something
   plays, the closed island comes out a little: how far the song is, its
   cover and title, the lyrics flowing along as they are sung, and bars that move to that app's sound (nothing of it is kept).
-  That counts for a browser too, YouTube Music for example, and so for its videos; Settings, Music keeps it to music players.
+  From a browser only music websites show (YouTube, YouTube Music, Spotify, Apple Music and 12 more), not films on Netflix or TikTok.
+  In Settings, Music you turn each one off or on, add your own by pasting its link, or let everything show.
   The island can take the cover's colour, which then flows into the next song's (Settings, Music).
 - **On every screen**: follows the pointer, stays on one screen, or shows an island on each (Settings, Screen).
 - **Out of the way**: take the open island by a free spot or its grip and push it up; a thin line stays, which you click or pull to get it back.
@@ -64,6 +65,7 @@ are encrypted for your Windows account.
 It goes online only for: lyrics (title and artist, to [LRCLIB](https://lrclib.net)), the weather in the Widgets and Clock
 tabs (the places you type, to [Open-Meteo](https://open-meteo.com)), calendars you add by link, and, if you turn that tab on, wallpapers (Bing, Wallhaven, Lorem
 Picsum). Search and AI only open pages in your browser.
+To tell where a browser's music comes from, the island reads its tabs' names and the address bar while it plays: only on your PC, never the pages, and nothing of it is saved or sent.
 
 It reads, and never writes, rustyfiles' `look.json`, its pinned folders and the journals of running copies, and Windows' list of the files
 opened last. If HyperDownload runs, it asks it on this PC how far its downloads are; it never starts it.
@@ -81,7 +83,7 @@ text cursors.
 0.3.1 draws its icons on Windows 10 too, where they were empty boxes. It also opens where it sometimes stayed away: on another screen
 while one shows a fullscreen app, and when the pointer comes back right after it closed.
 
-0.3.2 shows music from browsers and other apps on the closed island too, and its glass asks less of the processor while nothing moves behind it.
+0.3.2 shows music from websites in a browser on the closed island too, and its glass asks less of the processor while nothing moves behind it.
 Settings, Behaviour has two presets for how it opens and closes: Smooth, as before, and Fast, almost at once.
 
 ## Building
