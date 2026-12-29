@@ -2204,7 +2204,7 @@ impl App {
     /// Whether notifications and reminders show though the island is hidden
     /// for a fullscreen app. A game that holds the screen would minimise.
     fn popups_over_fullscreen(&self) -> bool {
-        self.cfg.current.popups.over_fullscreen && !monitors::game_holds_screen()
+        self.cfg.current.popups.over_fullscreen && !monitors::window_would_minimise_game()
     }
 
     /// Whether the island is on the screen at `size`.
