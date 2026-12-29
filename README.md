@@ -53,7 +53,9 @@ It speaks English, Polish and eleven more languages.
 
 ## Using it
 
-Install it from Settings › Add-ons in rustyfiles, where new versions come from too, and open it. Then hover the top edge of the screen. The
+Install it from Settings › Add-ons in rustyfiles, where new versions come from too, and open it. Then hover the top edge of the screen, or press
+Win+Space, which works over fullscreen apps and games too (Settings, General has other keys, or none). Windows'
+own Win+Space, the next keyboard layout, is then on Win+Shift+Space. The
 gear at the right of its tabs opens Settings; right-click the island for Settings and Quit; starting it again opens Settings too. It starts
 with Windows only if you turn that on.
 

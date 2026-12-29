@@ -24,7 +24,7 @@ use windows::core::{HSTRING, Result, w};
 use crate::i18n::{tr, trf};
 use crate::config::{self, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
-    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GLASS, WM_APP_LEVELS, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_PULL, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY, WM_APP_TWINS,
+    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GLASS, WM_APP_LEVELS, WM_APP_OPEN_KEY, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_PULL, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY, WM_APP_TWINS,
 };
 use crate::layout::{RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip, pull_range, pulled};
 use crate::log;
@@ -46,6 +46,7 @@ use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
+use crate::ui::field::Keyboard;
 use crate::ui::hit::{Action, HitRegion, cursor_of, drag_action, drag_out, hit_test};
 use crate::ui::cursor::{self, Cursor};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on, draw_top};
@@ -56,6 +57,7 @@ use crate::window::tray::{Tray, TrayCommand};
 use crate::window::handle::Handle;
 use crate::window::twin::Twin;
 use crate::window::hotkeys::{Hotkeys, JOBS, Job, Refused};
+use crate::window::openkey::OpenKey;
 use crate::window::{foreground, overlay};
 
 const TIMER_COLLAPSE: usize = 1;
@@ -241,6 +243,11 @@ pub struct App {
     lock_keys: Option<LockKeys>,
     hotkeys: Hotkeys,
     refused: Refused,
+    open_key: Option<OpenKey>,
+    /// Opened with its key: it stays until it is used, and over a fullscreen app until it has closed again.
+    called: bool,
+    /// The keyboard while it is open that way.
+    keyboard: Keyboard,
     preview: Option<Preview>,
     picker: Option<Picker>,
     /// The screenshot waiting for the island to close is of the whole screen.
@@ -636,6 +643,9 @@ impl App {
             lock_keys: None,
             hotkeys: Hotkeys::default(),
             refused: Refused::default(),
+            open_key: None,
+            called: false,
+            keyboard: Keyboard::default(),
             preview: None,
             picker: None,
             shot_whole: false,
@@ -721,6 +731,7 @@ impl App {
         self.update_daily();
         update::sync(self.cfg.current.general.updates, &self.tx);
         self.update_hotkeys();
+        self.update_open_key();
         if !self.cfg.current.preview.enabled {
             self.preview = None;
         } else if self.preview.is_none() {
@@ -755,6 +766,45 @@ impl App {
                     let _ = KillTimer(Some(hwnd), TIMER_KEYS);
                 }
             }
+        }
+    }
+
+    /// The island's own key, unless it is paused: then Windows has it.
+    fn update_open_key(&mut self) {
+        let key = if self.paused { Default::default() } else { self.cfg.current.island.key };
+        let hwnd = self.hwnd();
+        if let Err(e) = OpenKey::sync(&mut self.open_key, hwnd, key) {
+            log::debug(&e);
+        }
+    }
+
+    /// The island's key: opens it on the screen in use, over a fullscreen app too, or closes it.
+    fn toggle_island(&mut self) {
+        if self.size == SizeClass::Expanded {
+            self.collapse();
+            return;
+        }
+        if self.paused || self.picker.is_some() {
+            return;
+        }
+        self.called = true;
+        if choose_monitor(&self.cfg.current).is_some_and(|m| m.id != self.monitor.id) {
+            self.refresh_monitor();
+        }
+        self.on_foreground();
+        self.pick_first_tab(Self::now_ms());
+        self.expand();
+        if self.size != SizeClass::Expanded {
+            self.called = false;
+            self.on_foreground();
+            return;
+        }
+        self.held_until = Some(u64::MAX);
+        // With the keyboard, Esc closes it, and a game that kept the pointer to itself lets it go. One that holds the screen would
+        // minimise.
+        if !monitors::game_holds_screen() {
+            let hwnd = self.hwnd();
+            self.keyboard.focus(hwnd);
         }
     }
 
@@ -1594,6 +1644,7 @@ impl App {
         }
         let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
         self.with_active(|p, ctx| p.on_close(ctx));
+        self.keyboard.release();
         self.keep_tab();
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("collapse failed: {e}"));
@@ -1601,6 +1652,12 @@ impl App {
         let inside = self.cursor_inside();
         self.dwell.closed(inside);
         self.come_back_soon();
+        if self.called {
+            // Over a fullscreen app it goes again once it has shrunk.
+            unsafe {
+                SetTimer(Some(self.hwnd()), TIMER_GONE, self.visual.closed_ms(), None);
+            }
+        }
     }
 
     /// Runs `f` on the active panel with a context.
@@ -2040,6 +2097,7 @@ impl App {
         if paused {
             self.collapse();
         }
+        self.update_open_key();
         self.apply_visibility();
         self.refresh_rest();
     }
@@ -2148,7 +2206,10 @@ impl App {
     }
 
     fn compute_presence(&self) -> Presence {
-        self.presence_on(self.monitor.rect)
+        match self.presence_on(self.monitor.rect) {
+            Presence::Hidden if self.called => Presence::Slim,
+            p => p,
+        }
     }
 
     fn presence_on(&self, screen: RectI) -> Presence {
@@ -2200,7 +2261,9 @@ impl App {
         let delay = self.cfg.current.island.hover_delay_ms;
         if self.size == SizeClass::Expanded {
             self.dwell.update(inside, now, delay);
-            if inside {
+            // Clicked elsewhere: done with it.
+            let left = self.keyboard.active() && !self.keyboard.has_keyboard();
+            if inside || left {
                 self.held_until = None;
             }
             if !inside && !self.collapse_pending && !held_open(self.held_until, now) && !self.panels[self.active].holds_open() {
@@ -2214,7 +2277,7 @@ impl App {
             self.expand();
             return;
         }
-        if !hidden && !self.waiting.is_empty() {
+        if !hidden && !self.called && !self.waiting.is_empty() {
             self.show_waiting();
         }
         let follow = matches!(self.cfg.current.general.follow, FollowMode::Follow | FollowMode::Every);
@@ -2423,6 +2486,10 @@ impl App {
                 if self.closing_to_nothing() {
                     self.finish_shrink();
                 }
+                if self.called && self.size != SizeClass::Expanded {
+                    self.called = false;
+                    self.on_foreground();
+                }
                 Some(LRESULT(0))
             }
             WM_APP_GLASS => {
@@ -2557,6 +2624,8 @@ impl App {
                 let c = joined(&mut self.half_char, wparam.0 as u16);
                 if c.is_some_and(|c| self.with_active(|p, ctx| p.on_char(c, ctx))) {
                     self.redraw();
+                } else if c == Some('\u{1b}') && self.keyboard.has_keyboard() {
+                    self.collapse();
                 }
                 Some(LRESULT(0))
             }
@@ -2564,6 +2633,10 @@ impl App {
                 if let (Some(p), Some(s)) = (&mut self.preview, Signal::from_id(wparam.0)) {
                     p.on_signal(s, lparam, &self.dev, self.cfg.current.active_theme());
                 }
+                Some(LRESULT(0))
+            }
+            WM_APP_OPEN_KEY => {
+                self.toggle_island();
                 Some(LRESULT(0))
             }
             WM_APP_PICKER => {
