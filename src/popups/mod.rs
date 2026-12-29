@@ -10,6 +10,7 @@ pub mod volume_keys;
 use std::collections::VecDeque;
 use std::mem::discriminant;
 
+use crate::health::Kind as Health;
 use crate::i18n::{tr, trf};
 use crate::config::Rgba;
 use crate::notifications::controls;
@@ -36,6 +37,8 @@ pub enum PopupKind {
     Alarm { title: String, detail: String, rings: bool },
     /// A reminder from the Calendar tab.
     Reminder { what: String, when: String },
+    /// A reminder for one's health.
+    Health(Health),
     /// `aumid`: the app it came from, opened by a click (empty: unknown).
     Notification { app: String, title: String, body: String, aumid: String, id: u32, toast: Toast },
     /// Something the Tools tab has done (or couldn't do).
@@ -60,7 +63,7 @@ impl PopupKind {
             PopupKind::Error(_) => ERROR_MS,
             PopupKind::Timer { .. } => TIMER_MS,
             PopupKind::Alarm { rings: true, .. } => crate::clock::ring::LONGEST_MS,
-            PopupKind::Reminder { .. } | PopupKind::Alarm { .. } => REMINDER_MS,
+            PopupKind::Reminder { .. } | PopupKind::Alarm { .. } | PopupKind::Health(_) => REMINDER_MS,
             PopupKind::Notification { toast, .. } if toast.has_controls() => CONTROLS_MS,
             PopupKind::Bluetooth { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => LONG_MS,
             PopupKind::Done { .. } => DONE_MS,
@@ -74,7 +77,7 @@ impl PopupKind {
             PopupKind::Notification { toast, .. } if toast.has_controls() => SizeClass::Choices,
             PopupKind::Volume { .. } | PopupKind::Brightness(_) | PopupKind::Mic(_) => SizeClass::Level,
             PopupKind::Caps(_) | PopupKind::Num(_) | PopupKind::Scroll(_) | PopupKind::Insert(_) => SizeClass::Level,
-            PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Alarm { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } | PopupKind::Done { .. } => {
+            PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Alarm { .. } | PopupKind::Reminder { .. } | PopupKind::Health(_) | PopupKind::Notification { .. } | PopupKind::Note { .. } | PopupKind::Done { .. } => {
                 SizeClass::Popup
             },
         }
@@ -87,7 +90,7 @@ impl PopupKind {
 
     /// Waits until it can be seen, when the island is hidden or open.
     pub fn can_wait(&self) -> bool {
-        matches!(self, PopupKind::Reminder { .. } | PopupKind::Alarm { .. })
+        matches!(self, PopupKind::Reminder { .. } | PopupKind::Alarm { .. } | PopupKind::Health(_))
     }
 
     /// Not lost to the island being opened: shown once it has closed.
@@ -102,6 +105,14 @@ impl PopupKind {
             _ => discriminant(self) == discriminant(other) && (!self.can_wait() || self == other),
         }
     }
+}
+
+/// Of several health reminders that have waited, only the most important is
+/// left; everything else stays.
+pub fn one_health(waiting: Vec<PopupKind>) -> Vec<PopupKind> {
+    let health = |k: &PopupKind| if let PopupKind::Health(h) = k { Some(*h) } else { None };
+    let mut top = waiting.iter().filter_map(health).max();
+    waiting.into_iter().filter(|k| health(k).is_none_or(|h| top.take_if(|t| *t == h).is_some())).collect()
 }
 
 /// One popup at a time. A popup of the same kind replaces the showing one
@@ -228,6 +239,15 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
         PopupKind::Timer { minutes } => ('\u{E916}', tr("Time's up").into(), trf("Your {} minute timer", &[minutes]), None),
         PopupKind::Alarm { title, detail, .. } => ('\u{EA8F}', title.clone(), detail.clone(), None),
         PopupKind::Reminder { what, when } => ('\u{E787}', what.clone(), when.clone(), None),
+        PopupKind::Health(h) => {
+            let (glyph, title, detail) = match h {
+                Health::Water => ('\u{EB42}', tr("Time for some water"), tr("Drink a little before you go on")),
+                Health::Eyes => ('\u{E7B3}', tr("Rest your eyes"), tr("Look far away for 20 seconds")),
+                Health::Break => ('\u{E805}', tr("Take a break"), tr("Get up and stretch a little")),
+                Health::Bedtime => ('\u{E708}', tr("Time for bed"), tr("Get some rest for tomorrow")),
+            };
+            (glyph, title.into(), detail.into(), None)
+        }
         PopupKind::Notification { app, title, body, .. } => {
             let (title, detail) = notification_text(app, title, body);
             ('\u{EA8F}', title, detail, None)
@@ -353,6 +373,22 @@ mod tests {
         }
     }
 
+    /// Run alone with NP_SHOTS set: it changes the app's language.
+    #[test]
+    #[ignore = "pictures to look at"]
+    fn picture_health() {
+        use crate::i18n::{Lang, set};
+        let (w, h) = crate::layout::island_size_dip(&crate::config::IslandCfg::default(), SizeClass::Popup);
+        for (lang, name) in [(Lang::En, "en"), (Lang::Fr, "fr"), (Lang::De, "de"), (Lang::Ru, "ru"), (Lang::Hi, "hi")] {
+            set(lang);
+            for kind in [Health::Water, Health::Eyes, Health::Break, Health::Bedtime] {
+                let full = RectF { x: 0.0, y: 0.0, w, h };
+                crate::ui::painter::shot::take(&format!("health-{name}-{kind:?}"), w as u32, h as u32, |p| draw(p, full, &PopupKind::Health(kind), &mut Vec::new()));
+            }
+        }
+        set(Lang::En);
+    }
+
     #[test]
     fn same_kind_replaces_and_extends() {
         let mut q = PopupQueue::default();
@@ -382,6 +418,16 @@ mod tests {
         assert_eq!(q.current(REMINDER_MS - 1), Some(&r("a")));
         assert_eq!(q.current(REMINDER_MS + 1), Some(&r("b")));
         assert_eq!(q.current(2 * REMINDER_MS + 1), Some(&r("c")));
+    }
+
+    #[test]
+    fn of_the_health_reminders_that_waited_one_shows() {
+        let r = PopupKind::Reminder { what: "a".into(), when: "Today, 18:00".into() };
+        let h = PopupKind::Health;
+        let waited = vec![h(Health::Eyes), h(Health::Water), r.clone(), h(Health::Eyes), h(Health::Water)];
+        assert_eq!(one_health(waited), [h(Health::Water), r.clone()]);
+        assert_eq!(one_health(vec![r.clone()]), [r]);
+        assert!(h(Health::Water).can_wait() && h(Health::Water).size() == SizeClass::Popup);
     }
 
     #[test]
