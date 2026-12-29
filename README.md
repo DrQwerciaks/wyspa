@@ -86,6 +86,10 @@ text cursors.
 0.3.1 draws its icons on Windows 10 too, where they were empty boxes. It also opens where it sometimes stayed away: on another screen
 while one shows a fullscreen app, and when the pointer comes back right after it closed.
 
+0.3.6 is IAmSympathy's too: the closed width now counts for the clock and the thin line and goes as far as the open one, the grip pulls the
+open island taller or lower, and the Task Manager tab sorts by name, shows each app's GPU use, opens the task manager you use and
+restarts Explorer instead of closing it.
+
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.
 
