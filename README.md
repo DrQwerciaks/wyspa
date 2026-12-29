@@ -104,6 +104,8 @@ restarts Explorer instead of closing it.
 
 0.3.11 is also theirs: in Settings, each option now sits on the page it is about, such as everything about notifications on Notifications. Nothing you set changes.
 
+0.3.12 adds a Translator tab, asked for on GitHub. It is off until you switch it on; see below what it sends.
+
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.
 
