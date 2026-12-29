@@ -209,7 +209,6 @@ Hold it down and drag	Basılı tutup sürükleyin
 How fast the dock moves	Dock'un ne kadar hızlı hareket ettiği
 How large the app icons are	Uygulama simgelerinin boyutu
 How long the pointer rests before it opens	Açılmadan önce işaretçinin ne kadar bekleyeceği
-How long volume, caps lock… popups stay	Ses düzeyi, Caps Lock… açılır pencerelerinin ekranda kalma süresi
 How quickly the island opens and closes	Adanın ne kadar hızlı açılıp kapandığı
 How thick the dock is	Dock'un kalınlığı
 How thick the line is over maximised windows	Ekranı kaplayan pencerelerin üstündeki çizginin kalınlığı
@@ -398,7 +397,14 @@ What the commands in the Terminal tab run in	Terminal sekmesindeki komutların �
 Ripple Island Settings	Ripple Island Ayarları
 Ripple's controls on the island, or Windows' quick settings	Adadaki Ripple denetimleri veya Windows hızlı ayarları
 Ripple's own dock	Ripple'ın kendi dock'u
-Popup time	Açılır pencere süresi
+How long they stay	Ne kadar kalacakları
+Over games and fullscreen apps	Oyunların ve tam ekranın üzerinde
+Only notifications and reminders	Yalnızca bildirimler ve anımsatıcılar
+Volume, lock keys and the like	Ses, kilit tuşları ve benzerleri
+Notifications with buttons	Düğmeli bildirimler
+Bluetooth devices and tools	Bluetooth aygıtları ve araçlar
+Reminders and events	Anımsatıcılar ve etkinlikler
+Missed alarms too	Kaçırılan alarmlar da
 Popups	Açılır pencereler
 Power and battery	Güç ve pil
 Preset	Hazır ayar
@@ -746,3 +752,24 @@ Copying to {}	Kopyalanıyor: {}
 Moving to {}	Taşınıyor: {}
 Play a sound	Ses çal
 Windows' own sound, also with Do not disturb on	Rahatsız etmeyin açıkken de Windows’un kendi sesi
+Time for some water	Su içme zamanı
+Drink a little before you go on	Devam etmeden önce biraz su için
+Rest your eyes	Gözlerinizi dinlendirin
+Look far away for 20 seconds	20 saniye uzağa bakın
+Take a break	Mola verin
+Get up and stretch a little	Kalkın ve biraz esneyin
+Time for bed	Uyku zamanı
+Get some rest for tomorrow	Yarın için dinlenin
+Health	Sağlık
+Short reminders while you are at the PC	Bilgisayar başındayken kısa hatırlatmalar
+Drink water	Su içme
+Counts only while you are at the PC	Yalnızca bilgisayar başındayken sayar
+Time between two	İki hatırlatma arası süre
+5 minutes away from the PC count as one	Bilgisayardan 5 dakika uzak kalmak moladır
+Time without a break	Molasız geçen süre
+Bedtime	Yatma vakti
+Once every evening	Her akşam bir kez
+Time to go to bed	Yatma saati
+Windows' own notification sound	Windows'un bildirim sesi
+Time on the screen	Ekranda kalma süresi
+How long each reminder stays	Her hatırlatmanın ne kadar kalacağı

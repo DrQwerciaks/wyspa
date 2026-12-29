@@ -248,6 +248,8 @@ pub struct App {
     /// The first brightness broadcast after registering is the current value.
     brightness_primed: bool,
     lock_keys: Option<LockKeys>,
+    /// Counts towards the health reminders.
+    health: crate::health::watch::Watch,
     hotkeys: Hotkeys,
     refused: Refused,
     open_key: Option<OpenKey>,
@@ -658,6 +660,7 @@ impl App {
             brightness: None,
             brightness_primed: false,
             lock_keys: None,
+            health: Default::default(),
             hotkeys: Hotkeys::default(),
             refused: Refused::default(),
             open_key: None,
@@ -744,6 +747,7 @@ impl App {
         } else {
             self.volume_keys = None;
         }
+        self.health.sync(&self.cfg.current.health, &self.tx);
         self.update_volume_keys();
         self.update_daily();
         update::sync(self.cfg.current.general.updates, &self.tx);
@@ -958,7 +962,8 @@ impl App {
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
-        if self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
+        let hidden = self.presence == Presence::Hidden && !(k.outlasts_opening() && self.popups_over_fullscreen());
+        if self.paused || hidden || self.size == SizeClass::Expanded {
             // A notification that came while it is open shows once it has
             // closed; while it is hidden, Windows' own rules hold.
             if k.can_wait() || (self.size == SizeClass::Expanded && k.outlasts_opening()) {
@@ -966,9 +971,17 @@ impl App {
             }
             return;
         }
-        let dur = self.cfg.current.popups.duration_ms as u64;
+        let cfg = &self.cfg.current;
+        let dur = match k {
+            PopupKind::Health(_) => u64::from(cfg.health.show_s.max(1)) * 1000,
+            _ => k.duration(&cfg.popups),
+        };
         if k.doubles_windows() {
             popup::osd::keep_away(dur.max(OSD_AWAY_MS));
+        }
+        // Heard when it shows, not while it waits.
+        if matches!(k, PopupKind::Health(_)) && self.cfg.current.health.sound {
+            crate::net::spawn("health sound", crate::notifications::sound::play);
         }
         self.popups.push(k, Self::now_ms(), dur);
         self.show_current_popup();
@@ -1015,7 +1028,7 @@ impl App {
     fn show_waiting(&mut self) {
         // An alarm stopped in the open island has nothing more to say.
         let ringing = self.panels.iter().any(|p| p.ringing());
-        for k in std::mem::take(&mut self.waiting) {
+        for k in popup::one_health(std::mem::take(&mut self.waiting)) {
             // Not what was seen on its tab meanwhile.
             if (ringing || !matches!(k, PopupKind::Alarm { rings: true, .. })) && self.panels.iter().all(|p| p.popup_wanted(&k)) {
                 self.push_popup(k);
@@ -1040,7 +1053,7 @@ impl App {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
             }
             if self.size.is_popup() {
-                if self.cursor_inside() && !self.away() {
+                if self.cursor_inside() && !self.away() && self.presence != Presence::Hidden {
                     self.expand();
                 } else {
                     self.close_popup();
@@ -2024,6 +2037,7 @@ impl App {
             AppEvent::BluetoothConnected { name, battery } if self.cfg.current.popups.bluetooth => {
                 self.push_popup(PopupKind::Bluetooth { name, battery });
             }
+            AppEvent::Health(kind) => self.push_popup(PopupKind::Health(kind)),
             AppEvent::Media(_)
             | AppEvent::MusicSite { .. }
             | AppEvent::Lyrics { .. }
@@ -2183,9 +2197,16 @@ impl App {
         }
     }
 
+    /// Whether notifications and reminders show though the island is hidden
+    /// for a fullscreen app. A game that holds the screen would minimise.
+    fn popups_over_fullscreen(&self) -> bool {
+        self.cfg.current.popups.over_fullscreen && !monitors::game_holds_screen()
+    }
+
     /// Whether the island is on the screen at `size`.
     fn seen_at(&self, size: SizeClass) -> bool {
-        seen(!self.paused && self.presence != Presence::Hidden, self.cfg.current.island.always_hide, size)
+        let there = self.presence != Presence::Hidden || (size.is_popup() && self.popups_over_fullscreen());
+        seen(!self.paused && there, self.cfg.current.island.always_hide, size)
     }
 
     /// Puts the window on the screen or takes it off. Off, it costs no GPU
