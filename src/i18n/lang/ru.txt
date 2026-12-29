@@ -765,3 +765,5 @@ Bedtime	Отход ко сну
 Once every evening	Один раз каждый вечер
 Time to go to bed	Когда ложиться спать
 Windows' own notification sound	Звук уведомлений Windows
+Time on the screen	Время показа
+How long each reminder stays	Сколько видно каждое напоминание

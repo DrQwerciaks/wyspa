@@ -765,3 +765,5 @@ Bedtime	Hora de acostarse
 Once every evening	Una vez cada noche
 Time to go to bed	Hora de ir a la cama
 Windows' own notification sound	El sonido de notificación de Windows
+Time on the screen	Tiempo en pantalla
+How long each reminder stays	Cuánto permanece cada aviso

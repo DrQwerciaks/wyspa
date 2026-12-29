@@ -765,3 +765,5 @@ Bedtime	就寝時刻
 Once every evening	毎晩 1 回
 Time to go to bed	寝る時刻
 Windows' own notification sound	Windows の通知音
+Time on the screen	表示時間
+How long each reminder stays	各リマインダーを表示する長さ

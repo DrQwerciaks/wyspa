@@ -57,13 +57,13 @@ const CONTROLS_MS: u64 = 8000;
 const DONE_MS: u64 = 5000;
 
 impl PopupKind {
-    /// How long this kind shows; `configured` is `popups.duration_ms`.
+    /// How long this kind shows; `configured` is what the settings say.
     fn duration(&self, configured: u64) -> u64 {
         match self {
             PopupKind::Error(_) => ERROR_MS,
             PopupKind::Timer { .. } => TIMER_MS,
             PopupKind::Alarm { rings: true, .. } => crate::clock::ring::LONGEST_MS,
-            PopupKind::Reminder { .. } | PopupKind::Alarm { .. } | PopupKind::Health(_) => REMINDER_MS,
+            PopupKind::Reminder { .. } | PopupKind::Alarm { .. } => REMINDER_MS,
             PopupKind::Notification { toast, .. } if toast.has_controls() => CONTROLS_MS,
             PopupKind::Bluetooth { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => LONG_MS,
             PopupKind::Done { .. } => DONE_MS,

@@ -765,3 +765,5 @@ Bedtime	Schlafenszeit
 Once every evening	Einmal jeden Abend
 Time to go to bed	Uhrzeit zum Schlafengehen
 Windows' own notification sound	Der Benachrichtigungston von Windows
+Time on the screen	Anzeigedauer
+How long each reminder stays	Wie lange jede Erinnerung bleibt

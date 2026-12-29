@@ -765,3 +765,5 @@ Bedtime	就寝时间
 Once every evening	每晚一次
 Time to go to bed	上床睡觉的时间
 Windows' own notification sound	Windows 的通知声音
+Time on the screen	显示时长
+How long each reminder stays	每条提醒停留的时间

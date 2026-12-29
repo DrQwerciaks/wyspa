@@ -765,3 +765,5 @@ Bedtime	सोने का वक़्त
 Once every evening	हर शाम एक बार
 Time to go to bed	बिस्तर पर जाने का समय
 Windows' own notification sound	Windows की सूचना ध्वनि
+Time on the screen	स्क्रीन पर समय
+How long each reminder stays	हर रिमाइंडर कितनी देर दिखे

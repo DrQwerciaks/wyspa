@@ -765,3 +765,5 @@ Bedtime	취침 시간
 Once every evening	매일 저녁 한 번
 Time to go to bed	잠자리에 드는 시각
 Windows' own notification sound	Windows 알림 소리
+Time on the screen	표시 시간
+How long each reminder stays	각 알림이 표시되는 시간

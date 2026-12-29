@@ -765,3 +765,5 @@ Bedtime	Giờ ngủ
 Once every evening	Mỗi tối một lần
 Time to go to bed	Giờ lên giường
 Windows' own notification sound	Âm thanh thông báo của Windows
+Time on the screen	Thời gian hiển thị
+How long each reminder stays	Mỗi lời nhắc hiện trong bao lâu

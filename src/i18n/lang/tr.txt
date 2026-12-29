@@ -765,3 +765,5 @@ Bedtime	Yatma vakti
 Once every evening	Her akşam bir kez
 Time to go to bed	Yatma saati
 Windows' own notification sound	Windows'un bildirim sesi
+Time on the screen	Ekranda kalma süresi
+How long each reminder stays	Her hatırlatmanın ne kadar kalacağı

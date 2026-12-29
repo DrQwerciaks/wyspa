@@ -765,3 +765,5 @@ Bedtime	Hora de deitar
 Once every evening	Uma vez por noite
 Time to go to bed	Horário de ir para a cama
 Windows' own notification sound	O som de notificação do Windows
+Time on the screen	Tempo na tela
+How long each reminder stays	Quanto tempo cada lembrete fica

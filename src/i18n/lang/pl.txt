@@ -759,3 +759,5 @@ Bedtime	Pora snu
 Once every evening	Raz każdego wieczoru
 Time to go to bed	Godzina pójścia spać
 Windows' own notification sound	Dźwięk powiadomień systemu Windows
+Time on the screen	Czas wyświetlania
+How long each reminder stays	Jak długo widać każde przypomnienie

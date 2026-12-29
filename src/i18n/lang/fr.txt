@@ -765,3 +765,5 @@ Bedtime	Coucher
 Once every evening	Une fois par soir
 Time to go to bed	Heure du coucher
 Windows' own notification sound	Le son de notification de Windows
+Time on the screen	Durée d'affichage
+How long each reminder stays	Temps que chaque rappel reste à l'écran

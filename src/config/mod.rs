@@ -523,13 +523,15 @@ pub struct HealthCfg {
     pub bedtime: bool,
     /// Minutes after midnight; past 1440 it is after the next midnight.
     pub bedtime_at: u32,
+    /// How long each stays on the screen (seconds).
+    pub show_s: u32,
     /// Windows' notification sound along with them.
     pub sound: bool,
 }
 
 impl Default for HealthCfg {
     fn default() -> Self {
-        Self { water: false, water_min: 60, eyes: false, eyes_min: 20, breaks: false, breaks_min: 50, bedtime: false, bedtime_at: 23 * 60, sound: false }
+        Self { water: false, water_min: 60, eyes: false, eyes_min: 20, breaks: false, breaks_min: 50, bedtime: false, bedtime_at: 23 * 60, show_s: 12, sound: false }
     }
 }
 

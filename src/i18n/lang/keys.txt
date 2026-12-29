@@ -218,6 +218,7 @@ Hold it down and drag
 Hours
 How fast the dock moves
 How large the app icons are
+How long each reminder stays
 How long the pointer rests before it opens
 How long volume, caps lock… popups stay
 How quickly the island opens and closes
@@ -607,6 +608,7 @@ Thunderstorm
 Time between two
 Time for bed
 Time for some water
+Time on the screen
 Time to go to bed
 Time without a break
 Time's up
