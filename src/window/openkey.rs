@@ -1,8 +1,9 @@
-//! The key that opens and closes the island from any app, Win+Space at
-//! first. Windows has that one for itself (the next keyboard layout), and a
-//! game may switch registered keys off while it is in front, so a low-level
-//! keyboard hook takes it before either sees it. Every other key passes
-//! straight through, Win+Shift+Space (the layout before) among them.
+//! The key that opens and closes the island from any app, Ctrl+Shift+Space
+//! at first, or Win+Space by choice. Windows has that one for itself (the
+//! next keyboard layout), and a game may switch registered keys off while it
+//! is in front, so a low-level keyboard hook takes it before either sees it.
+//! Every other key passes straight through, Win+Shift+Space (the layout
+//! before) among them.
 
 use std::sync::atomic::{AtomicIsize, AtomicU32, Ordering};
 

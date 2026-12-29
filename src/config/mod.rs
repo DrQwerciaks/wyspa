@@ -192,7 +192,7 @@ impl Default for IslandCfg {
             top_offset: 8.0,
             collapse_delay_ms: 350,
             hover_delay_ms: 250,
-            key: Hotkey::parse("win+space").unwrap_or_default(),
+            key: Hotkey::parse("ctrl+shift+space").unwrap_or_default(),
             hide_in_fullscreen: true,
             always_hide: false,
             dodge: Dodge::Slim,

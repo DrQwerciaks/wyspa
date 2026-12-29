@@ -54,8 +54,8 @@ It speaks English, Polish and eleven more languages.
 ## Using it
 
 Install it from Settings › Add-ons in rustyfiles, where new versions come from too, and open it. Then hover the top edge of the screen, or press
-Win+Space, which works over fullscreen apps and games too (Settings, General has other keys, or none). Windows'
-own Win+Space, the next keyboard layout, is then on Win+Shift+Space. The
+Ctrl+Shift+Space, which works over fullscreen apps and games too (Settings, General has Win+Space, or none). With Win+Space chosen,
+Windows' own next keyboard layout is on Win+Shift+Space. The
 gear at the right of its tabs opens Settings; right-click the island for Settings and Quit; starting it again opens Settings too. It starts
 with Windows only if you turn that on.
 
@@ -92,7 +92,9 @@ while one shows a fullscreen app, and when the pointer comes back right after it
 open island taller or lower, and the Task Manager tab sorts by name, shows each app's GPU use, opens the task manager you use and
 restarts Explorer instead of closing it.
 
-0.3.7 is IAmSympathy's too: Win+Space opens the island from any app, games too, and a long note opens at its top.
+0.3.7 is IAmSympathy's too: a key opens the island from any app, games too, and a long note opens at its top.
+
+0.3.8 makes that key Ctrl+Shift+Space, so that Win+Space keeps switching the keyboard layout; Win+Space is a choice in Settings.
 
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.
