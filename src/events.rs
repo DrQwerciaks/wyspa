@@ -85,6 +85,8 @@ pub enum AppEvent {
     TimerEnded(u64),
     /// For the Clock tab.
     Clock(crate::clock::News),
+    /// The Translator tab's answer to its request number `run`.
+    Translated { run: u64, answer: Result<String, crate::translate::Trouble> },
     /// A reminder's time has come.
     ReminderDue,
     /// Time to drink, to rest or to go to bed.

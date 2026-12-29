@@ -775,3 +775,12 @@ Time to go to bed	寝る時刻
 Windows' own notification sound	Windows の通知音
 Time on the screen	表示時間
 How long each reminder stays	各リマインダーを表示する長さ
+Couldn't translate	翻訳できませんでした
+Sent to MyMemory, which keeps it: write nothing private	MyMemory に送られ保存されます。個人情報は書かないでください
+The translation shows here	ここに翻訳が表示されます
+Today's free limit is used up	今日の無料分を使い切りました
+Translate	翻訳する
+Translating…	翻訳中…
+Translator	翻訳
+What you translate is sent to MyMemory, which keeps it	翻訳する文章は MyMemory に送られ、保存されます
+Write or paste a short text, then Enter	短い文章を入力か貼り付けて Enter

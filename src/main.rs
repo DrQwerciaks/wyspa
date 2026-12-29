@@ -54,6 +54,7 @@ mod search;
 mod taskmgr;
 mod terminal;
 mod todo;
+mod translate;
 mod tools;
 mod ui;
 mod update;

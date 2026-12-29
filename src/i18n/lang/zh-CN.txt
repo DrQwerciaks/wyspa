@@ -775,3 +775,12 @@ Time to go to bed	上床睡觉的时间
 Windows' own notification sound	Windows 的通知声音
 Time on the screen	显示时长
 How long each reminder stays	每条提醒停留的时间
+Couldn't translate	无法翻译
+Sent to MyMemory, which keeps it: write nothing private	内容会发送到 MyMemory 并被保存：请勿填写隐私
+The translation shows here	译文显示在这里
+Today's free limit is used up	今天的免费额度已用完
+Translate	翻译
+Translating…	正在翻译…
+Translator	翻译器
+What you translate is sent to MyMemory, which keeps it	要翻译的内容会发送到 MyMemory 并被保存
+Write or paste a short text, then Enter	输入或粘贴一段短文本，然后按 Enter

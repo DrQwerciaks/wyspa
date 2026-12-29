@@ -503,6 +503,7 @@ fn make_panel(id: PanelId, tx: &EventSender) -> Box<dyn Panel> {
         PanelId::Calendar => Box::new(crate::calendar::panel::CalendarPanel::new(tx)),
         PanelId::Todo => Box::new(crate::todo::panel::TodoPanel::new()),
         PanelId::Notes => Box::new(crate::notes::panel::NotesPanel::new()),
+        PanelId::Translate => Box::new(crate::translate::panel::TranslatePanel::new()),
         PanelId::Shelf => Box::new(crate::shelf::panel::ShelfPanel::new()),
         PanelId::ScreenTime => Box::new(crate::screentime::panel::TimePanel::new()),
         PanelId::Clock => Box::new(crate::clock::panel::ClockPanel::new(tx)),
@@ -2052,6 +2053,7 @@ impl App {
             | AppEvent::Search(_)
             | AppEvent::TaskSample(_)
             | AppEvent::Terminal
+            | AppEvent::Translated { .. }
             | AppEvent::ClipboardChanged
             | AppEvent::Notifications(_)
             | AppEvent::NotificationAccess(_)

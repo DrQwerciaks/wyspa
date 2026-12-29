@@ -113,6 +113,10 @@ wheel turns the volume, and a double or triple click selects a word or a line.
 0.3.3 has a new logo. 0.3.2 shows music from websites in a browser on the closed island too, and its glass asks less of the processor while nothing moves behind it.
 Settings, Behaviour has two presets for how it opens and closes: Smooth, as before, and Fast, almost at once.
 
+The Translator tab is off until you switch it on in Settings > Tabs. It sends what you write to
+[MyMemory](https://mymemory.translated.net), only when you press Enter or Translate, and MyMemory keeps it: write nothing private.
+It is free and needs no key: one short paragraph at a time (500 bytes), with a daily limit.
+
 ## Building
 
 Windows 11 and Rust (MSVC): `cargo build --release`, `cargo test`.

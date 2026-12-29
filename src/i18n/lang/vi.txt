@@ -775,3 +775,12 @@ Time to go to bed	Giờ lên giường
 Windows' own notification sound	Âm thanh thông báo của Windows
 Time on the screen	Thời gian hiển thị
 How long each reminder stays	Mỗi lời nhắc hiện trong bao lâu
+Couldn't translate	Không dịch được
+Sent to MyMemory, which keeps it: write nothing private	Được gửi đến MyMemory và lưu ở đó: đừng viết điều riêng tư
+The translation shows here	Bản dịch hiện ở đây
+Today's free limit is used up	Đã hết lượt miễn phí hôm nay
+Translate	Dịch
+Translating…	Đang dịch…
+Translator	Trình dịch
+What you translate is sent to MyMemory, which keeps it	Nội dung bạn dịch được gửi đến MyMemory và lưu ở đó
+Write or paste a short text, then Enter	Viết hoặc dán một đoạn ngắn rồi nhấn Enter

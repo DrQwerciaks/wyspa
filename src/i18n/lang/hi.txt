@@ -775,3 +775,12 @@ Time to go to bed	बिस्तर पर जाने का समय
 Windows' own notification sound	Windows की सूचना ध्वनि
 Time on the screen	स्क्रीन पर समय
 How long each reminder stays	हर रिमाइंडर कितनी देर दिखे
+Couldn't translate	अनुवाद नहीं हो सका
+Sent to MyMemory, which keeps it: write nothing private	MyMemory को भेजा और वहीं रखा जाता है: निजी बात न लिखें
+The translation shows here	अनुवाद यहाँ दिखेगा
+Today's free limit is used up	आज की मुफ़्त सीमा पूरी हो गई
+Translate	अनुवाद करें
+Translating…	अनुवाद हो रहा है…
+Translator	अनुवादक
+What you translate is sent to MyMemory, which keeps it	आप जो अनुवाद करते हैं वह MyMemory को भेजा और वहीं रखा जाता है
+Write or paste a short text, then Enter	छोटा पाठ लिखें या चिपकाएँ, फिर Enter

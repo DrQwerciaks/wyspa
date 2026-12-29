@@ -775,3 +775,12 @@ Time to go to bed	Yatma saati
 Windows' own notification sound	Windows'un bildirim sesi
 Time on the screen	Ekranda kalma süresi
 How long each reminder stays	Her hatırlatmanın ne kadar kalacağı
+Couldn't translate	Çevrilemedi
+Sent to MyMemory, which keeps it: write nothing private	MyMemory'ye gider ve orada saklanır: özel bir şey yazmayın
+The translation shows here	Çeviri burada görünür
+Today's free limit is used up	Bugünkü ücretsiz sınır doldu
+Translate	Çevir
+Translating…	Çevriliyor…
+Translator	Çevirmen
+What you translate is sent to MyMemory, which keeps it	Çevirdiğiniz metin MyMemory'ye gider ve orada saklanır
+Write or paste a short text, then Enter	Kısa bir metin yazın veya yapıştırın, sonra Enter

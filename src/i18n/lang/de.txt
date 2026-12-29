@@ -775,3 +775,12 @@ Time to go to bed	Uhrzeit zum Schlafengehen
 Windows' own notification sound	Der Benachrichtigungston von Windows
 Time on the screen	Anzeigedauer
 How long each reminder stays	Wie lange jede Erinnerung bleibt
+Couldn't translate	Übersetzen nicht möglich
+Sent to MyMemory, which keeps it: write nothing private	Geht an MyMemory und wird dort gespeichert: nichts Privates
+The translation shows here	Hier erscheint die Übersetzung
+Today's free limit is used up	Das freie Tageslimit ist aufgebraucht
+Translate	Übersetzen
+Translating…	Wird übersetzt…
+Translator	Übersetzer
+What you translate is sent to MyMemory, which keeps it	Was du übersetzt, geht an MyMemory und wird dort gespeichert
+Write or paste a short text, then Enter	Kurzen Text schreiben oder einfügen, dann Enter

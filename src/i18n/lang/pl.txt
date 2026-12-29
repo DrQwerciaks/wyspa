@@ -769,3 +769,12 @@ Time to go to bed	Godzina pójścia spać
 Windows' own notification sound	Dźwięk powiadomień systemu Windows
 Time on the screen	Czas wyświetlania
 How long each reminder stays	Jak długo widać każde przypomnienie
+Couldn't translate	Nie udało się przetłumaczyć
+Sent to MyMemory, which keeps it: write nothing private	Idzie do MyMemory i tam zostaje: nic prywatnego
+The translation shows here	Tu pojawi się tłumaczenie
+Today's free limit is used up	Dzisiejszy darmowy limit się skończył
+Translate	Przetłumacz
+Translating…	Tłumaczę…
+Translator	Tłumacz
+What you translate is sent to MyMemory, which keeps it	To, co tłumaczysz, idzie do MyMemory i tam zostaje
+Write or paste a short text, then Enter	Napisz lub wklej krótki tekst i naciśnij Enter

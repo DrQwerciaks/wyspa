@@ -121,6 +121,7 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed
 Couldn't save the picture
 Couldn't save the picture: {}
 Couldn't start {}: {}
+Couldn't translate
 Counts an app's new notifications on its icon
 Counts only while you are at the PC
 Ctrl+Print Screen
@@ -496,6 +497,7 @@ Search the web for “{}”
 Second screen only
 Seconds
 Secured
+Sent to MyMemory, which keeps it: write nothing private
 Set up
 Sets the three below at once
 Setting up
@@ -591,6 +593,7 @@ The one playing
 The picture service didn't answer
 The shelf is full
 The time and temperature in other cities show here
+The translation shows here
 The weather service didn't answer
 Their copies stay out of the history
 Theme
@@ -623,12 +626,16 @@ To {}  ·  {}%
 Today
 Today {} to {}
 Today's
+Today's free limit is used up
 Todo
 Tomorrow
 Tools
 Top
 Touchpad
 Town or city
+Translate
+Translating…
+Translator
 Troubleshoot
 Try again
 Try another word, or another tab
@@ -675,6 +682,7 @@ What the closed island shows
 What the commands in the Terminal tab run in
 What the island shows while music plays
 What you copy, kept for later
+What you translate is sent to MyMemory, which keeps it
 Whatever you start shows up here
 When nothing is playing
 When several apps have music, the island shows this one
@@ -725,6 +733,7 @@ Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working on it…
 World clock
+Write or paste a short text, then Enter
 Write something down…
 W{}
 Yesterday

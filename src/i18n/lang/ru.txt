@@ -775,3 +775,12 @@ Time to go to bed	Когда ложиться спать
 Windows' own notification sound	Звук уведомлений Windows
 Time on the screen	Время показа
 How long each reminder stays	Сколько видно каждое напоминание
+Couldn't translate	Не удалось перевести
+Sent to MyMemory, which keeps it: write nothing private	Уходит в MyMemory и хранится там: ничего личного
+The translation shows here	Здесь появится перевод
+Today's free limit is used up	Бесплатный лимит на сегодня исчерпан
+Translate	Перевести
+Translating…	Перевожу…
+Translator	Переводчик
+What you translate is sent to MyMemory, which keeps it	То, что вы переводите, уходит в MyMemory и хранится там
+Write or paste a short text, then Enter	Напишите или вставьте короткий текст и нажмите Enter

@@ -775,3 +775,12 @@ Time to go to bed	Hora de ir a la cama
 Windows' own notification sound	El sonido de notificación de Windows
 Time on the screen	Tiempo en pantalla
 How long each reminder stays	Cuánto permanece cada aviso
+Couldn't translate	No se pudo traducir
+Sent to MyMemory, which keeps it: write nothing private	Se envía a MyMemory, que lo guarda: nada privado
+The translation shows here	Aquí aparece la traducción
+Today's free limit is used up	Se agotó el límite gratuito de hoy
+Translate	Traducir
+Translating…	Traduciendo…
+Translator	Traductor
+What you translate is sent to MyMemory, which keeps it	Lo que traduces se envía a MyMemory, que lo guarda
+Write or paste a short text, then Enter	Escribe o pega un texto corto y pulsa Enter

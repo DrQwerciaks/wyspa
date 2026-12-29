@@ -775,3 +775,12 @@ Time to go to bed	잠자리에 드는 시각
 Windows' own notification sound	Windows 알림 소리
 Time on the screen	표시 시간
 How long each reminder stays	각 알림이 표시되는 시간
+Couldn't translate	번역하지 못했습니다
+Sent to MyMemory, which keeps it: write nothing private	MyMemory로 전송되어 보관됩니다. 개인 정보는 쓰지 마세요
+The translation shows here	번역 결과가 여기에 표시됩니다
+Today's free limit is used up	오늘의 무료 한도를 다 썼습니다
+Translate	번역
+Translating…	번역 중…
+Translator	번역기
+What you translate is sent to MyMemory, which keeps it	번역하는 글은 MyMemory로 전송되어 보관됩니다
+Write or paste a short text, then Enter	짧은 글을 쓰거나 붙여넣고 Enter

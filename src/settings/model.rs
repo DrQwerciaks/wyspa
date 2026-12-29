@@ -14,6 +14,7 @@ fn panel_words(id: PanelId) -> &'static str {
     match id {
         PanelId::ScreenTime => k!("Off: nothing is counted. It never leaves your PC."),
         PanelId::Terminal => k!("Commands run with your account's rights"),
+        PanelId::Translate => k!("What you translate is sent to MyMemory, which keeps it"),
         _ => "",
     }
 }

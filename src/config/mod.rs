@@ -249,9 +249,12 @@ impl Default for Theme {
 }
 
 /// Every tab, in the usual order.
-pub const PANELS: [&str; 18] = [
-    "music", "files", "search", "ai", "calendar", "todo", "notes", "clock", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "terminal", "screentime", "clipboard", "notifications", "controls",
+pub const PANELS: [&str; 19] = [
+    "music", "files", "search", "ai", "calendar", "todo", "notes", "translate", "clock", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "terminal", "screentime", "clipboard", "notifications", "controls",
 ];
+
+/// Tabs that are off until they are switched on in Settings.
+pub const OFF_AT_FIRST: [&str; 1] = ["translate"];
 
 /// Which tabs there were when `panels` was written.
 pub const PANELS_VERSION: u32 = 4;
@@ -974,7 +977,7 @@ impl Default for Config {
             island: IslandCfg::default(),
             theme: "glass".into(),
             themes: BTreeMap::new(),
-            panels: PANELS.map(String::from).to_vec(),
+            panels: PANELS.iter().filter(|p| !OFF_AT_FIRST.contains(p)).map(|p| p.to_string()).collect(),
             panels_version: 0,
             popups: PopupsCfg::default(),
             music: MusicCfg::default(),
@@ -1287,7 +1290,7 @@ speed = \"quick\"
     #[test]
     fn empty_text_gives_defaults() {
         let c = parse("").unwrap();
-        assert_eq!(c.panels, PANELS);
+        assert_eq!(c.panels, PANELS.iter().copied().filter(|p| !OFF_AT_FIRST.contains(p)).collect::<Vec<_>>());
         assert_eq!(c.theme, "glass");
         assert!(!c.music.lyrics);
         assert_eq!(c.clipboard.max_items, 200);
