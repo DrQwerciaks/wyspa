@@ -13,6 +13,7 @@ use windows::Win32::UI::Shell::{IShellItem2, SHCreateItemFromParsingName, ShellE
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{GUID, HSTRING, IUnknown, Interface, PCWSTR, w};
 
+use super::toast::{Does, launchable};
 use crate::log;
 
 /// `System.AppUserModel.ToastActivatorCLSID`, set on an app's Start menu entry.
@@ -69,9 +70,21 @@ fn guid(s: &str) -> Option<GUID> {
     sound.then(|| u128::from_str_radix(&hex, 16).ok()).flatten().map(GUID::from_u128)
 }
 
+/// Does for the app `aumid` what a button or a click on its notification asks.
+pub fn perform(aumid: &str, does: &Does, chosen: Vec<(String, String)>) {
+    match does {
+        Does::Activate(args) => activate(aumid.to_string(), args.clone(), chosen),
+        Does::Launch(uri) if launchable(uri) => launch(uri),
+        Does::Open => {
+            crate::taskbar::pins::launch_app(aumid);
+        }
+        Does::Launch(_) | Does::Dismiss => {}
+    }
+}
+
 /// Tells the app `aumid` that a button was pressed, with what was chosen
 /// (id, value). On a thread of its own: the app may have to start first.
-pub fn activate(aumid: String, args: String, chosen: Vec<(String, String)>) {
+fn activate(aumid: String, args: String, chosen: Vec<(String, String)>) {
     crate::net::spawn("notification button", move || {
         let Some(clsid) = activator(&aumid) else { return };
         let done = (|| -> windows::core::Result<()> {
@@ -85,14 +98,14 @@ pub fn activate(aumid: String, args: String, chosen: Vec<(String, String)>) {
             unsafe { app.Activate(&HSTRING::from(&aumid), &HSTRING::from(&args), &data) }
         })();
         if let Err(e) = done {
-            log::debug(&format!("a notification's button failed, opening the app: {e}"));
+            log::debug(&format!("telling an app of its notification failed, opening it: {e}"));
             crate::taskbar::pins::launch_app(&aumid);
         }
     });
 }
 
 /// Opens the address a button names (`toast::launchable`).
-pub fn launch(uri: &str) {
+fn launch(uri: &str) {
     let uri = HSTRING::from(uri);
     unsafe { ShellExecuteW(None, w!("open"), &uri, None, None, SW_SHOWNORMAL) };
 }

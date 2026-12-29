@@ -24,14 +24,15 @@ pub struct Choice {
     pub default: usize,
 }
 
-/// What a button does.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+/// What a button does, or a click on the notification itself.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Does {
     /// Tells the app, through the activator it registered.
     Activate(String),
     /// Opens an address (`https:`, `ms-settings:`, an app's own...).
     Launch(String),
     /// Opens the app: all that can be done for one without an activator.
+    #[default]
     Open,
     Dismiss,
 }
@@ -44,6 +45,9 @@ pub struct Button {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Toast {
+    /// What a click on it does: the mail or the chat it is about, when the
+    /// app said how to get there.
+    pub click: Does,
     pub picture: Option<Picture>,
     pub choices: Vec<Choice>,
     pub buttons: Vec<Button>,
@@ -95,6 +99,17 @@ fn read(xml: &str, activator: bool) -> windows::core::Result<Toast> {
     let doc = XmlDocument::new()?;
     doc.LoadXml(&HSTRING::from(xml.trim_start_matches('\u{FEFF}').trim_end_matches('\0')))?;
     let mut toast = Toast::default();
+
+    if let Ok(root) = doc.DocumentElement() {
+        let launch = attr(&root, "launch");
+        toast.click = if attr(&root, "activationType").eq_ignore_ascii_case("protocol") {
+            if launchable(&launch) { Does::Launch(launch) } else { Does::Open }
+        } else if activator {
+            Does::Activate(launch)
+        } else {
+            Does::Open
+        };
+    }
 
     // The sender's own picture before a picture of what it is about.
     let images = elements(&doc, "image")?;
@@ -180,6 +195,15 @@ mod tests {
         let site = Does::Launch("https://example.com/?a=1&b=2".into());
         assert_eq!(does(true), [Does::Activate("read".into()), Does::Activate("show".into()), site.clone()]);
         assert_eq!(does(false), [Does::Open, site]);
+    }
+
+    #[test]
+    fn a_click_goes_where_the_app_said() {
+        let click = |root: &str, activator| parse(&format!("<toast {root}><visual/></toast>"), activator).click;
+        assert_eq!(click("launch=\"mail=42\"", true), Does::Activate("mail=42".into()));
+        assert_eq!(click("launch=\"mail=42\"", false), Does::Open);
+        assert_eq!(click("launch=\"https://a.b/42\" activationType=\"protocol\"", false), Does::Launch("https://a.b/42".into()));
+        assert_eq!(click("launch=\"C:\\x.exe\" activationType=\"protocol\"", true), Does::Open);
     }
 
     #[test]

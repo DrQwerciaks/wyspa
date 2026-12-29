@@ -33,7 +33,8 @@ use crate::monitors::{self, MonitorInfo};
 use crate::music::ears::Ears;
 use crate::music::panel::MusicPanel;
 use crate::panels::{Ctx, Panel, PanelId, panel_order};
-use crate::notifications::controls::Ctl;
+use crate::notifications::activate;
+use crate::notifications::controls::{self, Ctl};
 use crate::notifications::panel::NotifAction;
 use crate::popups::lock_keys::LockKeys;
 use crate::popups::sources::{self, AudioWatch, BluetoothWatch};
@@ -2891,19 +2892,25 @@ impl App {
                     self.press_popup(a);
                     return Some(LRESULT(0));
                 }
-                let clicked = match self.popups.current(Self::now_ms()) {
-                    Some(PopupKind::Notification { id, .. }) => Some(*id),
+                // A notification goes where its app said, not only to the app.
+                let notice = match self.popups.current(Self::now_ms()) {
+                    Some(PopupKind::Notification { id, toast, .. }) => Some((*id, toast.clone())),
                     _ => None,
                 };
-                if let Some(id) = clicked {
-                    self.tell_notifications(NotifAction::Seen(id));
+                if let Some((id, _)) = &notice {
+                    self.tell_notifications(NotifAction::Seen(*id));
                 }
                 let now = self.popups.current(Self::now_ms());
                 let (app, path) = (app_of_popup(now).map(str::to_owned), path_of_popup(now).map(std::path::Path::to_path_buf));
                 if app.is_some() || path.is_some() {
                     // Checked and opened as a shell item, never as a command line.
-                    if let Some(id) = app {
-                        crate::taskbar::pins::launch_app(&id);
+                    if let Some(aumid) = app {
+                        match &notice {
+                            Some((id, toast)) => activate::perform(&aumid, &toast.click, controls::chosen(*id, toast)),
+                            None => {
+                                crate::taskbar::pins::launch_app(&aumid);
+                            }
+                        }
                     }
                     if let Some(path) = path {
                         crate::files::show(&path);

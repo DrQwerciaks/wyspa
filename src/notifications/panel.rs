@@ -4,8 +4,10 @@
 use std::collections::{HashMap, HashSet};
 
 use super::controls::{self, Ctl};
-use super::toast::{Does, Toast};
-use super::{activate, toast};
+use super::toast::Toast;
+#[cfg(test)]
+use super::toast::Does;
+use super::activate;
 
 use super::windows_settings::{self, Allowed};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -177,14 +179,7 @@ impl NotifPanel {
     fn run_button(&mut self, id: u32, n: usize) {
         let Some(item) = self.store.items.iter().find(|i| i.id == id) else { return };
         let Some(button) = item.toast.buttons.get(n) else { return };
-        match &button.does {
-            Does::Activate(args) => activate::activate(item.aumid.clone(), args.clone(), controls::chosen(id, &item.toast)),
-            Does::Launch(uri) if toast::launchable(uri) => activate::launch(uri),
-            Does::Open => {
-                crate::taskbar::pins::launch_app(&item.aumid);
-            }
-            Does::Launch(_) | Does::Dismiss => {}
-        }
+        activate::perform(&item.aumid, &button.does, controls::chosen(id, &item.toast));
         self.unread.remove(&id);
         self.store.remove(id);
         if let Some(l) = &self.listener {
@@ -363,10 +358,8 @@ impl Panel for NotifPanel {
         match *a {
             NotifAction::Open(id) => {
                 if let Some(i) = self.store.items.iter().find(|i| i.id == id) {
-                    // Checked and opened as a shell item, never as an
-                    // explorer.exe command line.
                     if !i.aumid.is_empty() {
-                        crate::taskbar::pins::launch_app(&i.aumid);
+                        activate::perform(&i.aumid, &i.toast.click, controls::chosen(id, &i.toast));
                     }
                 }
             }
@@ -536,6 +529,7 @@ mod tests {
         let button = |label: &str| Button { label: label.into(), does: Does::Dismiss };
         let options = vec![("1".to_string(), "5 minutes".to_string()), ("2".into(), "1 hour".into())];
         let toast = Toast {
+            click: Does::Open,
             picture: Some(Picture { src: "face".into(), round: true }),
             choices: vec![Choice { id: "when".into(), title: "Remind me".into(), options, default: 0 }],
             buttons: vec![button("Mark as read"), button("Delete")],
