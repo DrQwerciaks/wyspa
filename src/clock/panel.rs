@@ -531,7 +531,7 @@ impl ClockPanel {
         if half_days() {
             let b = RectF { x, y: r.y - 4.0 + (numbers::HEIGHT - 26.0) / 2.0, w: 38.0, h: 26.0 };
             quiet_button(p, b);
-            p.text(if d.time.total() >= 12 * 60 { "PM" } else { "AM" }, b, &centred(style(12.0, 600, theme.text)));
+            p.text(if d.time.total() >= 12 * 60 { tr("PM") } else { tr("AM") }, b, &centred(style(12.0, 600, theme.text)));
             hit(hits, b, ClockAction::OtherHalf);
             x += b.w + 6.0;
         }
