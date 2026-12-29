@@ -41,6 +41,10 @@ const GAP: f32 = 6.0;
 const LIST_HEAD_H: f32 = 18.0;
 const ROW_H: f32 = 21.0;
 const ICON: f32 = 16.0;
+/// Icons read at once with the first rows, before their number is known.
+const FIRST_ICONS: usize = 12;
+/// Icons of rows out of sight read with each sample.
+const MORE_ICONS: usize = 6;
 /// Rates below this scale as if they were this (keeps idle sparklines flat).
 const RATE_FLOOR: f32 = 256.0 * 1024.0;
 
@@ -174,10 +178,19 @@ impl TaskPanel {
 
     fn take_sample(&mut self, s: &SystemSample, ctx: &Ctx) {
         self.hist.record(s);
-        for path in s.apps.iter().filter_map(|r| r.exe_path.as_ref()) {
-            if !self.icons.contains_key(path) {
-                self.icons.insert(path.clone(), exe_icon(ctx.dev, path).ok());
+        // The rows on show first; the others a few at a time, for reading an
+        // icon takes a moment and by name there can be a hundred.
+        let mut more = MORE_ICONS;
+        let from = self.first.min(s.apps.len());
+        for (i, row) in s.apps[from..].iter().chain(&s.apps[..from]).enumerate() {
+            let Some(path) = row.exe_path.as_ref().filter(|p| !self.icons.contains_key(*p)) else { continue };
+            if i >= self.visible.max(FIRST_ICONS) {
+                if more == 0 {
+                    break;
+                }
+                more -= 1;
             }
+            self.icons.insert(path.clone(), exe_icon(ctx.dev, path).ok());
         }
         self.sample = Some(s.clone());
         self.advance_end();
@@ -203,6 +216,7 @@ impl TaskPanel {
         match a {
             TaskAction::SortBy(s) => {
                 self.sort = Some(*s);
+                self.first = 0;
                 if let Some(smp) = &self.sampler {
                     smp.set_sort(*s);
                 }
@@ -297,7 +311,7 @@ impl TaskPanel {
         hits.push(HitRegion { rect: open, action: Action::Task(TaskAction::OpenTaskManager), drag: false });
         let sort = self.sort.unwrap_or_default();
         let mut x = open.x - 6.0;
-        for (label, by, least) in [(tr("Memory"), SortBy::Memory, 56.0), (tr("CPU"), SortBy::Cpu, 40.0)] {
+        for (label, by, least) in [(tr("Memory"), SortBy::Memory, 56.0), (tr("CPU"), SortBy::Cpu, 40.0), (tr("Name"), SortBy::Name, 40.0)] {
             let pill_st = TextStyle { size: 10.5, weight: 600, ..TextStyle::default() };
             let w = (p.text_width(label, &pill_st).ceil() + 16.0).max(least);
             x -= w;
@@ -601,7 +615,7 @@ mod tests {
             protected: false,
             admin: false,
         };
-        let apps = vec![row(1, "Browser", 6.2, 1240), row(2, "Photo editor", 3.8, 910), row(3, "Music", 0.9, 310), row(4, "Mail", 0.4, 220), row(5, "Notes", 0.1, 84)];
+        let apps = vec![row(1, "Browser", 6.2, 1240), row(4, "Mail", 0.4, 220), row(3, "Music", 0.9, 310), row(5, "Notes", 0.1, 84), row(2, "Photo editor", 3.8, 910)];
         let mut t = TaskPanel::new();
         for i in 0..60 {
             let w = |k: f32, base: f32, swing: f32| base + swing * ((i as f32 * k).sin() + (i as f32 * k * 2.3).sin());
