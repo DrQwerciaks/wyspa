@@ -375,7 +375,6 @@ pub fn pages() -> Vec<Page> {
                         get: |c| speed_name(c.island.speed),
                     },
                 ),
-                row(k!("Popup time"), k!("How long volume, caps lock… popups stay"), slider("popups", "duration_ms", 800.0, 5000.0, 100.0, " ms", |c| c.popups.duration_ms as f32)),
             ],
         },
         Page {
@@ -394,6 +393,17 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Bluetooth devices"), "", toggle("popups", "bluetooth", |c| c.popups.bluetooth)),
                 row(k!("Notifications"), k!("New notifications drop down from the island"), toggle("popups", "notifications", |c| c.popups.notifications)),
                 row(k!("Copies and downloads"), k!("Says when one is done; a click opens the folder"), toggle("popups", "done", |c| c.popups.done)),
+                Row {
+                    heading: Some((k!("How long they stay"), "")),
+                    ..row(k!("Volume, lock keys and the like"), "", slider("popups", "duration_ms", 800.0, 5000.0, 100.0, " ms", |c| c.popups.duration_ms as f32)).apart()
+                },
+                row(k!("Notifications"), "", slider("popups", "notification_s", 1.0, 30.0, 1.0, " s", |c| c.popups.notification_s as f32)),
+                row(k!("Notifications with buttons"), "", slider("popups", "buttons_s", 1.0, 30.0, 1.0, " s", |c| c.popups.buttons_s as f32)),
+                row(k!("Copies and downloads"), "", slider("popups", "done_s", 1.0, 30.0, 1.0, " s", |c| c.popups.done_s as f32)),
+                row(k!("Bluetooth devices and tools"), "", slider("popups", "note_s", 1.0, 30.0, 1.0, " s", |c| c.popups.note_s as f32)),
+                row(k!("Reminders and events"), k!("Missed alarms too"), slider("popups", "reminder_s", 1.0, 30.0, 1.0, " s", |c| c.popups.reminder_s as f32)),
+                row(k!("Timer"), "", slider("popups", "timer_s", 1.0, 30.0, 1.0, " s", |c| c.popups.timer_s as f32)),
+                row(k!("Settings error"), "", slider("popups", "error_s", 1.0, 30.0, 1.0, " s", |c| c.popups.error_s as f32)),
             ],
         },
         Page {
@@ -866,7 +876,8 @@ mod tests {
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..3, 3..7, 7..10]);
         let behaviour = cards_of("Behaviour");
-        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
+        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..4));
+        assert_eq!(cards_of("Popups"), [0..10, 10..18]);
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
     }
 

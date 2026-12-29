@@ -346,7 +346,20 @@ pub struct PopupsCfg {
     pub notifications: bool,
     /// A copy or a download that took a while is done.
     pub done: bool,
+    /// How long volume, lock keys and the other short ones stay.
     pub duration_ms: u32,
+    /// The rest, in seconds: notifications, and those with buttons,
+    pub notification_s: u32,
+    pub buttons_s: u32,
+    /// Bluetooth devices and what the Tools tab has done,
+    pub note_s: u32,
+    /// finished copies and downloads,
+    pub done_s: u32,
+    /// reminders, events and missed alarms,
+    pub reminder_s: u32,
+    /// a timer that ran out, and errors.
+    pub timer_s: u32,
+    pub error_s: u32,
 }
 
 impl Default for PopupsCfg {
@@ -363,6 +376,13 @@ impl Default for PopupsCfg {
             notifications: true,
             done: true,
             duration_ms: 1500,
+            notification_s: 3,
+            buttons_s: 8,
+            note_s: 3,
+            done_s: 5,
+            reminder_s: 12,
+            timer_s: 8,
+            error_s: 5,
         }
     }
 }
