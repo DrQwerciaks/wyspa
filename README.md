@@ -92,6 +92,8 @@ while one shows a fullscreen app, and when the pointer comes back right after it
 open island taller or lower, and the Task Manager tab sorts by name, shows each app's GPU use, opens the task manager you use and
 restarts Explorer instead of closing it.
 
+0.3.7 is IAmSympathy's too: Win+Space opens the island from any app, games too, and a long note opens at its top.
+
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.
 
