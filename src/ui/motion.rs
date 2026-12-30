@@ -96,7 +96,8 @@ impl Motion {
         seen.1 > 0 && seen.1 == frame - 1
     }
 
-    fn place(&mut self, list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f32, f32), now: u64) -> RectF {
+    #[allow(clippy::too_many_arguments)]
+    fn place(&mut self, list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f32, f32), to: (f32, f32), now: u64) -> RectF {
         let known = self.show(list);
         let (was, way) = match self.rows.get(&(list, key)) {
             Some(&(was, way)) if known => (was, way),
@@ -115,9 +116,8 @@ impl Motion {
         let (mut x, mut y) = way.now(now).0;
         if let Some(&since) = self.leaving.get(&(list, key)) {
             let t = (now.saturating_sub(since) as f32 / SLIDE_MS as f32).min(1.0);
-            // It goes out the other way from how it came.
-            x -= from.0 * ease(t);
-            y -= from.1 * ease(t);
+            x += to.0 * ease(t);
+            y += to.1 * ease(t);
             self.busy = true;
         }
         self.busy |= x.abs() > 0.5 || y.abs() > 0.5;
@@ -191,7 +191,7 @@ pub fn show(list: &'static str) {
 /// its place within the list, which scrolling leaves as it is. One that comes
 /// comes from `from` away, and one that goes leaves the other way.
 pub fn place(list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f32, f32), now: u64) -> RectF {
-    MOTION.with_borrow_mut(|m| m.place(list, key, slot, r, from, now))
+    MOTION.with_borrow_mut(|m| m.place(list, key, slot, r, from, (-from.0, -from.1), now))
 }
 
 /// Where to draw the view `name` now, which shows the thing number `which`.
@@ -272,12 +272,17 @@ pub fn enter(name: &'static str, which: i64, r: RectF, from: (f32, f32), now: u6
 pub fn place_fading(list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f32, f32), now: u64) -> (RectF, f32) {
     MOTION.with_borrow_mut(|m| {
         let since = m.leaving.remove(&(list, key));
-        let at = m.place(list, key, slot, r, from, now);
+        let at = m.place(list, key, slot, r, from, (-from.0, -from.1), now);
         let Some(since) = since else { return (at, 1.0) };
         m.leaving.insert((list, key), since);
         m.busy = true;
         (at, 1.0 - ease(now.saturating_sub(since) as f32 / SLIDE_MS as f32))
     })
+}
+
+/// As `place`, for a row that doesn't go back the way it came but `to`.
+pub fn place_apart(list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f32, f32), to: (f32, f32), now: u64) -> RectF {
+    MOTION.with_borrow_mut(|m| m.place(list, key, slot, r, from, to, now))
 }
 
 /// The row slides away; it is taken off its list once it has.
