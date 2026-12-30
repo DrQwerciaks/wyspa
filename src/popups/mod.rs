@@ -7,6 +7,7 @@ pub mod osd;
 pub mod sources;
 pub mod volume_keys;
 
+use std::cell::Cell;
 use std::collections::VecDeque;
 use std::mem::discriminant;
 
@@ -14,8 +15,10 @@ use crate::health::Kind as Health;
 use crate::i18n::{tr, trf};
 use crate::config::{PopupsCfg, Rgba};
 use crate::notifications::controls;
+use crate::notifications::fold::{self, Fold};
+use crate::notifications::panel::NotifAction;
 use crate::notifications::toast::Toast;
-use crate::ui::hit::HitRegion;
+use crate::ui::hit::{Action, HitRegion};
 use crate::layout::{RectF, SizeClass};
 use crate::ui::painter::{Align, Painter, TextStyle};
 
@@ -157,6 +160,11 @@ impl PopupQueue {
         self.showing.as_ref().map(|(k, _)| k)
     }
 
+    /// The popup in its place, also when its time is over.
+    pub fn showing(&self) -> Option<&PopupKind> {
+        self.showing.as_ref().map(|(k, _)| k)
+    }
+
     /// When the showing popup ends (for arming a one-shot timer).
     pub fn deadline(&self) -> Option<u64> {
         self.showing.as_ref().map(|(_, d)| *d)
@@ -281,8 +289,51 @@ fn draw_small(p: &mut Painter, r: RectF, c: &PopupContent) {
     }
 }
 
-/// Draws a popup filling `r` (the island at the popup's size).
-pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>) {
+/// The notification whose popup is unfolded, and how it is read.
+#[derive(Clone, Copy, Default)]
+struct Reading {
+    id: Option<u32>,
+    scroll: f32,
+}
+
+thread_local! {
+    static READING: Cell<Reading> = const { Cell::new(Reading { id: None, scroll: 0.0 }) };
+}
+
+/// The arrow of the notification `id` was clicked.
+pub fn unfold(id: u32) {
+    let was = READING.get();
+    READING.set(if was.id == Some(id) { Reading { id: None, ..was } } else { Reading { id: Some(id), scroll: 0.0 } });
+}
+
+/// The next popup is folded, whichever it is.
+pub fn fold_up() {
+    READING.set(Reading::default());
+}
+
+/// Text that has no room even unfolded goes down by `by`.
+pub fn scroll(by: f32) {
+    let was = READING.get();
+    READING.set(Reading { scroll: was.scroll + by, ..was });
+}
+
+/// The height of a popup's two lines, and what a row of buttons adds.
+const HEAD_H: f32 = 60.0;
+const BUTTONS_H: f32 = 36.0;
+/// The arrow's square, and what it takes from the text.
+const ARROW: f32 = 26.0;
+const ARROW_ROOM: f32 = ARROW + 2.0;
+
+/// How much of `more` shows in a popup that can be `most` high, and how far
+/// it is scrolled.
+fn window_on(more: f32, head: f32, most: f32, scroll: f32) -> (f32, f32) {
+    let shown = more.min((most - head).max(0.0));
+    (shown, scroll.clamp(0.0, more - shown))
+}
+
+/// Draws a popup filling `r` (the island at the popup's size). One that is
+/// unfolded, or on its way, says how high it is now, at the most `most`.
+pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind, most: f32, hits: &mut Vec<HitRegion>) -> Option<f32> {
     // One whose button was pressed slides away.
     let leaving = match k {
         PopupKind::Notification { id, .. } => controls::leaving(*id, crate::clipboard::panel::tick_ms()),
@@ -290,21 +341,22 @@ pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>)
     };
     match leaving {
         Some(l) if l.gone > 0.0 => {
-            draw_whole(p, RectF { x: r.x + crate::ui::motion::ease(l.gone) * r.w, ..r }, k, hits);
+            draw_whole(p, RectF { x: r.x + crate::ui::motion::ease(l.gone) * r.w, ..r }, k, most, hits)
         }
-        _ => draw_whole(p, r, k, hits),
+        _ => draw_whole(p, r, k, most, hits),
     }
 }
 
-fn draw_whole(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>) {
+fn draw_whole(p: &mut Painter, r: RectF, k: &PopupKind, most: f32, hits: &mut Vec<HitRegion>) -> Option<f32> {
     let c = popup_content(k);
     if k.size() == SizeClass::Level {
-        return draw_small(p, r, &c);
+        draw_small(p, r, &c);
+        return None;
     }
     let theme = p.theme.clone();
     let accent = if matches!(k, PopupKind::Error(_)) { crate::ui::confirm::DANGER } else { theme.accent };
     // Buttons go under the two lines, which keep the popup's own height.
-    let head = r.h.min(60.0);
+    let head = r.h.min(HEAD_H);
     let tile = RectF { x: r.x + 12.0, y: r.y + (head - 40.0) / 2.0, w: 40.0, h: 40.0 };
     // A notification shows its app's own picture once it is ready (#24).
     let app = match k {
@@ -323,18 +375,56 @@ fn draw_whole(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion
             p.icon(c.glyph, tile, 18.0, accent);
         }
     }
-    if let PopupKind::Notification { id, toast, .. } = k {
-        if toast.has_controls() {
-            controls::draw(p, RectF { x: r.x + 12.0, y: r.y + head, w: r.w - 24.0, h: controls::ROW_H }, *id, toast, hits);
-        }
-    }
-
     let text_x = tile.x + tile.w + 12.0;
     let text_w = r.x + r.w - 16.0 - text_x;
     let title = TextStyle { size: 13.0, weight: 600, color: theme.text, ..TextStyle::default() };
     let sub = TextStyle { size: 12.0, weight: 400, color: theme.subtext, ..TextStyle::default() };
-    p.text(&c.title, RectF { x: text_x, y: r.y + 10.0, w: text_w, h: 20.0 }, &title);
-    p.text(&c.detail, RectF { x: text_x, y: r.y + 30.0, w: text_w, h: 18.0 }, &sub);
+    let title_at = RectF { x: text_x, y: r.y + 10.0, w: text_w, h: 20.0 };
+    let sub_at = RectF { x: text_x, y: r.y + 30.0, w: text_w, h: 18.0 };
+    let PopupKind::Notification { id, body, toast, .. } = k else {
+        p.text(&c.title, title_at, &title);
+        p.text(&c.detail, sub_at, &sub);
+        return None;
+    };
+    let buttons = if toast.has_controls() { BUTTONS_H } else { 0.0 };
+    // All of it, in its own lines.
+    let words = if body.is_empty() { &c.detail } else { body };
+    let reading = READING.get();
+    let mut fold = Fold { open: fold::open("popup-fold", *id, reading.id == Some(*id)), ..Fold::default() };
+    let cut = p.text_width(&c.title, &title) > text_w || p.text_width(&c.detail, &sub) > text_w;
+    let w = if cut { text_w - ARROW_ROOM } else { text_w };
+    if cut {
+        fold.more = (fold::more_lines(p, &c.title, w, &title), fold::more_lines(p, words, w, &sub));
+    }
+    let more = fold.more.0 + fold.more.1;
+    let (shown, scroll) = window_on(more, head + buttons, most, reading.scroll);
+    if reading.id == Some(*id) {
+        READING.set(Reading { scroll, ..reading });
+    }
+    let grown = shown * fold.open;
+    if fold.open > 0.0 {
+        // What has no room is scrolled to, between the edge and the buttons.
+        let up = scroll * fold.open;
+        p.push_clip(RectF { x: text_x, y: r.y + 8.0, w, h: head - 14.0 + grown });
+        let title_more = fold.more.0 * fold.open;
+        fold::draw_text(p, &c.title, &c.title, RectF { y: title_at.y - up, w, ..title_at }, title_more, &title);
+        fold::draw_text(p, &c.detail, words, RectF { y: sub_at.y + title_more - up, w, ..sub_at }, fold.more.1 * fold.open, &sub);
+        p.pop_clip();
+    } else {
+        p.text(&c.title, RectF { w, ..title_at }, &title);
+        p.text(&c.detail, RectF { w, ..sub_at }, &sub);
+    }
+    if toast.has_controls() {
+        controls::draw(p, RectF { x: r.x + 12.0, y: r.y + head + grown, w: r.w - 24.0, h: controls::ROW_H }, *id, toast, hits);
+    }
+    if fold.can() {
+        let arrow = RectF { x: r.x + r.w - 10.0 - ARROW, y: r.y + (head - ARROW) / 2.0, w: ARROW, h: ARROW };
+        fold::draw_arrow(p, arrow, fold.open);
+        if controls::leaving(*id, 0).is_none() {
+            hits.push(HitRegion { rect: arrow, action: Action::Notif(NotifAction::Unfold(*id)), drag: false });
+        }
+    }
+    (fold.open > 0.0).then_some(head + grown + buttons)
 }
 
 #[cfg(test)]
@@ -418,7 +508,9 @@ mod tests {
             set(lang);
             for kind in [Health::Water, Health::Eyes, Health::Break, Health::Bedtime] {
                 let full = RectF { x: 0.0, y: 0.0, w, h };
-                crate::ui::painter::shot::take(&format!("health-{name}-{kind:?}"), w as u32, h as u32, |p| draw(p, full, &PopupKind::Health(kind), &mut Vec::new()));
+                crate::ui::painter::shot::take(&format!("health-{name}-{kind:?}"), w as u32, h as u32, |p| {
+                    draw(p, full, &PopupKind::Health(kind), h, &mut Vec::new());
+                });
             }
         }
         set(Lang::En);
@@ -493,6 +585,26 @@ mod tests {
         assert_eq!(q.current(1), Some(&n(1, "a")));
         assert_eq!(q.current(3000 + 1), Some(&n(2, "b, changed")));
         assert_eq!(q.clear(), [n(3, "c")]);
+    }
+
+    #[test]
+    fn an_unfolded_popup_is_never_higher_than_there_is_room_and_scrolls_the_rest() {
+        assert_eq!(window_on(80.0, 96.0, 260.0, 30.0), (80.0, 0.0), "all of it shows");
+        assert_eq!(window_on(200.0, 96.0, 260.0, 30.0), (164.0, 30.0));
+        assert_eq!(window_on(200.0, 96.0, 260.0, 300.0), (164.0, 36.0), "no further than its end");
+        assert_eq!(window_on(200.0, 96.0, 90.0, 0.0), (0.0, 0.0));
+    }
+
+    #[test]
+    fn the_arrow_unfolds_one_popup_and_folds_it_again() {
+        unfold(1);
+        scroll(20.0);
+        assert_eq!((READING.get().id, READING.get().scroll), (Some(1), 20.0));
+        unfold(2);
+        assert_eq!((READING.get().id, READING.get().scroll), (Some(2), 0.0));
+        unfold(2);
+        assert_eq!(READING.get().id, None);
+        fold_up();
     }
 
     #[test]

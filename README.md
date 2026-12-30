@@ -42,7 +42,7 @@ add-on list and its folders keep that name.
 - **Clipboard history** in step with rustyfiles: what you copy is in it, and what you pick again from rustyfiles' own list moves up here.
 - **Popups** for messages (their title and first words), finished copies and downloads, volume, headphones, timers, alarms, and Caps Lock, Num Lock,
   Scroll Lock and Insert, each with its own switch.
-- **Notifications** by date or by app, with Windows' sound if you want it (off at first).
+- **Notifications** by date or by app, unfolded to read all of it, in the tab or as they come in, with Windows' sound if you want it (off at first).
 - **Health reminders** (Settings, Health; off at first): to drink, to rest your eyes, to take a break and to go to bed. They drop down for a
   moment and go by themselves. The first three count only the time you are at the PC, and nothing of it is kept.
 - **Yours to arrange**: drag the tabs into your order, choose how fast the island opens and closes, or hide it until the pointer rests at the

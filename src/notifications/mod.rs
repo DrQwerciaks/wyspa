@@ -1,5 +1,6 @@
 //! Windows notifications mirrored into the island.
 
+pub mod fold;
 pub mod activate;
 pub mod controls;
 pub mod listener;
