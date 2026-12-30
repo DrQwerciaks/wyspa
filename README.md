@@ -110,6 +110,8 @@ restarts Explorer instead of closing it.
 
 0.3.14, mostly IAmSympathy's: with Every screen on, notifications and popups show on all of them; the Translator can use Google or DeepL with your own key, has a settings page, and translates what you paste; the right button on a translation offers Copy.
 
+0.3.15 is IAmSympathy's: an arrow unfolds a long notification to all of its text, in the tab and in the popup, and a notification stays while the pointer is on it.
+
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.
 
