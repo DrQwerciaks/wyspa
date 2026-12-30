@@ -13,6 +13,7 @@ use super::remind::{self, Reminder, Reminders, when_text};
 use super::words::{self, DAY_MIN, Why};
 use crate::config::{Rgba, data_dir};
 use crate::events::{AppEvent, EventSender};
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId, StripIndicator};
 use crate::popups::PopupKind;
@@ -154,6 +155,7 @@ impl CalendarPanel {
 
     fn draw_reminders(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
+        motion::show("calendar");
         let of_day = self.reminders.on(self.picked);
         let events = feeds::on(self.picked);
         if of_day.is_empty() && events.is_empty() {
@@ -173,11 +175,22 @@ impl CalendarPanel {
         let (first, shown) = fitting(&heights, self.first, r.h, MORE_H);
         self.first = first;
         let mut y = r.y;
-        for ((item, row), h) in items.iter().zip(&rows).zip(&heights).skip(first).take(shown) {
-            let at = RectF { y, h: *h, ..r };
+        // Where each stands in the whole list, scrolled or not.
+        let mut down = 0.0;
+        for (n, ((item, row), h)) in items.iter().zip(&rows).zip(&heights).enumerate() {
+            let slot = down;
+            down += h;
+            let on_view = n >= first && n < first + shown;
+            let mut at = RectF { y, h: *h, ..r };
+            if let Item::Mine(one) = item {
+                at = motion::place("calendar", motion::key((one.at, &one.what)), (0.0, slot), at, (r.w, 0.0), motion::now());
+            }
+            if !on_view {
+                continue;
+            }
             match (item, row) {
                 (Item::Mine(one), Some(row)) => {
-                    let x = RectF { x: r.x + r.w - 22.0, w: 22.0, h: ROW_H, ..at };
+                    let x = RectF { x: at.x + at.w - 22.0, w: 22.0, h: ROW_H, ..at };
                     let remove = CalAction::Remove(one.at, one.what.clone());
                     let x = if self.confirm.asks(&remove) {
                         question(p, x, tr("Delete it?"))
@@ -410,19 +423,42 @@ impl Panel for CalendarPanel {
         self.draw_day(p, RectF { h: DAY_H, ..left }, today);
         let write = RectF { y: left.y + left.h - WRITE_H, h: WRITE_H, ..left };
         let list = RectF { y: left.y + DAY_H, h: left.h - DAY_H - WRITE_H - 6.0, ..left };
+        let (new, old) = motion::turn("day", self.picked.number(), list, motion::now());
+        p.push_clip(list);
+        if let Some((was, at)) = old {
+            // The whole day moves: none of its rows on its own.
+            motion::forget("calendar");
+            let shown = (self.picked, self.first);
+            (self.picked, self.first) = (Day::from_number(was), 0);
+            self.draw_reminders(p, at, &mut Vec::new());
+            (self.picked, self.first) = shown;
+        }
+        let h = 18.0;
         match self.understood(remind::now()) {
-            Some((words, good)) => {
-                let h = 18.0;
-                self.draw_reminders(p, RectF { h: list.h - h, ..list }, hits);
-                let color = if good { p.theme.accent } else { p.theme.subtext };
-                p.text(&words, RectF { x: list.x + 4.0, y: write.y - h - 3.0, w: list.w - 4.0, h }, &TextStyle { size: 11.5, weight: 600, color, ..TextStyle::default() });
-            }
-            None => self.draw_reminders(p, list, hits),
+            Some(_) => self.draw_reminders(p, RectF { h: new.h - h, ..new }, hits),
+            None => self.draw_reminders(p, new, hits),
+        }
+        p.pop_clip();
+        if let Some((words, good)) = self.understood(remind::now()) {
+            let color = if good { p.theme.accent } else { p.theme.subtext };
+            p.text(&words, RectF { x: list.x + 4.0, y: write.y - h - 3.0, w: list.w - 4.0, h }, &TextStyle { size: 11.5, weight: 600, color, ..TextStyle::default() });
         }
         self.draw_write(p, write, hits);
         let right = RectF { x: area.x + DAY_W + GAP, w: area.w - DAY_W - GAP, ..area };
         self.draw_head(p, RectF { h: HEAD_H, ..right }, today, hits);
-        self.draw_month(p, RectF { y: right.y + HEAD_H + 2.0, h: right.h - HEAD_H - 2.0, ..right }, today, hits);
+        let grid = RectF { y: right.y + HEAD_H + 2.0, h: right.h - HEAD_H - 2.0, ..right };
+        // Another month pushes the grid on, and only the grid.
+        let month = i64::from(self.month.year) * 12 + i64::from(self.month.month) - 1;
+        let (new, old) = motion::film("month", month, grid, (grid.w, 0.0), motion::now());
+        p.push_clip(grid);
+        if let Some((was, at)) = old {
+            let shown = self.month;
+            self.month = Month { year: was.div_euclid(12) as _, month: (was.rem_euclid(12) + 1) as _ };
+            self.draw_month(p, at, today, &mut Vec::new());
+            self.month = shown;
+        }
+        self.draw_month(p, new, today, hits);
+        p.pop_clip();
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
@@ -439,6 +475,13 @@ impl Panel for CalendarPanel {
             CalAction::Remove(at, what) => self.reminders.remove(*at, what),
         }
         true
+    }
+
+    fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {
+        match a {
+            Action::Cal(a @ CalAction::Remove(at, what)) if self.confirm.asks(a) => vec![("calendar", motion::key((*at, what)))],
+            _ => Vec::new(),
+        }
     }
 
     fn on_event(&mut self, e: &AppEvent, _ctx: &mut Ctx) -> bool {
@@ -621,6 +664,22 @@ mod tests {
         }
         c.set_reminder(remind::now());
         shot::tab_as(&format!("film-calendar-{:03}", text.len() + 1), PanelId::Calendar, |p, area, hits| c.draw(p, area, hits));
+    }
+
+    #[test]
+    #[ignore = "pictures of a change on its way"]
+    fn picture_slides_calendar() {
+        let mut c = CalendarPanel::bare();
+        crate::ui::motion::reset();
+        let shot = |name: &str, c: &mut CalendarPanel| {
+            crate::ui::motion::frame();
+            crate::ui::painter::shot::tab_as(name, PanelId::Calendar, |p, area, hits| c.draw(p, area, hits));
+        };
+        shot("slide-calendar-0", &mut c);
+        c.month = c.month.moved(1);
+        shot("slide-calendar-1", &mut c);
+        std::thread::sleep(std::time::Duration::from_millis(70));
+        shot("slide-calendar-2", &mut c);
     }
 
     #[test]

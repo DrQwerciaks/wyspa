@@ -48,6 +48,15 @@ pub enum PopupKind {
 }
 
 impl PopupKind {
+    /// Tells one popup from another in its place; a level that moves is the
+    /// same one.
+    pub fn which(&self) -> u64 {
+        match self {
+            PopupKind::Notification { id, .. } => 1 << 32 | u64::from(*id),
+            _ => crate::ui::motion::key(std::mem::discriminant(self)) >> 32,
+        }
+    }
+
     /// How long this kind shows (ms); a health reminder has its own setting.
     pub fn duration(&self, times: &PopupsCfg) -> u64 {
         let seconds = match self {
@@ -274,6 +283,20 @@ fn draw_small(p: &mut Painter, r: RectF, c: &PopupContent) {
 
 /// Draws a popup filling `r` (the island at the popup's size).
 pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>) {
+    // One whose button was pressed slides away.
+    let leaving = match k {
+        PopupKind::Notification { id, .. } => controls::leaving(*id, crate::clipboard::panel::tick_ms()),
+        _ => None,
+    };
+    match leaving {
+        Some(l) if l.gone > 0.0 => {
+            draw_whole(p, RectF { x: r.x + crate::ui::motion::ease(l.gone) * r.w, ..r }, k, hits);
+        }
+        _ => draw_whole(p, r, k, hits),
+    }
+}
+
+fn draw_whole(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>) {
     let c = popup_content(k);
     if k.size() == SizeClass::Level {
         return draw_small(p, r, &c);

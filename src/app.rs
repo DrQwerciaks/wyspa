@@ -49,6 +49,7 @@ use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
+use crate::ui::motion;
 use crate::ui::field::Keyboard;
 use crate::ui::hit::{Action, HitRegion, cursor_of, drag_action, drag_out, hit_test};
 use crate::ui::cursor::{self, Cursor};
@@ -228,6 +229,8 @@ pub struct App {
     tab_slide: TabSlide,
     /// Runs while the row of tabs moves.
     frames: Option<FrameClock>,
+    /// Runs while something on the island slides.
+    sliding: Option<FrameClock>,
     /// A finger on the open island, from touch-down to lift.
     touch: Option<TouchDrag>,
     /// The active panel follows the pointer until the button is up.
@@ -235,6 +238,14 @@ pub struct App {
     /// The first half of a character that comes in two.
     half_char: Option<u16>,
     popups: PopupQueue,
+    /// Which popup was drawn last, and how many there have been in its place:
+    /// each new one slides down over the last.
+    popup_drawn: (u64, i64),
+    /// The popup on view and the one it pushed out.
+    popup_kinds: (Option<PopupKind>, Option<PopupKind>),
+    /// What is taken off a list once its rows have slid away: the panel, the
+    /// action and when.
+    going: Option<(usize, Action, u64)>,
     /// Popups that wait until the island can show them.
     waiting: Vec<PopupKind>,
     audio: Option<AudioWatch>,
@@ -649,10 +660,14 @@ impl App {
             tab_wheel: TabWheel::default(),
             tab_slide: TabSlide::default(),
             frames: None,
+            sliding: None,
             touch: None,
             pressed_in: false,
             half_char: None,
             popups: PopupQueue::default(),
+            popup_drawn: (0, 0),
+            popup_kinds: (None, None),
+            going: None,
             waiting: Vec::new(),
             audio: None,
             bluetooth: None,
@@ -958,7 +973,7 @@ impl App {
     }
 
     fn now_ms() -> u64 {
-        unsafe { GetTickCount64() }
+        motion::now()
     }
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
@@ -1003,13 +1018,34 @@ impl App {
     fn press_popup(&mut self, a: NotifAction) {
         self.tell_notifications(a);
         let now = Self::now_ms();
-        if !matches!(a, NotifAction::Press(_, Ctl::Button(_))) {
-            self.popups.hold(now, IN_USE_MS);
-            return self.show_current_popup();
+        self.popups.hold(now, IN_USE_MS);
+        if matches!(a, NotifAction::Press(_, Ctl::Button(_))) {
+            // The island doesn't open under the pointer that pressed it.
+            self.dwell.block_until_leave();
         }
-        self.popups.done(now);
-        // The island doesn't open under the pointer that pressed it.
-        self.dwell.block_until_leave();
+        self.show_current_popup();
+    }
+
+    /// A frame of a notification leaving after its button was pressed: once
+    /// it is gone it is taken away, and the next popup comes.
+    fn on_leaving(&mut self) {
+        let now = Self::now_ms();
+        let mut popup_done = false;
+        if self.going.as_ref().is_some_and(|g| now >= g.2) {
+            self.finish_going();
+        }
+        for id in controls::gone(now) {
+            self.tell_notifications(NotifAction::Gone(id));
+            // (also with the tab switched off meanwhile)
+            controls::forget(id);
+            if matches!(self.popups.current(now), Some(PopupKind::Notification { id: shown, .. }) if *shown == id) {
+                self.popups.done(now);
+                popup_done = true;
+            }
+        }
+        if !popup_done || !self.size.is_popup() {
+            return self.redraw();
+        }
         if self.popups.current(now).is_some() {
             return self.show_current_popup();
         }
@@ -1410,12 +1446,31 @@ impl App {
         self.follow_music_colour(self.song_colour.map(|(c, _)| c));
         // Unseen: `apply_visibility` or whoever opens it draws it again. The other screens' islands may still show.
         if !self.shown {
+            motion::reset();
+            if !controls::any_leaving() && self.going.is_none() {
+                self.sliding = None;
+            }
             self.hits.clear();
             self.lyrics = None;
             self.update_tick();
             self.update_twins();
             return;
         }
+        // Only the open panel and popups slide.
+        match (size, &popup_kind) {
+            (SizeClass::Expanded, _) => motion::frame(),
+            (SizeClass::Level | SizeClass::Popup | SizeClass::Choices, Some(k)) => {
+                motion::frame();
+                if self.popup_drawn.0 != k.which() {
+                    self.popup_drawn = (k.which(), self.popup_drawn.1 + 1);
+                    self.popup_kinds.1 = self.popup_kinds.0.take();
+                }
+                self.popup_kinds.0 = Some(k.clone());
+            }
+            _ => motion::reset(),
+        }
+        let popup_number = self.popup_drawn.1;
+        let popup_before = self.popup_kinds.1.clone();
         let badges = badges(&self.panels);
         let panels = &mut self.panels;
         let mut hits = Vec::new();
@@ -1431,12 +1486,26 @@ impl App {
                 }
                 SizeClass::Level | SizeClass::Popup | SizeClass::Choices if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
-                        popup::draw(p, full, k, &mut hits);
+                        // A notification comes in from the left; the others from above.
+                        let (at, old) = if matches!(k, PopupKind::Notification { .. }) {
+                            motion::enter("popup", popup_number, full, (-full.w, 0.0), Self::now_ms())
+                        } else {
+                            motion::drop_in("popup", popup_number, full, Self::now_ms())
+                        };
+                        if let (Some((_, gone)), Some(before)) = (old, &popup_before) {
+                            popup::draw(p, gone, before, &mut Vec::new());
+                        }
+                        popup::draw(p, at, k, &mut hits);
                     }
                 }
                 _ => lyrics = draw_closed(p, full, size, panels, &theme, glow),
             }
         });
+        if !(controls::any_leaving() || motion::busy() || self.going.is_some()) {
+            self.sliding = None;
+        } else if self.sliding.is_none() {
+            self.sliding = Some(FrameClock::start(self.hwnd()));
+        }
         if let Err(e) = res {
             log::debug(&format!("redraw failed: {e}"));
         }
@@ -1707,6 +1776,7 @@ impl App {
         if self.size != SizeClass::Expanded {
             return;
         }
+        self.finish_going();
         overlay::set_click_through(self.hwnd(), true);
         self.end_tab_drag();
         self.grab = None;
@@ -1803,6 +1873,7 @@ impl App {
         if idx == self.active {
             return;
         }
+        self.finish_going();
         self.with_active(|p, ctx| p.on_close(ctx));
         let old = std::mem::replace(&mut self.active, idx);
         self.with_active(|p, ctx| p.on_open(ctx));
@@ -1921,6 +1992,16 @@ impl App {
         self.panel_action(&a);
     }
 
+    /// Does what waited for its rows to slide away; before anything else
+    /// touches the panel.
+    fn finish_going(&mut self) {
+        let Some((panel, a, _)) = self.going.take() else { return };
+        motion::left();
+        let hwnd = self.tx.hwnd();
+        let mut ctx = Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev };
+        self.panels[panel].on_action(&a, &mut ctx);
+    }
+
     fn panel_action(&mut self, a: &Action) {
         if self.with_active(|p, ctx| p.on_action(a, ctx)) {
             self.redraw();
@@ -1929,6 +2010,11 @@ impl App {
 
     fn on_click(&mut self, x_px: i32, y_px: i32) {
         let s = self.monitor.scale;
+        // What still waited is done first, so the click finds what is there now.
+        if self.going.is_some() {
+            self.finish_going();
+            self.redraw();
+        }
         let Some(hit) = hit_test(&self.hits, x_px as f32 / s, y_px as f32 / s).cloned() else { return };
         let redraw = match &hit.action {
             Action::SelectTab(id) => {
@@ -1946,8 +2032,19 @@ impl App {
                 self.collapse();
                 false
             }
-            #[allow(unreachable_patterns)]
-            a => self.with_active(|p, ctx| p.on_action(a, ctx)),
+            a => {
+                let gone = self.panels[self.active].removes(a);
+                if gone.is_empty() {
+                    self.with_active(|p, ctx| p.on_action(a, ctx))
+                } else {
+                    let now = Self::now_ms();
+                    for (list, key) in gone {
+                        motion::leave(list, key, now);
+                    }
+                    self.going = Some((self.active, a.clone(), now + motion::SLIDE_MS));
+                    true
+                }
+            }
         };
         if redraw {
             self.redraw();
@@ -2593,6 +2690,10 @@ impl App {
             }
             WM_APP_FRAME => {
                 self.on_frame();
+                if let Some(clock) = &self.sliding {
+                    clock.taken();
+                    self.on_leaving();
+                }
                 Some(LRESULT(0))
             }
             WM_APP_ANIM_DONE => {
@@ -2716,6 +2817,7 @@ impl App {
             }
             WM_CHAR if self.size == SizeClass::Expanded => {
                 let c = joined(&mut self.half_char, wparam.0 as u16);
+                self.finish_going();
                 if c.is_some_and(|c| self.with_active(|p, ctx| p.on_char(c, ctx))) {
                     self.redraw();
                 } else if c == Some('\u{1b}') && self.keyboard.has_keyboard() {
@@ -2771,6 +2873,7 @@ impl App {
             }
             WM_KEYDOWN if self.size == SizeClass::Expanded => {
                 let key = VIRTUAL_KEY(wparam.0 as u16);
+                self.finish_going();
                 if self.with_active(|p, ctx| p.on_key(key, ctx)) {
                     self.redraw();
                 }
@@ -2917,6 +3020,10 @@ impl App {
                 let (x, y) = self.dip_from_lparam(lparam);
                 if let Some(Action::Notif(a)) = hit_test(&self.hits, x, y).map(|h| h.action.clone()) {
                     self.press_popup(a);
+                    return Some(LRESULT(0));
+                }
+                // Nothing more to do with one on its way out.
+                if matches!(self.popups.current(Self::now_ms()), Some(PopupKind::Notification { id, .. }) if controls::leaving(*id, 0).is_some()) {
                     return Some(LRESULT(0));
                 }
                 // A notification goes where its app said, not only to the app.
