@@ -79,6 +79,8 @@ struct Motion {
     /// What a film showed before, and how far behind the new one it is.
     films: HashMap<&'static str, (i64, (f32, f32))>,
     leaving: HashMap<(&'static str, u64), u64>,
+    /// What grows into place: since when, and in which drawing it was last.
+    appearing: HashMap<u64, (u64, u64)>,
     /// Something in the last drawing wasn't in its place yet.
     busy: bool,
 }
@@ -220,6 +222,37 @@ pub fn forget(list: &'static str) {
     });
 }
 
+/// Which thing `name` showed when it was last drawn.
+pub fn shown(name: &'static str) -> Option<i64> {
+    MOTION.with_borrow(|m| m.views.get(name).map(|v| v.0))
+}
+
+/// A number on its way to `target`: a knob that moves, a mark that fills.
+pub fn value(name: &'static str, key: u64, target: f32, now: u64) -> f32 {
+    // A hundred steps to a unit, so that the last one still counts as moving.
+    let none = RectF { x: 0.0, y: 0.0, w: 0.0, h: 0.0 };
+    target + place(name, key, (target * 100.0, 0.0), none, (0.0, 0.0), now).x / 100.0
+}
+
+/// How far (0..=1) something has grown into place that wasn't in the drawing
+/// before: a question that takes a button's place.
+pub fn appear(key: u64, now: u64) -> f32 {
+    MOTION.with_borrow_mut(|m| {
+        let frame = m.frame;
+        if frame == 0 {
+            return 1.0;
+        }
+        let seen = m.appearing.entry(key).or_insert((now, frame));
+        if seen.1 + 1 < frame {
+            seen.0 = now;
+        }
+        seen.1 = frame;
+        let t = now.saturating_sub(seen.0) as f32 / SLIDE_MS as f32;
+        m.busy |= t < 1.0;
+        ease(t)
+    })
+}
+
 /// The row slides away; it is taken off its list once it has.
 pub fn leave(list: &'static str, key: u64, now: u64) {
     MOTION.with_borrow_mut(|m| {
@@ -303,6 +336,17 @@ mod tests {
         frame();
         let (new, old) = film("f", 2, R, FROM, 2_000 + SLIDE_MS);
         assert_eq!((new.x, old), (0.0, None));
+    }
+
+    #[test]
+    fn a_value_goes_over_to_the_next_and_a_newcomer_grows() {
+        reset();
+        frame();
+        assert_eq!((value("k", 1, 0.0, 1_000), appear(7, 1_000)), (0.0, 0.0));
+        frame();
+        assert_eq!(value("k", 1, 1.0, 2_000), 0.0);
+        frame();
+        assert_eq!((value("k", 1, 1.0, 2_000 + SLIDE_MS), appear(7, 2_000 + SLIDE_MS)), (1.0, 1.0));
     }
 
     #[test]
