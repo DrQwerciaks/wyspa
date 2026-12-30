@@ -16,7 +16,7 @@ use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, HWND_TOPMOST, KillTimer, PostMessageW, RegisterWindowMessageW, SW_HIDE, SW_SHOWNOACTIVATE,
     SPI_SETDESKWALLPAPER, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetTimer, SetWindowPos, ShowWindow, WM_CAPTURECHANGED, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_SETTINGCHANGE, WM_LBUTTONDOWN,
-    WM_LBUTTONUP,
+    CURSOR_SHOWING, CURSORINFO, GetCursorInfo, WM_LBUTTONUP,
     WM_CHAR, WM_CLIPBOARDUPDATE, WM_CLOSE, WM_HOTKEY, WM_KEYDOWN, WM_MOUSEMOVE, WM_SYSCHAR, WM_SYSKEYUP, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_RBUTTONUP, WM_SETCURSOR, WM_TIMER,
 };
 use windows::core::{HSTRING, Result, w};
@@ -73,10 +73,10 @@ const TIMER_TICK: usize = 4;
 /// can finish writing (reading at once makes its write fail).
 const TIMER_CLIP: usize = 5;
 const CLIP_SETTLE_MS: u32 = 150;
-/// A popup being used stays this long after.
+/// A notification stays this long after the pointer has left it, or it was used.
 const IN_USE_MS: u64 = 2500;
-/// Where a popup's buttons begin, under its two lines (DIP).
-const CHOICES_TOP: f32 = 56.0;
+/// What a notch of the wheel scrolls in an unfolded one (DIP).
+const POPUP_WHEEL: f32 = 48.0;
 /// Windows' volume popup can come a little after ours.
 const OSD_AWAY_MS: u64 = 2500;
 /// The idle island's clock moves on.
@@ -284,6 +284,8 @@ pub struct App {
     twins_drawn: u64,
     /// A popup has only just taken the island's place: on the other screens it grows too.
     popup_grows: bool,
+    /// The popup the island is as high as, while that is unfolded.
+    unfolded: Option<u64>,
     /// Where the popup, and the one it pushes out, were last drawn.
     popup_at: Option<(RectF, Option<RectF>)>,
     /// Pushed up behind the screen's edge: only a thin line, which the pointer passes over, until it is pulled back.
@@ -450,7 +452,7 @@ fn draw_closed(
             }
         }
         // A popup on its way out has nothing left to show.
-        SizeClass::Level | SizeClass::Popup | SizeClass::Choices => {}
+        SizeClass::Level | SizeClass::Popup | SizeClass::Choices | SizeClass::Unfolded(_) => {}
         SizeClass::Collapsed | SizeClass::Music => {
             let indicators: Vec<_> = panels.iter().filter_map(|p| p.strip_indicator()).collect();
             let mut x = full.x + full.w - 14.0 - 16.0 * indicators.len() as f32;
@@ -562,9 +564,14 @@ fn path_of_popup(popup: Option<&PopupKind>) -> Option<&std::path::Path> {
     }
 }
 
-/// Whether `popup` has buttons of its own.
-fn has_controls(popup: Option<&PopupKind>) -> bool {
-    matches!(popup, Some(PopupKind::Notification { toast, .. }) if toast.has_controls())
+fn is_notification(popup: Option<&PopupKind>) -> bool {
+    matches!(popup, Some(PopupKind::Notification { .. }))
+}
+
+/// Whether the pointer can be seen: many games hide it.
+fn pointer_shows() -> bool {
+    let mut c = CURSORINFO { cbSize: size_of::<CURSORINFO>() as u32, ..Default::default() };
+    unsafe { GetCursorInfo(&mut c) }.is_ok() && c.flags == CURSOR_SHOWING
 }
 
 /// The app a click on `popup` opens: a notification's, when known.
@@ -696,6 +703,7 @@ impl App {
             twins: Vec::new(),
             twins_drawn: 0,
             popup_grows: false,
+            unfolded: None,
             popup_at: None,
             pushed: crate::kept::load(&config::data_dir().join(PUSHED_FILE)),
             handle: None,
@@ -1020,9 +1028,12 @@ impl App {
         }
     }
 
-    /// One of the buttons or lists of a notification's popup.
+    /// One of the buttons or lists of a notification's popup, or its arrow.
     fn press_popup(&mut self, a: NotifAction) {
-        self.tell_notifications(a);
+        match a {
+            NotifAction::Unfold(id) => popup::unfold(id),
+            _ => self.tell_notifications(a),
+        }
         let now = Self::now_ms();
         self.popups.hold(now, IN_USE_MS);
         if matches!(a, NotifAction::Press(_, Ctl::Button(_))) {
@@ -1062,11 +1073,22 @@ impl App {
         self.close_popup();
     }
 
-    /// Whether the point is on the row of buttons of the showing popup, or
-    /// where one comes to it from: the island mustn't open then.
-    fn over_popup_buttons(&self, pt: POINT) -> bool {
-        let below = (CHOICES_TOP * self.monitor.scale).round() as i32;
-        self.size == SizeClass::Choices && self.target_rect.contains(pt.x, pt.y) && pt.y >= self.target_rect.top + below
+    /// Whether the pointer is on the notification showing: it stays then, to
+    /// be read or used, and the island doesn't open. The other popups have
+    /// nothing to click and go in their own time.
+    fn pointed_at(&self) -> bool {
+        // A game that hides the pointer may have left it there.
+        let seen = self.presence != Presence::Hidden || pointer_shows();
+        self.size.is_popup() && is_notification(self.popups.showing()) && seen && self.cursor_inside()
+    }
+
+    /// Keeps the notification under the pointer, and says whether there is one.
+    fn hold_pointed(&mut self, now: u64) -> bool {
+        let on = self.pointed_at();
+        if on {
+            self.popups.hold(now, IN_USE_MS);
+        }
+        on
     }
 
     /// The island can be seen again, closed: what has waited for that.
@@ -1085,10 +1107,13 @@ impl App {
     /// none is left, returns to the closed island (or opens it if hovered).
     fn show_current_popup(&mut self) {
         let now = Self::now_ms();
+        self.hold_pointed(now);
         let current = self.popups.current(now);
-        // A notification can be clicked to open its app; the rest let
-        // clicks through to what is under them.
-        let clickable = app_of_popup(current).is_some() || path_of_popup(current).is_some() || has_controls(current);
+        // A notification can be clicked to open its app or to unfold it; the
+        // rest let clicks through to what is under them.
+        let clickable = is_notification(current) || path_of_popup(current).is_some();
+        // One that is unfolded has a size of its own.
+        let unfolded = matches!(self.size, SizeClass::Unfolded(_)) && current.is_some_and(|k| self.unfolded == Some(k.which()));
         let showing = current.map(PopupKind::size);
         if self.size != SizeClass::Expanded {
             overlay::set_click_through(self.hwnd(), !clickable);
@@ -1106,7 +1131,7 @@ impl App {
             }
             return;
         };
-        if self.size != size {
+        if self.size != size && !unfolded {
             let _ = self.visual.set_content_opacity(0.0);
             self.hide_bars();
             // A shrink (from the music's wider island) would show the popup at
@@ -1132,6 +1157,7 @@ impl App {
 
     /// Back to the closed island from a popup.
     fn close_popup(&mut self) {
+        popup::fold_up();
         let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("popup close failed: {e}"));
@@ -1468,7 +1494,7 @@ impl App {
         // Only the open panel and popups slide.
         match (size, &popup_kind) {
             (SizeClass::Expanded, _) => motion::frame(),
-            (SizeClass::Level | SizeClass::Popup | SizeClass::Choices, Some(k)) => {
+            (s, Some(k)) if s.is_popup() => {
                 motion::frame();
                 if self.popup_drawn.0 != k.which() {
                     self.popup_drawn = (k.which(), self.popup_drawn.1 + 1);
@@ -1485,6 +1511,8 @@ impl App {
         let mut hits = Vec::new();
         let mut lyrics = None;
         let mut popup_at = None;
+        let mut popup_h = None;
+        let most = self.cfg.current.island.expanded_h;
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
             match size {
                 SizeClass::Expanded => {
@@ -1494,7 +1522,7 @@ impl App {
                     let grip = RectF { x: full.x + (full.w - GRIP.0) / 2.0, y: full.y + full.h - GRIP.1 - 5.0, w: GRIP.0, h: GRIP.1 };
                     p.round_rect(grip, GRIP.1 / 2.0, crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x48));
                 }
-                SizeClass::Level | SizeClass::Popup | SizeClass::Choices if popup_kind.is_some() => {
+                s if s.is_popup() && popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
                         // A notification comes in from the left; the others from above.
                         let (at, old) = if matches!(k, PopupKind::Notification { .. }) {
@@ -1503,9 +1531,9 @@ impl App {
                             motion::drop_in("popup", popup_number, full, Self::now_ms())
                         };
                         if let (Some((_, gone)), Some(before)) = (old, &popup_before) {
-                            popup::draw(p, gone, before, &mut Vec::new());
+                            popup::draw(p, gone, before, most, &mut Vec::new());
                         }
-                        popup::draw(p, at, k, &mut hits);
+                        popup_h = popup::draw(p, at, k, most, &mut hits);
                         popup_at = Some((at, old.map(|(_, gone)| gone)));
                     }
                 }
@@ -1523,6 +1551,17 @@ impl App {
         self.hits = hits;
         self.popup_at = popup_at;
         self.lyrics = lyrics;
+        // The island grows and shrinks along with the text. (The next popup's
+        // size is for `show_current_popup`.)
+        if let Some(k) = popup_kind.filter(|k| self.size.is_popup() && (popup_h.is_some() || self.unfolded == Some(k.which()))) {
+            self.unfolded = popup_h.map(|_| k.which());
+            let size = popup_h.map_or(k.size(), |h| SizeClass::Unfolded((h * 10.0).round() as u16));
+            if self.size != size {
+                if let Err(e) = self.place(size, false) {
+                    log::debug(&format!("popup unfold failed: {e}"));
+                }
+            }
+        }
         self.update_lyrics();
         self.update_tick();
         // An open island is drawn many times a second; the others needn't be.
@@ -1621,7 +1660,9 @@ impl App {
         t.dress(dressed(base.clone(), tint, solid_closed(island.solid, size)))?;
 
         let from_nothing = t.size.is_none() && popup.is_some() && grows;
-        let comes = popup.is_some() && t.size != Some(size) && (from_nothing || (t.size.is_some() && !moved));
+        // Its notification unfolds or folds up, a bit at each drawing.
+        let folds = !grows && [t.size, Some(size)].iter().any(|s| matches!(s, Some(SizeClass::Unfolded(_)))) && t.size.is_some_and(SizeClass::is_popup) && popup.is_some();
+        let comes = popup.is_some() && !folds && t.size != Some(size) && (from_nothing || (t.size.is_some() && !moved));
         if comes {
             t.visual.set_content_opacity(0.0)?;
         }
@@ -1635,7 +1676,7 @@ impl App {
             let (body, offset, (radius, hang, shoulder)) = shape(size);
             // What is drawn below is for the new size already.
             t.visual.snap_content_next_shape();
-            t.visual.set_shape(body, offset, radius, hang, shoulder, from_nothing || (!moved && t.size.is_some()))?;
+            t.visual.set_shape(body, offset, radius, hang, shoulder, from_nothing || (!moved && !folds && t.size.is_some()))?;
         }
 
         let (w, h) = island_size_dip(island, size);
@@ -1648,9 +1689,9 @@ impl App {
                 // Where it is on its own screen, so that they slide together.
                 let (at, gone) = self.popup_at.unwrap_or((full, None));
                 if let (Some(gone), Some(before)) = (gone, &self.popup_kinds.1) {
-                    popup::draw(p, gone, before, &mut Vec::new());
+                    popup::draw(p, gone, before, island.expanded_h, &mut Vec::new());
                 }
-                popup::draw(p, at, k, &mut Vec::new());
+                popup::draw(p, at, k, island.expanded_h, &mut Vec::new());
             }
             None => lyrics = draw_closed(p, full, size, &self.panels, &base, glow),
         })?;
@@ -1828,6 +1869,7 @@ impl App {
         self.tab_slide = TabSlide::default();
         // Reminders behind the one showing come once it is closed again.
         self.waiting.extend(self.popups.clear());
+        popup::fold_up();
         unsafe {
             let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
         }
@@ -2546,10 +2588,7 @@ impl App {
             return;
         }
         let hidden = self.presence == Presence::Hidden;
-        let using = !hidden && self.over_popup_buttons(pt);
-        if using {
-            self.popups.hold(now, IN_USE_MS);
-        }
+        let using = self.hold_pointed(now);
         if !hidden && !self.away() && self.dwell.update(inside && !using, now, delay) {
             self.pick_first_tab(now);
             self.expand();
@@ -3005,6 +3044,12 @@ impl App {
                 if self.panels[self.active].on_wheel(delta) {
                     self.redraw();
                 }
+                Some(LRESULT(0))
+            }
+            WM_MOUSEWHEEL if matches!(self.size, SizeClass::Unfolded(_)) => {
+                let delta = ((wparam.0 >> 16) & 0xFFFF) as i16;
+                popup::scroll(f32::from(delta) / -120.0 * POPUP_WHEEL);
+                self.redraw();
                 Some(LRESULT(0))
             }
             WM_SETCURSOR => cursor::answer(self.hwnd(), lparam, |x, y| self.cursor_at(x, y)),
@@ -3525,7 +3570,7 @@ mod tests {
         });
         shot::clear("popup-done", 380, 60, |p| {
             let done = PopupKind::Done { title: "Copied to Backup".into(), detail: "D:\\Backup".into(), path: "D:/".into() };
-            popup::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 60.0 }, &done, &mut Vec::new());
+            popup::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 60.0 }, &done, 260.0, &mut Vec::new());
         });
     }
 

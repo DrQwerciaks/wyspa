@@ -4,6 +4,8 @@
 use std::collections::{HashMap, HashSet};
 
 use super::controls::{self, Ctl};
+use super::fold::{self, Fold};
+#[cfg(test)]
 use super::toast::Toast;
 #[cfg(test)]
 use super::toast::Does;
@@ -49,6 +51,8 @@ pub enum NotifAction {
     DismissAll,
     /// List them the other way: by date or by app.
     SwitchSort,
+    /// Show all of its text, or one line again.
+    Unfold(u32),
     /// Never pop up this item's app again.
     Mute(u32),
     /// Get the identity Windows asks for.
@@ -83,14 +87,57 @@ pub fn new_popups<'a>(known: &HashSet<u32>, items: &'a [NotifItem], muted: &[Str
     items.iter().filter(|i| !known.contains(&i.id) && !is_muted(&i.app, muted) && banner(i)).collect()
 }
 
-/// What the buttons of a row add to its height.
-fn item_h(i: &NotifItem) -> f32 {
-    ITEM_H + if i.toast.has_controls() { controls::ROW_H + 8.0 } else { 0.0 }
+/// By notification; one that isn't there is folded.
+type Folds = HashMap<u32, Fold>;
+
+fn fold_of(folds: &Folds, i: &NotifItem) -> Fold {
+    folds.get(&i.id).copied().unwrap_or_default()
+}
+
+/// A row's height, with its buttons and what is unfolded of its text.
+fn item_h(i: &NotifItem, folds: &Folds) -> f32 {
+    ITEM_H + fold_of(folds, i).h() + if i.toast.has_controls() { controls::ROW_H + 8.0 } else { 0.0 }
 }
 
 /// Total height of the list, with its headings.
-pub fn list_height(groups: &[(Option<String>, Vec<&NotifItem>)]) -> f32 {
-    groups.iter().map(|(app, v)| if app.is_some() { GROUP_H } else { 0.0 } + v.iter().map(|i| item_h(i) + GAP).sum::<f32>()).sum()
+fn list_height(groups: &[(Option<String>, Vec<&NotifItem>)], folds: &Folds) -> f32 {
+    groups.iter().map(|(app, v)| if app.is_some() { GROUP_H } else { 0.0 } + v.iter().map(|i| item_h(i, folds) + GAP).sum::<f32>()).sum()
+}
+
+/// From the top of the list to the row `id`, and that row's height.
+fn row_at(groups: &[(Option<String>, Vec<&NotifItem>)], folds: &Folds, id: u32) -> Option<(f32, f32)> {
+    let mut y = 0.0;
+    for (app, items) in groups {
+        y += if app.is_some() { GROUP_H } else { 0.0 };
+        for i in items {
+            let h = item_h(i, folds);
+            if i.id == id {
+                return Some((y, h));
+            }
+            y += h + GAP;
+        }
+    }
+    None
+}
+
+/// Where a list `view` high has to be scrolled to for a row to be seen whole;
+/// one higher than the list shows from its top.
+fn scroll_to(scroll: f32, (top, h): (f32, f32), view: f32) -> f32 {
+    scroll.max(top + h - view).min(top)
+}
+
+/// Where a row's texts begin, from its left, and what is kept free at its right.
+const TEXT_X: f32 = 8.0 + SENDER + 8.0;
+const TEXT_RIGHT: f32 = 94.0;
+/// The height of the title, and of the text, on one line.
+const LINE_H: f32 = 18.0;
+
+fn title_style(p: &Painter) -> TextStyle {
+    TextStyle { size: 12.5, weight: 600, color: p.theme.text, ..TextStyle::default() }
+}
+
+fn body_style(p: &Painter) -> TextStyle {
+    TextStyle { size: 12.0, color: p.theme.subtext, ..TextStyle::default() }
 }
 
 /// The sending app's picture in a notification's row (DIP).
@@ -110,6 +157,10 @@ pub struct NotifPanel {
     is_open: bool,
     sort: NotifSort,
     scroll: f32,
+    /// Those whose whole text shows.
+    unfolded: HashSet<u32>,
+    /// The one just unfolded, which the list scrolls to, and from where.
+    follow: Option<(u32, f32)>,
     confirm: Confirm<NotifAction>,
     popups: Vec<PopupKind>,
 }
@@ -129,6 +180,8 @@ impl NotifPanel {
             is_open: false,
             sort: NotifSort::default(),
             scroll: 0.0,
+            unfolded: HashSet::new(),
+            follow: None,
             confirm: Confirm::default(),
             popups: Vec::new(),
         }
@@ -173,6 +226,7 @@ impl NotifPanel {
         ids.extend(self.store.items.iter().map(|i| i.id).filter(|id| controls::leaving(*id, 0).is_some()));
         self.store.sync(&ids);
         self.unread.retain(|id| ids.contains(id));
+        self.unfolded.retain(|id| ids.contains(id));
         controls::keep(|id| ids.contains(&id));
         for i in items {
             self.store.upsert(i.clone());
@@ -232,7 +286,45 @@ impl NotifPanel {
         hits.push(HitRegion { rect: s, action: Action::Notif(NotifAction::SwitchSort), drag: false });
     }
 
-    fn draw_item(&self, p: &mut Painter, r: RectF, it: &NotifItem, now: i64, hits: &mut Vec<HitRegion>) {
+    /// What each row has to unfold in a list `w` wide, and how far it is.
+    fn folds(&self, p: &Painter, w: f32) -> Folds {
+        motion::show("notif-folds");
+        let w = w - TEXT_X - TEXT_RIGHT;
+        let (title, body) = (title_style(p), body_style(p));
+        let of = |i: &NotifItem| {
+            let more = (fold::more_lines(p, &i.title, w, &title), fold::more_lines(p, &i.body, w, &body));
+            Fold { more, open: fold::open("notif-folds", i.id, self.unfolded.contains(&i.id)) }
+        };
+        self.store.items.iter().map(|i| (i.id, of(i))).collect()
+    }
+
+    /// The arrow of `id` was clicked.
+    fn unfold(&mut self, id: u32) {
+        self.follow = None;
+        if !self.unfolded.remove(&id) {
+            self.unfolded.insert(id);
+            self.follow = Some((id, self.scroll));
+        }
+    }
+
+    /// Scrolls along with a row that is unfolding under the end of the list.
+    fn scroll_along(&mut self, groups_of: NotifSort, folds: &Folds, view: f32) {
+        let Some((id, from)) = self.follow else { return };
+        let open = folds.get(&id).map_or(1.0, |f| f.open);
+        let mut whole = folds.clone();
+        if let Some(f) = whole.get_mut(&id) {
+            f.open = 1.0;
+        }
+        match row_at(&self.store.listed(groups_of), &whole, id) {
+            Some(row) => self.scroll = from + (scroll_to(from, row, view) - from) * open,
+            None => self.follow = None,
+        }
+        if open >= 1.0 {
+            self.follow = None;
+        }
+    }
+
+    fn draw_item(&self, p: &mut Painter, r: RectF, it: &NotifItem, fold: Fold, now: i64, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         p.card(r, 8.0);
         hits.push(HitRegion { rect: r, action: Action::Notif(NotifAction::Open(it.id)), drag: false });
@@ -245,16 +337,20 @@ impl NotifPanel {
                 None => p.icon(GLYPH_NOTE, pic, 16.0, theme.subtext),
             }
         }
-        let x = tile.x + tile.w + 8.0;
-        let w = r.x + r.w - 94.0 - x;
-        let title = TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() };
-        p.text(&it.title, RectF { x, y: r.y + 8.0, w, h: 18.0 }, &title);
-        let body = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
-        let line = it.body.lines().next().unwrap_or("");
-        p.text(line, RectF { x, y: r.y + 28.0, w, h: 18.0 }, &body);
+        let x = r.x + TEXT_X;
+        let w = r.w - TEXT_RIGHT - TEXT_X;
+        let (title, body) = (title_style(p), body_style(p));
+        let (title_more, body_more) = (fold.more.0 * fold.open, fold.more.1 * fold.open);
+        fold::draw_text(p, &it.title, &it.title, RectF { x, y: r.y + 8.0, w, h: LINE_H }, title_more, &title);
+        fold::draw_text(p, it.body.lines().next().unwrap_or(""), &it.body, RectF { x, y: r.y + 28.0 + title_more, w, h: LINE_H }, body_more, &body);
         if it.toast.has_controls() {
-            let row = RectF { x, y: r.y + ITEM_H - 2.0, w: r.x + r.w - 8.0 - x, h: controls::ROW_H };
+            let row = RectF { x, y: r.y + ITEM_H + fold.h() - 2.0, w: r.x + r.w - 8.0 - x, h: controls::ROW_H };
             controls::draw(p, row, it.id, &it.toast, hits);
+        }
+        if fold.can() {
+            let arrow = RectF { x: r.x + r.w - 30.0, y: r.y + 28.0, w: 26.0, h: 24.0 };
+            fold::draw_arrow(p, arrow, fold.open);
+            hits.push(HitRegion { rect: arrow, action: Action::Notif(NotifAction::Unfold(it.id)), drag: false });
         }
         let dismiss = NotifAction::Dismiss(it.id);
         if self.confirm.asks(&dismiss) {
@@ -273,7 +369,7 @@ impl NotifPanel {
     }
 
     /// The list in `at`; `list` is where it is seen.
-    fn draw_list(&self, p: &mut Painter, list: RectF, at: RectF, groups: &[(Option<String>, Vec<&NotifItem>)], hits: &mut Vec<HitRegion>) {
+    fn draw_list(&self, p: &mut Painter, list: RectF, at: RectF, groups: &[(Option<String>, Vec<&NotifItem>)], folds: &Folds, hits: &mut Vec<HitRegion>) {
         motion::show("notifications");
         let now = now_unix_ms();
         let theme = p.theme.clone();
@@ -285,7 +381,7 @@ impl NotifPanel {
                 y += GROUP_H;
             }
             for it in items {
-                let r = RectF { x: at.x, y, w: at.w, h: item_h(it) };
+                let r = RectF { x: at.x, y, w: at.w, h: item_h(it, folds) };
                 // One whose button was pressed slides away, and the rows
                 // under it move up.
                 let gone = controls::leaving(it.id, motion::now()).map(|l| motion::ease(l.gone));
@@ -293,7 +389,7 @@ impl NotifPanel {
                 let r = motion::place("notifications", it.id.into(), (0.0, 0.0), r, (-list.w, 0.0), motion::now());
                 if r.y + r.h >= list.y && r.y <= list.y + list.h {
                     let from = hits.len();
-                    self.draw_item(p, RectF { x: r.x + gone.unwrap_or(0.0) * list.w, ..r }, it, now, hits);
+                    self.draw_item(p, RectF { x: r.x + gone.unwrap_or(0.0) * list.w, ..r }, it, fold_of(folds, it), now, hits);
                     if gone.is_some() {
                         hits.truncate(from);
                     }
@@ -313,6 +409,8 @@ impl Panel for NotifPanel {
         self.is_open = true;
         self.sort = ctx.cfg.notifications.sort;
         self.unread.clear();
+        self.unfolded.clear();
+        self.follow = None;
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
@@ -351,7 +449,10 @@ impl Panel for NotifPanel {
             return self.draw_message(p, list, tr("You're all caught up"), tr("New notifications from your apps show up here"));
         }
         motion::show("notifications");
-        self.scroll = self.scroll.clamp(0.0, (list_height(&groups) - list.h).max(0.0));
+        let folds = self.folds(p, list.w);
+        self.scroll_along(self.sort, &folds, list.h);
+        let groups = self.store.listed(self.sort);
+        self.scroll = self.scroll.clamp(0.0, (list_height(&groups, &folds) - list.h).max(0.0));
         // Sorted another way, the list comes down from above.
         let (new, old) = motion::turn("notif-list", self.sort as i64, list, motion::now());
         p.push_clip(list);
@@ -359,11 +460,11 @@ impl Panel for NotifPanel {
             let shown = self.sort;
             self.sort = if was == NotifSort::App as i64 { NotifSort::App } else { NotifSort::Date };
             let groups = self.store.listed(self.sort);
-            self.draw_list(p, list, at, &groups, &mut Vec::new());
+            self.draw_list(p, list, at, &groups, &folds, &mut Vec::new());
             self.sort = shown;
         }
         let from = hits.len();
-        self.draw_list(p, list, new, &groups, hits);
+        self.draw_list(p, list, new, &groups, &folds, hits);
         p.pop_clip();
         // What is scrolled out of view takes no click: the buttons above get it.
         clip_hits(hits, from, list);
@@ -408,6 +509,7 @@ impl Panel for NotifPanel {
                 self.unread.remove(&id);
                 controls::sweep(id, 0, tick_ms());
             }
+            NotifAction::Unfold(id) => self.unfold(id),
             NotifAction::Mute(id) => {
                 let Some(app) = self.store.items.iter().find(|i| i.id == id).map(|i| i.app.clone()) else { return false };
                 let list = muted_with(&ctx.cfg.notifications.muted_apps, &app);
@@ -418,6 +520,7 @@ impl Panel for NotifPanel {
             NotifAction::SwitchSort => {
                 self.sort = self.sort.other();
                 self.scroll = 0.0;
+                self.follow = None;
                 if let Err(e) = crate::settings::edit::save_key("notifications", "sort", &crate::settings::edit::toml_string(self.sort.name())) {
                     crate::log::debug(&format!("notification sort not saved: {e}"));
                 }
@@ -471,6 +574,7 @@ impl Panel for NotifPanel {
     }
 
     fn on_wheel(&mut self, delta: i32) -> bool {
+        self.follow = None;
         self.scroll -= delta as f32 / 120.0 * WHEEL_STEP;
         true
     }
@@ -556,8 +660,61 @@ mod tests {
     fn list_height_counts_headers_and_rows() {
         let (a, b) = (n(1, "A"), n(2, "A"));
         let g = vec![(Some("A".to_string()), vec![&a, &b])];
-        assert_eq!(list_height(&g), GROUP_H + 2.0 * (ITEM_H + GAP));
-        assert_eq!(list_height(&[(None, vec![&a, &b])]), 2.0 * (ITEM_H + GAP));
+        assert_eq!(list_height(&g, &Folds::new()), GROUP_H + 2.0 * (ITEM_H + GAP));
+        assert_eq!(list_height(&[(None, vec![&a, &b])], &Folds::new()), 2.0 * (ITEM_H + GAP));
+        let half = Folds::from([(1, Fold { more: (16.0, 32.0), open: 0.5 })]);
+        assert_eq!(list_height(&g, &half), GROUP_H + 2.0 * (ITEM_H + GAP) + 24.0);
+        assert_eq!(row_at(&g, &half, 2), Some((GROUP_H + ITEM_H + 24.0 + GAP, ITEM_H)));
+        assert_eq!(row_at(&g, &half, 3), None);
+    }
+
+    #[test]
+    fn an_unfolded_row_is_scrolled_to_only_as_far_as_needed() {
+        assert_eq!(scroll_to(10.0, (20.0, 60.0), 100.0), 10.0, "already seen whole");
+        assert_eq!(scroll_to(10.0, (80.0, 60.0), 100.0), 40.0);
+        assert_eq!(scroll_to(10.0, (80.0, 300.0), 100.0), 80.0, "too high: from its top");
+        assert_eq!(scroll_to(90.0, (80.0, 60.0), 100.0), 80.0);
+    }
+
+    #[test]
+    fn the_arrow_unfolds_and_folds_again() {
+        let (tx, _rx) = crate::events::EventSender::new(Default::default());
+        let mut panel = NotifPanel::new(&tx);
+        panel.scroll = 12.0;
+        panel.unfold(7);
+        assert_eq!((panel.unfolded.contains(&7), panel.follow), (true, Some((7, 12.0))));
+        panel.unfold(7);
+        assert_eq!((panel.unfolded.len(), panel.follow), (0, None));
+    }
+
+    #[test]
+    #[ignore = "a picture to look at"]
+    fn picture_notification_unfolded() {
+        let (tx, _rx) = crate::events::EventSender::new(Default::default());
+        let mut panel = NotifPanel::new(&tx);
+        panel.access = Access::Allowed;
+        let long = "Bonjour Samy, le colis est bien arrivé au point relais ce matin. Tu peux passer le prendre jusqu'à vendredi soir, avec une pièce d'identité.\nPense à demander aussi le reçu : il faudra le garder pour la garantie.";
+        let now = now_unix_ms();
+        let item = |id, app: &str, title: &str, body: &str| NotifItem { title: title.into(), body: body.into(), at_ms: now - i64::from(id) * 240_000, ..n(id, app) };
+        panel.store.items = vec![item(1, "Mail", "Anna Martin", long), item(2, "Calendar", "Dentist", "Tomorrow at 10:15"), item(3, "Mail", "Book club", long)];
+        crate::ui::painter::shot::tab_as("folded", PanelId::Notifications, |p, area, hits| panel.draw(p, area, hits));
+        panel.unfolded.insert(1);
+        motion::reset();
+        crate::ui::painter::shot::tab_as("unfolded", PanelId::Notifications, |p, area, hits| panel.draw(p, area, hits));
+        let button = |label: &str| crate::notifications::toast::Button { label: label.into(), does: Does::Dismiss };
+        let toast = Toast { buttons: vec![button("Marquer comme lu"), button("Supprimer")], ..Toast::default() };
+        let popup = |body: String| PopupKind::Notification { app: "Mail".into(), title: "Anna Martin".into(), body, aumid: String::new(), id: 9, toast: toast.clone() };
+        for (name, body, unfolded) in [("popup-folded", long.to_string(), false), ("popup-unfolded", long.to_string(), true), ("popup-longest", [long; 5].join("\n"), true)] {
+            crate::popups::fold_up();
+            motion::reset();
+            if unfolded {
+                crate::popups::unfold(9);
+            }
+            crate::ui::painter::shot::take(name, 380, 260, |p| {
+                crate::popups::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 96.0 }, &popup(body), 260.0, &mut Vec::new());
+            });
+        }
+        crate::popups::fold_up();
     }
 
     #[test]
@@ -595,7 +752,7 @@ mod tests {
         let popup = PopupKind::Notification { app: "Mail".into(), title: mail.title, body: mail.body, aumid: "mail".into(), id: 1, toast };
         shot::take("popup-buttons", 380, 96, |p| {
             pictures(p);
-            crate::popups::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 96.0 }, &popup, &mut Vec::new());
+            crate::popups::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 96.0 }, &popup, 260.0, &mut Vec::new());
         });
     }
 
@@ -609,7 +766,9 @@ mod tests {
         for (name, id, ago) in [("pressed", 71_001, 100), ("pressed-leaving", 71_002, 650)] {
             controls::leave(id, 0, tick_ms() - ago);
             let popup = PopupKind::Notification { app: "Mail".into(), title: "Anna Martin".into(), body: "Lunch?".into(), aumid: String::new(), id, toast: toast.clone() };
-            shot::take(name, 380, 96, |p| crate::popups::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 96.0 }, &popup, &mut Vec::new()));
+            shot::take(name, 380, 96, |p| {
+                crate::popups::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 96.0 }, &popup, 260.0, &mut Vec::new());
+            });
             controls::forget(id);
         }
     }

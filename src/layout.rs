@@ -73,6 +73,9 @@ pub enum SizeClass {
     Popup,
     /// A notification popup with a row of buttons under its two lines.
     Choices,
+    /// A notification popup unfolded to all of its text, this high (tenths of
+    /// a DIP), but never higher than the open island.
+    Unfolded(u16),
     Expanded,
 }
 
@@ -82,7 +85,7 @@ impl SizeClass {
     ];
 
     pub fn is_popup(self) -> bool {
-        matches!(self, SizeClass::Level | SizeClass::Popup | SizeClass::Choices)
+        matches!(self, SizeClass::Level | SizeClass::Popup | SizeClass::Choices | SizeClass::Unfolded(_))
     }
 }
 
@@ -114,10 +117,11 @@ pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
         SizeClass::Slim => (cfg.slim_w.unwrap_or(closed_width(cfg)), cfg.slim_h.clamp(SLIM_H_MIN, SLIM_H_MAX)),
         SizeClass::Idle | SizeClass::Collapsed => (closed_width(cfg), cfg.collapsed_h),
         SizeClass::Music => ((cfg.collapsed_w + MUSIC_TITLE_W).min(open_width(cfg)), cfg.collapsed_h),
-        SizeClass::Level | SizeClass::Popup | SizeClass::Choices => {
+        SizeClass::Level | SizeClass::Popup | SizeClass::Choices | SizeClass::Unfolded(_) => {
             let (w, h) = match size {
                 SizeClass::Level => LEVEL_SIZE,
                 SizeClass::Popup => POPUP_SIZE,
+                SizeClass::Unfolded(h) => (POPUP_SIZE.0, (f32::from(h) / 10.0).min(cfg.expanded_h).max(POPUP_SIZE.1)),
                 _ => CHOICES_SIZE,
             };
             ((w + 2.0 * shoulder_dip(cfg, size)).min(cfg.expanded_w), h)
@@ -222,7 +226,7 @@ pub fn corner_radius(cfg: &IslandCfg, size: SizeClass, scale: f32) -> f32 {
     let (_, h) = island_size_dip(cfg, size);
     let r = match size {
         SizeClass::Slim | SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music => cfg.radius_collapsed,
-        SizeClass::Level | SizeClass::Popup | SizeClass::Choices | SizeClass::Expanded => cfg.radius_expanded,
+        SizeClass::Level | SizeClass::Popup | SizeClass::Choices | SizeClass::Unfolded(_) | SizeClass::Expanded => cfg.radius_expanded,
     };
     r.min(h / 2.0) * scale
 }
@@ -263,7 +267,7 @@ mod tests {
             let cfg = IslandCfg { shape, ..IslandCfg::default() };
             for scale in [1.0, 1.25, 1.5] {
                 let frame = frame_rect(monitor, scale, &cfg);
-                for size in SizeClass::ALL {
+                for size in SizeClass::ALL.into_iter().chain([SizeClass::Unfolded(1500), SizeClass::Unfolded(u16::MAX)]) {
                     let r = island_rect(monitor, scale, &cfg, size);
                     assert_eq!(frame.union(&r), frame, "{shape:?} {scale} {size:?}");
                 }

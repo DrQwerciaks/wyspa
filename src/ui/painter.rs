@@ -444,6 +444,13 @@ impl Painter<'_> {
         }
     }
 
+    /// How high the lines of `s` are together, `w` wide, and one of them.
+    pub fn lines_height(&self, s: &str, w: f32, st: &TextStyle) -> Option<(f32, f32)> {
+        let mut m = windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_METRICS::default();
+        unsafe { self.lines(s, w, st)?.GetMetrics(&mut m) }.ok()?;
+        Some((m.height, m.height / m.lineCount.max(1) as f32))
+    }
+
     pub fn draw_lines(&mut self, lines: &IDWriteTextLayout, x: f32, y: f32, c: Rgba) {
         self.set(c);
         unsafe { self.ctx.DrawTextLayout(Vector2 { x, y }, lines, &self.brush, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT) }
