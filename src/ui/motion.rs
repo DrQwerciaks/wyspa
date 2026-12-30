@@ -345,6 +345,7 @@ mod tests {
         assert_eq!((value("k", 1, 0.0, 1_000), appear(7, 1_000)), (0.0, 0.0));
         frame();
         assert_eq!(value("k", 1, 1.0, 2_000), 0.0);
+        assert!(appear(7, 1_100) < 1.0);
         frame();
         assert_eq!((value("k", 1, 1.0, 2_000 + SLIDE_MS), appear(7, 2_000 + SLIDE_MS)), (1.0, 1.0));
     }
