@@ -505,9 +505,9 @@ impl Panel for ClipPanel {
         let head = RectF { h: HEAD_H, ..area };
         self.draw_head(p, head, hits);
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
-        // A later filter's cards come up from below, an earlier one's down from above.
+        // A later filter's cards come down from above, an earlier one's up from below.
         let chosen = TABS.iter().position(|(_, k)| *k == self.tab).unwrap_or(0) as i64;
-        let (new, old) = motion::film("clip-strip", chosen, strip, (0.0, strip.h), motion::now());
+        let (new, old) = motion::film("clip-strip", chosen, strip, (0.0, -strip.h), motion::now());
         let from = hits.len();
         p.push_clip(strip);
         if let Some((was, at)) = old {
