@@ -782,8 +782,29 @@ Today's free limit is used up	O limite grátis de hoje acabou
 Translate	Traduzir
 Translating…	Traduzindo…
 Translator	Tradutor
-What you translate is sent to MyMemory, which keeps it	O que você traduz vai para o MyMemory, que o guarda
 Write or paste a short text, then Enter	Escreva ou cole um texto curto e tecle Enter
 Cut	Recortar
 Paste	Colar
 Select all	Selecionar tudo
+Text you copied	Texto copiado
+When the Translator tab opens	Ao abrir a guia Tradutor
+Paste and translate	Colar e traduzir
+What you translate is sent to the provider you choose	O que você traduz é enviado ao provedor escolhido
+Who translates, and what happens to what you copied	Quem traduz e o que acontece com o que você copiou
+Provider	Provedor
+What you translate is sent there	O que você traduz é enviado para lá
+Your key	Sua chave
+From your own Google or DeepL account	Da sua própria conta Google ou DeepL
+MyMemory needs no key.	O MyMemory não precisa de chave.
+In Google Cloud, turn on the Cloud Translation API, create an API key and copy it.	No Google Cloud, ative a Cloud Translation API, crie uma chave de API e copie-a.
+With a DeepL API account, free or paid, create a key and copy it.	Com uma conta DeepL API, gratuita ou paga, crie uma chave e copie-a.
+Get a key	Obter uma chave
+Paste key	Colar chave
+Key saved, encrypted for your Windows account	Chave salva, criptografada para a sua conta do Windows
+No key yet	Ainda sem chave
+The clipboard has no key.	Não há chave na área de transferência.
+The key couldn't be saved.	Não foi possível salvar a chave.
+Sent to {}: write nothing private	Enviado para {}: não escreva nada privado
+The provider's limit is reached	O limite do provedor foi atingido
+Add your key in Settings > Translator	Adicione sua chave em Configurações > Tradutor
+The provider refused your key	O provedor recusou sua chave

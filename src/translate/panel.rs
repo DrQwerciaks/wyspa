@@ -3,12 +3,12 @@
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
 
-use super::{MOST_BYTES, TARGETS, Trouble, fetch, usual_target};
+use super::{TARGETS, Trouble, fetch, most_bytes, usual_target};
 use crate::clipboard::panel::tick_ms;
 use crate::clipboard::watch::{self, Captured, Payload};
-use crate::config::data_dir;
+use crate::config::{TakeCopied, TranslateBy, data_dir};
 use crate::events::{AppEvent, EventSender};
-use crate::i18n::{current, tr};
+use crate::i18n::{current, tr, trf};
 use crate::kept;
 use crate::layout::RectF;
 use crate::log;
@@ -29,9 +29,6 @@ const TEXT: f32 = 13.5;
 /// Typing this long ago, what was typed goes off by itself.
 const PAUSE_MS: u64 = 1200;
 const PAUSE_TICK_MS: u32 = 200;
-
-/// What Ctrl+V arrives as.
-const CTRL_V: char = '\u{16}';
 
 const GLYPH_COPY: char = '\u{E8C8}';
 const GLYPH_COPIED: char = '\u{E73E}';
@@ -59,6 +56,8 @@ pub struct TranslatePanel {
     /// The language chosen; `None` until the tab is first opened.
     to: Option<&'static str>,
     state: State,
+    /// Who translates, as set when the tab was opened.
+    by: TranslateBy,
     /// Which request is waited for: older answers are dropped.
     run: u64,
     copied: bool,
@@ -67,8 +66,9 @@ pub struct TranslatePanel {
     result: RectF,
     /// What the translation on show (or waited for) is of.
     sent: String,
-    /// Came from the clipboard, in part or whole: it goes only when asked to.
-    pasted: bool,
+    /// Put in from the clipboard by the tab itself, and neither sent nor
+    /// changed yet: it goes only when asked to.
+    offered: bool,
     /// The clipboard's text last put in (or the translation copied), not to be put in again.
     seen: String,
     /// When what was typed goes off by itself, and the way there.
@@ -83,12 +83,13 @@ impl Default for TranslatePanel {
             output: TextBox::reading(),
             to: None,
             state: State::default(),
+            by: TranslateBy::default(),
             run: 0,
             copied: false,
             over_output: false,
             result: RectF::default(),
             sent: String::new(),
-            pasted: false,
+            offered: false,
             seen: String::new(),
             due: None,
             tx: None,
@@ -107,19 +108,21 @@ impl TranslatePanel {
 
     /// What would be sent; `None` when there is nothing, or too much.
     fn to_send(&self) -> Option<&str> {
-        Some(self.input.text().trim()).filter(|t| !t.is_empty() && t.len() <= MOST_BYTES)
+        Some(self.input.text().trim()).filter(|t| !t.is_empty() && t.len() <= most_bytes(self.by))
     }
 
     fn go(&mut self, tx: &EventSender) {
         self.due = None;
         let Some(text) = self.to_send() else { return };
         let text = text.to_string();
+        // Asked for: what is changed in it from now on follows by itself.
+        self.offered = false;
         self.run += 1;
         self.state = State::Waiting;
         self.copied = false;
         self.output.set("");
         self.sent = text.clone();
-        fetch(self.run, text, self.to(), tx.clone());
+        fetch(self.run, self.by, text, self.to(), tx.clone());
     }
 
     /// What was translated is not what is written now: it goes away, and an
@@ -132,12 +135,11 @@ impl TranslatePanel {
         self.output.set("");
     }
 
-    /// The input may have changed; `paste`: by pasting.
-    fn edited(&mut self, paste: bool, now: u64) {
-        if self.input.text().is_empty() {
-            self.pasted = false;
-        } else if paste {
-            self.pasted = true;
+    /// The input may have changed.
+    fn edited(&mut self, now: u64) {
+        // Changed by hand: it is one's own now.
+        if self.input.text().trim() != self.seen {
+            self.offered = false;
         }
         if self.input.text().trim() == self.sent {
             return;
@@ -145,23 +147,43 @@ impl TranslatePanel {
         if self.state != State::Idle {
             self.forget();
         }
-        self.due = (!self.pasted && self.to_send().is_some()).then_some(now + PAUSE_MS);
+        self.wait(now);
     }
 
-    /// The clipboard's text, put in ready to be sent (but not sent), when
-    /// nothing of one's own is written.
-    fn offer(&mut self, clip: &str) {
+    /// What is written goes off after a pause, unless it was only offered.
+    fn wait(&mut self, now: u64) {
+        self.due = (!self.offered && self.to_send().is_some()).then_some(now + PAUSE_MS);
+    }
+
+    /// The tab opens, with this on the clipboard; `at_once`: it is sent too.
+    fn opened(&mut self, clip: Option<&str>, at_once: bool, now: u64) {
+        if clip.is_some_and(|c| self.offer(c)) {
+            self.due = (at_once && self.to_send().is_some()).then_some(now);
+        } else if self.state == State::Idle {
+            // Closed before its pause was over.
+            self.wait(now);
+        }
+    }
+
+    /// The clipboard's text, put in ready to be sent (but not sent), unless
+    /// something of one's own is written and not translated yet; whether it was.
+    fn offer(&mut self, clip: &str) -> bool {
         let text = clip.replace("\r\n", "\n");
         let text = text.trim();
-        let own = !self.input.text().is_empty() && self.input.text() != self.seen;
-        if own || text.is_empty() || text.len() > MOST_BYTES || text == self.seen {
-            return;
+        let own = !self.input.text().is_empty() && self.input.text() != self.seen && self.state != State::Done;
+        if own || text.is_empty() || text.len() > most_bytes(self.by) || text == self.seen {
+            return false;
         }
         self.seen = text.to_string();
+        // Pasted by hand before: it is there, with its translation.
+        if self.input.text().trim() == text {
+            return false;
+        }
         self.input.set(text);
-        self.pasted = true;
+        self.offered = true;
         self.due = None;
         self.forget();
+        true
     }
 
     fn answered(&mut self, run: u64, answer: &Result<String, Trouble>) -> bool {
@@ -231,6 +253,9 @@ impl TranslatePanel {
             State::Idle => Some((tr("The translation shows here"), theme.subtext)),
             State::Waiting => Some((tr("Translating…"), theme.subtext)),
             State::Trouble(Trouble::Limit) => Some((tr("Today's free limit is used up"), DANGER)),
+            State::Trouble(Trouble::KeyLimit) => Some((tr("The provider's limit is reached"), DANGER)),
+            State::Trouble(Trouble::NoKey) => Some((tr("Add your key in Settings > Translator"), DANGER)),
+            State::Trouble(Trouble::Refused) => Some((tr("The provider refused your key"), DANGER)),
             State::Trouble(Trouble::Failed) => Some((tr("Couldn't translate"), DANGER)),
             State::Done => None,
         };
@@ -257,10 +282,24 @@ impl Panel for TranslatePanel {
             let kept = kept::load::<String>(&data_dir().join("translate.json"));
             self.to = TARGETS.iter().map(|t| t.0).find(|c| *c == kept);
         }
-        // Never what a password manager marked as private.
-        if let Some((Captured::Text(clip), false, _)) = watch::read(ctx.hwnd, false, false, &ctx.cfg.clipboard.skip_apps) {
-            self.offer(&clip);
+        if self.by != ctx.cfg.translate.provider {
+            self.by = ctx.cfg.translate.provider;
+            // The other one's trouble; its translations stay.
+            if matches!(self.state, State::Trouble(_)) {
+                self.forget();
+            }
         }
+        // Never what a password manager marked as private.
+        let take = ctx.cfg.translate.clipboard;
+        let clip = match take {
+            TakeCopied::Off => None,
+            _ => watch::read(ctx.hwnd, false, false, &ctx.cfg.clipboard.skip_apps),
+        };
+        let clip = match clip {
+            Some((Captured::Text(clip), false, _)) => Some(clip),
+            _ => None,
+        };
+        self.opened(clip.as_deref(), take == TakeCopied::Translate, tick_ms());
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
@@ -285,11 +324,16 @@ impl Panel for TranslatePanel {
         // Always on show: what is written here leaves this PC.
         let note = RectF { y: area.y + area.h - NOTE_H, h: NOTE_H, ..area };
         let small = TextStyle { size: 10.5, color: theme.subtext, ..TextStyle::default() };
-        p.text(tr("Sent to MyMemory, which keeps it: write nothing private"), RectF { w: note.w - 70.0, ..note }, &small);
+        let whom = match self.by {
+            TranslateBy::MyMemory => tr("Sent to MyMemory, which keeps it: write nothing private").to_string(),
+            by => trf("Sent to {}: write nothing private", &[&by.shown()]),
+        };
+        p.text(&whom, RectF { w: note.w - 70.0, ..note }, &small);
         let bytes = self.input.text().trim().len();
         if bytes > 0 {
-            let color = if bytes > MOST_BYTES { DANGER } else { theme.subtext };
-            p.text(&format!("{bytes} / {MOST_BYTES}"), note, &TextStyle { color, align: Align::Right, ..small });
+            let most = most_bytes(self.by);
+            let color = if bytes > most { DANGER } else { theme.subtext };
+            p.text(&format!("{bytes} / {most}"), note, &TextStyle { color, align: Align::Right, ..small });
         }
     }
 
@@ -328,9 +372,8 @@ impl Panel for TranslatePanel {
             '\u{1b}' => self.input.keys.release(),
             '\r' => self.go(ctx.tx),
             c => {
-                let before = self.input.text().len();
                 self.input.on_char(c, ctx.hwnd);
-                self.edited(c == CTRL_V && self.input.text().len() != before, tick_ms());
+                self.edited(tick_ms());
             }
         }
         true
@@ -338,7 +381,7 @@ impl Panel for TranslatePanel {
 
     fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
         let meant = self.input.keys.active() && self.input.on_key(key);
-        self.edited(false, tick_ms());
+        self.edited(tick_ms());
         meant
     }
 
@@ -398,7 +441,7 @@ mod tests {
         assert_eq!(t.to_send(), None);
         t.input.set("  hello  ");
         assert_eq!(t.to_send(), Some("hello"));
-        t.input.set(&"ż".repeat(MOST_BYTES / 2 + 1));
+        t.input.set(&"ż".repeat(500 / 2 + 1));
         assert_eq!(t.to_send(), None);
     }
 
@@ -418,10 +461,10 @@ mod tests {
         t.sent = "hello".into();
         t.run = 1;
         t.answered(1, &Ok("cześć".into()));
-        t.edited(false, 1000);
+        t.edited(1000);
         assert_eq!((t.output.text(), t.due), ("cześć", None), "nothing changed");
         t.input.set("hello!");
-        t.edited(false, 1000);
+        t.edited(1000);
         assert_eq!((t.output.text(), t.state, t.due), ("", State::Idle, Some(1000 + PAUSE_MS)));
         assert!(!t.answered(1, &Ok("late".into())));
     }
@@ -431,23 +474,63 @@ mod tests {
         let mut t = TranslatePanel::new();
         t.offer(" copied words\r\n");
         assert_eq!((t.input.text(), t.due), ("copied words", None));
+        t.edited(0);
+        assert_eq!(t.due, None, "a key that changes nothing");
+        t.input.set("pasted over it");
+        t.edited(0);
+        assert_eq!(t.due, Some(PAUSE_MS), "never empty in between");
         t.input.set("copied words and typed ones");
-        t.edited(false, 0);
-        assert_eq!(t.due, None, "still holds what was copied");
+        t.edited(0);
+        assert_eq!(t.due, Some(PAUSE_MS));
         t.offer("something else");
         assert_eq!(t.input.text(), "copied words and typed ones", "one's own writing stays");
         t.input.set("");
-        t.edited(false, 0);
+        t.edited(0);
         t.offer("copied words");
         assert_eq!(t.input.text(), "", "emptied by hand: not put back");
         t.input.set("typed");
-        t.edited(false, 0);
+        t.edited(0);
         assert_eq!(t.due, Some(PAUSE_MS));
-        t.input.set("");
-        t.edited(false, 0);
-        t.input.set("pasted");
-        t.edited(true, 0);
-        assert_eq!(t.due, None);
+    }
+
+    #[test]
+    fn once_asked_for_what_changes_follows_by_itself() {
+        let mut t = TranslatePanel::new();
+        t.offer("copied words");
+        // As `go` leaves it.
+        (t.offered, t.sent, t.state) = (false, "copied words".into(), State::Waiting);
+        t.answered(t.run, &Ok("skopiowane słowa".into()));
+        t.input.set("copied word");
+        t.edited(0);
+        assert_eq!((t.output.text(), t.due), ("", Some(PAUSE_MS)));
+    }
+
+    #[test]
+    fn opening_offers_the_clipboard_and_sends_it_only_when_set_to() {
+        let mut t = TranslatePanel::new();
+        t.opened(Some("first"), false, 5);
+        assert_eq!((t.input.text(), t.due), ("first", None));
+        t.opened(Some("first"), false, 5);
+        assert_eq!(t.due, None, "still only offered");
+        t.opened(Some("second"), true, 5);
+        assert_eq!((t.input.text(), t.due), ("second", Some(5)));
+        let long = "x".repeat(501);
+        t.opened(Some(&long), true, 5);
+        assert_eq!(t.input.text(), "second", "too long to send");
+    }
+
+    #[test]
+    fn a_translated_text_makes_room_and_an_unsent_one_goes_on() {
+        let mut t = TranslatePanel::new();
+        t.input.set("by hand");
+        t.opened(Some("copied"), false, 5);
+        assert_eq!((t.input.text(), t.due), ("by hand", Some(5 + PAUSE_MS)), "closed before the pause was over");
+        (t.sent, t.state) = ("by hand".into(), State::Waiting);
+        t.answered(t.run, &Ok("ręcznie".into()));
+        t.opened(Some("by hand"), true, 5);
+        assert_eq!((t.output.text(), t.state), ("ręcznie", State::Done), "the same text keeps its translation");
+        t.opened(Some("copied"), false, 5);
+        assert_eq!((t.input.text(), t.output.text(), t.state), ("copied", "", State::Idle));
     }
 
     #[test]

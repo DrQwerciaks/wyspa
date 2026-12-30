@@ -782,8 +782,29 @@ Today's free limit is used up	Бесплатный лимит на сегодн�
 Translate	Перевести
 Translating…	Перевожу…
 Translator	Переводчик
-What you translate is sent to MyMemory, which keeps it	То, что вы переводите, уходит в MyMemory и хранится там
 Write or paste a short text, then Enter	Напишите или вставьте короткий текст и нажмите Enter
 Cut	Вырезать
 Paste	Вставить
 Select all	Выделить всё
+Text you copied	Скопированный текст
+When the Translator tab opens	При открытии вкладки «Переводчик»
+Paste and translate	Вставить и перевести
+What you translate is sent to the provider you choose	То, что вы переводите, отправляется выбранному сервису
+Who translates, and what happens to what you copied	Кто переводит и что делать со скопированным текстом
+Provider	Сервис
+What you translate is sent there	То, что вы переводите, отправляется туда
+Your key	Ваш ключ
+From your own Google or DeepL account	Из вашей учётной записи Google или DeepL
+MyMemory needs no key.	MyMemory не нужен ключ.
+In Google Cloud, turn on the Cloud Translation API, create an API key and copy it.	В Google Cloud включите Cloud Translation API, создайте ключ API и скопируйте его.
+With a DeepL API account, free or paid, create a key and copy it.	В учётной записи DeepL API, бесплатной или платной, создайте ключ и скопируйте его.
+Get a key	Получить ключ
+Paste key	Вставить ключ
+Key saved, encrypted for your Windows account	Ключ сохранён и зашифрован для вашей учётной записи Windows
+No key yet	Ключа пока нет
+The clipboard has no key.	В буфере обмена нет ключа.
+The key couldn't be saved.	Не удалось сохранить ключ.
+Sent to {}: write nothing private	Отправляется в {}: не пишите ничего личного
+The provider's limit is reached	Достигнут лимит сервиса
+Add your key in Settings > Translator	Добавьте ключ в разделе Настройки > Переводчик
+The provider refused your key	Сервис отклонил ваш ключ

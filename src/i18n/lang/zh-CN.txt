@@ -782,8 +782,29 @@ Today's free limit is used up	今天的免费额度已用完
 Translate	翻译
 Translating…	正在翻译…
 Translator	翻译器
-What you translate is sent to MyMemory, which keeps it	要翻译的内容会发送到 MyMemory 并被保存
 Write or paste a short text, then Enter	输入或粘贴一段短文本，然后按 Enter
 Cut	剪切
 Paste	粘贴
 Select all	全选
+Text you copied	复制的文本
+When the Translator tab opens	打开翻译器标签页时
+Paste and translate	粘贴并翻译
+What you translate is sent to the provider you choose	要翻译的内容会发送给你选择的提供商
+Who translates, and what happens to what you copied	由谁翻译，以及如何处理复制的文本
+Provider	提供商
+What you translate is sent there	要翻译的内容会发送到那里
+Your key	你的密钥
+From your own Google or DeepL account	来自你自己的 Google 或 DeepL 帐户
+MyMemory needs no key.	MyMemory 不需要密钥。
+In Google Cloud, turn on the Cloud Translation API, create an API key and copy it.	在 Google Cloud 中启用 Cloud Translation API，创建 API 密钥并复制。
+With a DeepL API account, free or paid, create a key and copy it.	使用免费或付费的 DeepL API 帐户创建密钥并复制。
+Get a key	获取密钥
+Paste key	粘贴密钥
+Key saved, encrypted for your Windows account	密钥已保存，并为你的 Windows 帐户加密
+No key yet	还没有密钥
+The clipboard has no key.	剪贴板中没有密钥。
+The key couldn't be saved.	无法保存密钥。
+Sent to {}: write nothing private	会发送给 {}：不要写私密内容
+The provider's limit is reached	已达到提供商的限额
+Add your key in Settings > Translator	请在“设置 > 翻译器”中添加密钥
+The provider refused your key	提供商拒绝了你的密钥

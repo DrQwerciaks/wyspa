@@ -782,8 +782,29 @@ Today's free limit is used up	Bugünkü ücretsiz sınır doldu
 Translate	Çevir
 Translating…	Çevriliyor…
 Translator	Çevirmen
-What you translate is sent to MyMemory, which keeps it	Çevirdiğiniz metin MyMemory'ye gider ve orada saklanır
 Write or paste a short text, then Enter	Kısa bir metin yazın veya yapıştırın, sonra Enter
 Cut	Kes
 Paste	Yapıştır
 Select all	Tümünü seç
+Text you copied	Kopyaladığınız metin
+When the Translator tab opens	Çevirmen sekmesi açılınca
+Paste and translate	Yapıştır ve çevir
+What you translate is sent to the provider you choose	Çevirdiğiniz metin seçtiğiniz sağlayıcıya gönderilir
+Who translates, and what happens to what you copied	Kim çeviriyor ve kopyaladığınız metne ne oluyor
+Provider	Sağlayıcı
+What you translate is sent there	Çevirdiğiniz metin oraya gönderilir
+Your key	Anahtarınız
+From your own Google or DeepL account	Kendi Google veya DeepL hesabınızdan
+MyMemory needs no key.	MyMemory için anahtar gerekmez.
+In Google Cloud, turn on the Cloud Translation API, create an API key and copy it.	Google Cloud'da Cloud Translation API'yi açın, bir API anahtarı oluşturup kopyalayın.
+With a DeepL API account, free or paid, create a key and copy it.	Ücretsiz veya ücretli bir DeepL API hesabında anahtar oluşturup kopyalayın.
+Get a key	Anahtar al
+Paste key	Anahtarı yapıştır
+Key saved, encrypted for your Windows account	Anahtar kaydedildi, Windows hesabınız için şifrelendi
+No key yet	Henüz anahtar yok
+The clipboard has no key.	Panoda anahtar yok.
+The key couldn't be saved.	Anahtar kaydedilemedi.
+Sent to {}: write nothing private	{} hizmetine gönderilir: özel bir şey yazmayın
+The provider's limit is reached	Sağlayıcının sınırına ulaşıldı
+Add your key in Settings > Translator	Ayarlar > Çevirmen bölümünde anahtarınızı ekleyin
+The provider refused your key	Sağlayıcı anahtarınızı reddetti

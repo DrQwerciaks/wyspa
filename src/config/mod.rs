@@ -471,6 +471,70 @@ impl Default for CalendarCfg {
     }
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct TranslateCfg {
+    pub provider: TranslateBy,
+    /// What the tab does with the clipboard's text as it opens.
+    pub clipboard: TakeCopied,
+}
+
+/// Who translates.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TranslateBy {
+    /// Free and without a key.
+    #[default]
+    MyMemory,
+    /// Google and DeepL: with the user's own key.
+    Google,
+    DeepL,
+}
+
+impl TranslateBy {
+    pub fn name(self) -> &'static str {
+        match self {
+            TranslateBy::MyMemory => "mymemory",
+            TranslateBy::Google => "google",
+            TranslateBy::DeepL => "deepl",
+        }
+    }
+
+    /// As it is shown; a name, so in no other language.
+    pub fn shown(self) -> &'static str {
+        match self {
+            TranslateBy::MyMemory => "MyMemory",
+            TranslateBy::Google => "Google",
+            TranslateBy::DeepL => "DeepL",
+        }
+    }
+
+    pub fn needs_key(self) -> bool {
+        self != TranslateBy::MyMemory
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TakeCopied {
+    Off,
+    /// Put in, and sent only when asked to.
+    #[default]
+    Paste,
+    /// Put in and sent.
+    Translate,
+}
+
+impl TakeCopied {
+    pub fn name(self) -> &'static str {
+        match self {
+            TakeCopied::Off => "off",
+            TakeCopied::Paste => "paste",
+            TakeCopied::Translate => "translate",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ClipboardCfg {
@@ -956,6 +1020,7 @@ pub struct Config {
     pub popups: PopupsCfg,
     pub music: MusicCfg,
     pub calendar: CalendarCfg,
+    pub translate: TranslateCfg,
     pub clipboard: ClipboardCfg,
     pub notifications: NotificationsCfg,
     pub health: HealthCfg,
@@ -982,6 +1047,7 @@ impl Default for Config {
             popups: PopupsCfg::default(),
             music: MusicCfg::default(),
             calendar: CalendarCfg::default(),
+            translate: TranslateCfg::default(),
             clipboard: ClipboardCfg::default(),
             notifications: NotificationsCfg::default(),
             health: HealthCfg::default(),

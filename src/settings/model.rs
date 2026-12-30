@@ -14,7 +14,7 @@ fn panel_words(id: PanelId) -> &'static str {
     match id {
         PanelId::ScreenTime => k!("Off: nothing is counted. It never leaves your PC."),
         PanelId::Terminal => k!("Commands run with your account's rights"),
-        PanelId::Translate => k!("What you translate is sent to MyMemory, which keeps it"),
+        PanelId::Translate => k!("What you translate is sent to the provider you choose"),
         _ => "",
     }
 }
@@ -66,6 +66,8 @@ pub enum Control {
     Support,
     /// Calendars followed by their link, and how to add one.
     Calendars,
+    /// The key for the translator's provider.
+    TranslateKey,
     /// The AI tab's assistants, each shown or hidden; the user's own with × (#27).
     AiAssistants,
     /// Assistants found on this PC, and Paste link.
@@ -138,6 +140,7 @@ impl Control {
                 | Control::Updates
                 | Control::Support
                 | Control::Calendars
+                | Control::TranslateKey
                 | Control::Language
                 | Control::AiAssistants
                 | Control::AiAdd
@@ -701,6 +704,35 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Keep password copies"), k!("Hidden on screen and encrypted for your Windows account"), toggle("clipboard", "capture_private", |c| c.clipboard.capture_private)),
                 row(k!("Items to keep"), k!("Pinned items are always kept"), slider("clipboard", "max_items", 20.0, 500.0, 10.0, "", |c| c.clipboard.max_items as f32)),
                 row(k!("Apps not kept"), k!("Their copies stay out of the history"), Control::Skipped),
+            ],
+        },
+        Page {
+            title: k!("Translator"),
+            glyph: '\u{E774}',
+            subtitle: k!("Who translates, and what happens to what you copied"),
+            colour: Rgba(0x2F, 0x7D, 0xE1, 0xFF),
+            rows: vec![
+                row(
+                    k!("Provider"),
+                    k!("What you translate is sent there"),
+                    Control::Choice {
+                        table: "translate",
+                        key: "provider",
+                        options: &[("mymemory", "MyMemory"), ("google", "Google"), ("deepl", "DeepL")],
+                        get: |c| c.translate.provider.name(),
+                    },
+                ),
+                row(k!("Your key"), k!("From your own Google or DeepL account"), Control::TranslateKey),
+                row(
+                    k!("Text you copied"),
+                    k!("When the Translator tab opens"),
+                    Control::Choice {
+                        table: "translate",
+                        key: "clipboard",
+                        options: &[("off", k!("Off")), ("paste", k!("Paste")), ("translate", k!("Paste and translate"))],
+                        get: |c| c.translate.clipboard.name(),
+                    },
+                ),
             ],
         },
         Page {
