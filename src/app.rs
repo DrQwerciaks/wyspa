@@ -105,6 +105,9 @@ const TIMER_AREA: usize = 13;
 const TIMER_BACK: usize = 14;
 /// With `always_hide`: the island has closed, as far as one can see.
 const TIMER_GONE: usize = 15;
+/// Draws a notification on its way out, frame by frame.
+const TIMER_LEAVING: usize = 16;
+const FRAME_MS: u32 = 15;
 const AREA_AGAIN_MS: u32 = 400;
 /// Room between a bar along the top and the island below it (DIP): more
 /// than a dock grows under the pointer.
@@ -1001,13 +1004,36 @@ impl App {
     fn press_popup(&mut self, a: NotifAction) {
         self.tell_notifications(a);
         let now = Self::now_ms();
-        if !matches!(a, NotifAction::Press(_, Ctl::Button(_))) {
-            self.popups.hold(now, IN_USE_MS);
-            return self.show_current_popup();
+        self.popups.hold(now, IN_USE_MS);
+        if matches!(a, NotifAction::Press(_, Ctl::Button(_))) {
+            // The island doesn't open under the pointer that pressed it.
+            self.dwell.block_until_leave();
         }
-        self.popups.done(now);
-        // The island doesn't open under the pointer that pressed it.
-        self.dwell.block_until_leave();
+        self.show_current_popup();
+    }
+
+    /// A frame of a notification leaving after its button was pressed: once
+    /// it is gone it is taken away, and the next popup comes.
+    fn on_leaving(&mut self) {
+        let now = Self::now_ms();
+        let mut popup_done = false;
+        for id in controls::gone(now) {
+            self.tell_notifications(NotifAction::Gone(id));
+            // (also with the tab switched off meanwhile)
+            controls::forget(id);
+            if matches!(self.popups.current(now), Some(PopupKind::Notification { id: shown, .. }) if *shown == id) {
+                self.popups.done(now);
+                popup_done = true;
+            }
+        }
+        if !controls::any_leaving() {
+            unsafe {
+                let _ = KillTimer(Some(self.hwnd()), TIMER_LEAVING);
+            }
+        }
+        if !popup_done || !self.size.is_popup() {
+            return self.redraw();
+        }
         if self.popups.current(now).is_some() {
             return self.show_current_popup();
         }
@@ -1391,6 +1417,11 @@ impl App {
 
     /// Redraws the content surface for the current state.
     fn redraw(&mut self) {
+        if controls::any_leaving() {
+            unsafe {
+                SetTimer(Some(self.hwnd()), TIMER_LEAVING, FRAME_MS, None);
+            }
+        }
         let theme = self.cfg.current.active_theme().clone();
         let (cw, ch) = island_size_dip(&self.island(), self.size);
         // Draw inside the body: a hanging notch's shoulders take the outer columns.
@@ -2888,6 +2919,10 @@ impl App {
                 self.on_poll();
                 Some(LRESULT(0))
             }
+            WM_TIMER if wparam.0 == TIMER_LEAVING => {
+                self.on_leaving();
+                Some(LRESULT(0))
+            }
             WM_TIMER if wparam.0 == TIMER_POPUP => {
                 self.show_current_popup();
                 Some(LRESULT(0))
@@ -2913,6 +2948,10 @@ impl App {
                 let (x, y) = self.dip_from_lparam(lparam);
                 if let Some(Action::Notif(a)) = hit_test(&self.hits, x, y).map(|h| h.action.clone()) {
                     self.press_popup(a);
+                    return Some(LRESULT(0));
+                }
+                // Nothing more to do with one on its way out.
+                if matches!(self.popups.current(Self::now_ms()), Some(PopupKind::Notification { id, .. }) if controls::leaving(*id, 0).is_some()) {
                     return Some(LRESULT(0));
                 }
                 // A notification goes where its app said, not only to the app.

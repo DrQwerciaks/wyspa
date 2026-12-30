@@ -274,6 +274,22 @@ fn draw_small(p: &mut Painter, r: RectF, c: &PopupContent) {
 
 /// Draws a popup filling `r` (the island at the popup's size).
 pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>) {
+    // One whose button was pressed slides away.
+    let leaving = match k {
+        PopupKind::Notification { id, .. } => controls::leaving(*id, crate::clipboard::panel::tick_ms()),
+        _ => None,
+    };
+    match leaving {
+        Some(l) if l.gone > 0.0 => {
+            p.push_fade(1.0 - l.gone);
+            draw_whole(p, RectF { x: r.x + l.gone * r.w * 0.25, ..r }, k, hits);
+            p.pop_fade();
+        }
+        _ => draw_whole(p, r, k, hits),
+    }
+}
+
+fn draw_whole(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>) {
     let c = popup_content(k);
     if k.size() == SizeClass::Level {
         return draw_small(p, r, &c);
