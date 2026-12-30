@@ -176,6 +176,14 @@ pub struct StripIndicator {
     pub color: Rgba,
 }
 
+/// The menu of a right click on text.
+pub enum TextMenu {
+    /// In text that is written in, which now has the keyboard.
+    Edit,
+    /// On text that is only read: Copy, which does this.
+    Copy(Action),
+}
+
 /// One tab of the expanded island. Bool returns mean "needs redraw".
 pub trait Panel {
     fn id(&self) -> PanelId;
@@ -227,10 +235,10 @@ pub trait Panel {
             f.drag(x, y);
         }
     }
-    /// The right button over a point of the island; true: it is in text
-    /// that now has the keyboard, and the menu for text is shown.
-    fn menu_at(&mut self, _x: f32, _y: f32, _ctx: &mut Ctx) -> bool {
-        false
+    /// The right button over a point of the island: the menu to show for
+    /// what is there, if it is text.
+    fn menu_at(&mut self, _x: f32, _y: f32, _ctx: &mut Ctx) -> Option<TextMenu> {
+        None
     }
     /// Whether a point of the island is in text to write or select (what
     /// `on_press` takes): the mouse shows the text cursor there.

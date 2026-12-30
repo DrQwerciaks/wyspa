@@ -108,6 +108,8 @@ restarts Explorer instead of closing it.
 
 0.3.13, mostly IAmSympathy's: things on the island move instead of popping, Always hide opens only from the screen's edge, and notifications and timers really show over games. The Translator gets a menu on the right button, translates after you stop typing, and offers what you copied.
 
+0.3.14, mostly IAmSympathy's: with Every screen on, notifications and popups show on all of them; the Translator can use Google or DeepL with your own key, has a settings page, and translates what you paste; the right button on a translation offers Copy.
+
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.
 

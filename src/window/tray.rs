@@ -108,11 +108,13 @@ impl Tray {
     }
 
     /// The menu for text, at the cursor: the key that does what was chosen.
-    pub fn show_text_menu(&self, dark: bool) -> Option<char> {
+    pub fn show_text_menu(&self, edit: bool, dark: bool) -> Option<char> {
         theme_menus(dark);
         let items = [(k!("Cut"), '\u{18}'), (k!("Copy"), '\u{3}'), (k!("Paste"), '\u{16}'), (k!("Select all"), '\u{1}')];
         unsafe {
             let menu = CreatePopupMenu().ok()?;
+            // Text that is only read has Copy alone.
+            let items: &[_] = if edit { &items } else { &items[1..2] };
             for (i, (label, _)) in items.iter().enumerate() {
                 let _ = AppendMenuW(menu, MF_STRING, i + 1, &HSTRING::from(tr(label)));
             }

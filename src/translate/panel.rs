@@ -12,7 +12,7 @@ use crate::i18n::{current, tr, trf};
 use crate::kept;
 use crate::layout::RectF;
 use crate::log;
-use crate::panels::{Ctx, Panel, PanelId};
+use crate::panels::{Ctx, Panel, PanelId, TextMenu};
 use crate::ui::confirm::DANGER;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
@@ -385,12 +385,15 @@ impl Panel for TranslatePanel {
         meant
     }
 
-    fn menu_at(&mut self, x: f32, y: f32, ctx: &mut Ctx) -> bool {
+    fn menu_at(&mut self, x: f32, y: f32, ctx: &mut Ctx) -> Option<TextMenu> {
+        if self.result.contains(x, y) && self.state == State::Done {
+            return Some(TextMenu::Copy(Action::Translate(TranslateAction::Copy)));
+        }
         if !self.input.contains(x, y) {
-            return false;
+            return None;
         }
         self.input.keys.focus(ctx.hwnd);
-        true
+        Some(TextMenu::Edit)
     }
 
     fn tick_ms(&self) -> Option<u32> {

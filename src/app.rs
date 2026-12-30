@@ -32,7 +32,7 @@ use crate::monitors::{self, MonitorInfo};
 
 use crate::music::ears::Ears;
 use crate::music::panel::MusicPanel;
-use crate::panels::{Ctx, Panel, PanelId, panel_order};
+use crate::panels::{Ctx, Panel, PanelId, TextMenu, panel_order};
 use crate::notifications::activate;
 use crate::notifications::controls::{self, Ctl};
 use crate::notifications::panel::NotifAction;
@@ -2670,10 +2670,16 @@ impl App {
 
     /// Cut, copy and paste for the text the panel has the keyboard in; what
     /// is chosen arrives there as its keys would.
-    fn show_text_menu(&mut self) {
+    fn show_text_menu(&mut self, menu: TextMenu) {
         self.redraw();
-        if let Some(c) = self.tray.show_text_menu(crate::window::tray::wants_dark_menu(self.cfg.current.active_theme())) {
-            self.with_active(|p, ctx| p.on_char(c, ctx));
+        let edit = matches!(menu, TextMenu::Edit);
+        if let Some(c) = self.tray.show_text_menu(edit, crate::window::tray::wants_dark_menu(self.cfg.current.active_theme())) {
+            match menu {
+                TextMenu::Edit => {
+                    self.with_active(|p, ctx| p.on_char(c, ctx));
+                }
+                TextMenu::Copy(action) => self.panel_action(&action),
+            }
             self.redraw();
         }
     }
@@ -3236,10 +3242,10 @@ impl App {
             // The tray icon's menu, also when that icon is hidden (#22).
             WM_RBUTTONUP => {
                 let (x, y) = self.dip_from_lparam(lparam);
-                if self.size == SizeClass::Expanded && self.with_active(|p, ctx| p.menu_at(x, y, ctx)) {
-                    self.show_text_menu();
-                } else {
-                    self.show_app_menu();
+                let text = if self.size == SizeClass::Expanded { self.with_active(|p, ctx| p.menu_at(x, y, ctx)) } else { None };
+                match text {
+                    Some(menu) => self.show_text_menu(menu),
+                    None => self.show_app_menu(),
                 }
                 Some(LRESULT(0))
             }
