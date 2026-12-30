@@ -3,9 +3,9 @@
 //! Windows' web cache; what is kept, the callers keep in the data folder.
 
 use windows::Foundation::Uri;
-use windows::Storage::Streams::{DataReader, InputStreamOptions};
+use windows::Storage::Streams::{DataReader, InputStreamOptions, UnicodeEncoding};
 use windows::Web::Http::Filters::{HttpBaseProtocolFilter, HttpCacheReadBehavior, HttpCacheWriteBehavior, HttpCookieUsageBehavior};
-use windows::Web::Http::{HttpClient, HttpCompletionOption, HttpResponseMessage};
+use windows::Web::Http::{HttpClient, HttpCompletionOption, HttpMethod, HttpRequestMessage, HttpResponseMessage, HttpStringContent};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::core::{HSTRING, Result};
 
@@ -51,6 +51,18 @@ impl Net {
         }
         let body = resp.Content()?.ReadAsStringAsync()?.join()?;
         Ok(serde_json::from_str(&body.to_string_lossy()).ok())
+    }
+
+    /// Sends `body` as JSON with one more header; the answer's status and
+    /// its JSON, whatever the status is.
+    pub fn post_json(&self, url: &str, (header, value): (&str, &str), body: &serde_json::Value) -> Result<(i32, serde_json::Value)> {
+        let content = HttpStringContent::CreateFromStringWithEncodingAndMediaType(&HSTRING::from(body.to_string()), UnicodeEncoding::Utf8, &HSTRING::from("application/json"))?;
+        let ask = HttpRequestMessage::Create(&HttpMethod::Post()?, &Uri::CreateUri(&HSTRING::from(url))?)?;
+        ask.SetContent(&content)?;
+        ask.Headers()?.TryAppendWithoutValidation(&HSTRING::from(header), &HSTRING::from(value))?;
+        let resp = self.0.SendRequestAsync(&ask)?.join()?;
+        let said = resp.Content()?.ReadAsStringAsync()?.join()?;
+        Ok((resp.StatusCode()?.0, serde_json::from_str(&said.to_string_lossy()).unwrap_or_default()))
     }
 
     pub fn json(&self, url: &str) -> Result<Option<serde_json::Value>> {

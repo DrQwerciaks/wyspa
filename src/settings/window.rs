@@ -35,6 +35,7 @@ use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Result, w};
 
 use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
+use super::translator::{self, KeyHit};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
 use crate::music::sites::{self, Paste};
@@ -117,12 +118,13 @@ enum Hit {
     InstallUpdate,
     Cal(CalHit),
     Apps(AppsHit),
+    Key(KeyHit),
 }
 
 impl Hit {
     /// Takes something off a list: only a second click does it.
     fn removes(&self) -> bool {
-        matches!(self, Hit::Unmute(_) | Hit::Unskip(_) | Hit::Cal(CalHit::Remove(_)) | Hit::Apps(AppsHit::Remove(_) | AppsHit::RemoveSite(_)))
+        matches!(self, Hit::Unmute(_) | Hit::Unskip(_) | Hit::Cal(CalHit::Remove(_)) | Hit::Key(KeyHit::Remove(_)) | Hit::Apps(AppsHit::Remove(_) | AppsHit::RemoveSite(_)))
     }
 }
 
@@ -636,7 +638,10 @@ impl Win {
                 self.start_slide(t, k, on);
                 self.write(t, k, &on.to_string());
             }
-            Hit::Choice(t, k, v) => self.write(t, k, &toml_string(v)),
+            Hit::Choice(t, k, v) => {
+                self.view.apps_said = None;
+                self.write(t, k, &toml_string(v));
+            }
             Hit::Tempo(i) => {
                 let keys = tempo_keys(i);
                 self.write_all("island", &keys.each_ref().map(|(k, v)| (*k, v.as_str())));
@@ -672,6 +677,7 @@ impl Win {
             }
             Hit::Cal(h) => self.on_calendar(h),
             Hit::Apps(h) => self.on_apps(h),
+            Hit::Key(h) => self.on_key_row(h),
         }
         self.redraw();
     }
@@ -793,6 +799,25 @@ impl Win {
                     Paste::Full => self.view.apps_said = Some(k!("The list is full: take one off first.")),
                     Paste::NotALink => self.view.apps_said = Some(k!("The clipboard has no website link.")),
                 }
+            }
+        }
+    }
+
+    fn on_key_row(&mut self, h: KeyHit) {
+        self.view.apps_said = None;
+        match h {
+            KeyHit::Open(by) => shell_open(translator::page(by)),
+            KeyHit::Paste(by) => {
+                // Only on a press: the clipboard is read once and kept sealed.
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                match crate::translate::keys::from_paste(&text) {
+                    Some(key) if crate::translate::keys::set(by, Some(key)) => {}
+                    Some(_) => self.view.apps_said = Some(k!("The key couldn't be saved.")),
+                    None => self.view.apps_said = Some(k!("The clipboard has no key.")),
+                }
+            }
+            KeyHit::Remove(by) => {
+                crate::translate::keys::set(by, None);
             }
         }
     }
@@ -934,8 +959,10 @@ impl View {
 
     fn draw_sidebar(&self, p: &mut Painter, hits: &mut Vec<(RectF, Hit)>) {
         draw_brand(p);
+        // Closer together in a low window, so that all of them show.
+        let step = ((self.size.1 - NAV_TOP - NAV_X) / self.pages.len() as f32).min(NAV_STEP);
         for (i, page) in self.pages.iter().enumerate() {
-            let r = RectF { x: NAV_X, y: NAV_TOP + i as f32 * NAV_STEP, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H };
+            let r = RectF { x: NAV_X, y: NAV_TOP + i as f32 * step, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H - NAV_STEP + step };
             self.draw_nav(p, r, page, i == self.page);
             hits.push((r, Hit::Nav(i)));
         }
@@ -1143,6 +1170,12 @@ impl View {
                 let asked = (0..crate::calendar::feeds::feeds().len()).find(|i| self.confirm.asks(&Hit::Cal(CalHit::Remove(*i))));
                 calendars::draw(p, &self.ptr, r, self.provider, asked, &mut cal);
                 hits.extend(cal.into_iter().map(|(r, h)| (r, Hit::Cal(h))));
+            }
+            Control::TranslateKey => {
+                let by = self.cfg.translate.provider;
+                let mut got = Vec::new();
+                translator::draw(p, &self.ptr, r, by, self.confirm.asks(&Hit::Key(KeyHit::Remove(by))), self.apps_said.map(tr), &mut got);
+                hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Key(h))));
             }
             Control::AiAssistants | Control::AiAdd | Control::Player | Control::Sites => {
                 let mut got = Vec::new();
@@ -1400,6 +1433,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::Updates => 112.0,
         Control::Support => support_height(w),
         Control::Calendars => calendars::height(feeds::feeds().len()),
+        Control::TranslateKey => translator::height(cfg.translate.provider),
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
         _ => ROW_DESC_H,
@@ -1757,6 +1791,31 @@ mod tests {
         narrow.size = (MIN_W, MIN_H - 32.0);
         let mut hits = Vec::new();
         crate::ui::painter::shot::take("settings-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| narrow.draw(p, true, &mut hits));
+    }
+
+    #[test]
+    fn every_page_is_in_the_sidebar_of_the_lowest_window() {
+        let mut v = view("General", Pointer::default());
+        v.size = (MIN_W, MIN_H - 32.0);
+        let last = drawn("settings-any", &v).into_iter().filter(|(_, h)| matches!(h, Hit::Nav(_))).map(|(r, _)| r).last().expect("pages");
+        assert!(last.y + last.h <= v.size.1 && last.h >= 20.0, "{last:?}");
+    }
+
+    /// Run alone with NP_SHOTS set: it changes the app's language.
+    #[test]
+    #[ignore = "pictures to look at"]
+    fn picture_settings_translator() {
+        use crate::config::TranslateBy;
+        use crate::i18n::{Lang, set};
+        for (lang, name) in [(Lang::Fr, "fr"), (Lang::De, "de"), (Lang::Hi, "hi"), (Lang::Ru, "ru")] {
+            set(lang);
+            for by in [TranslateBy::MyMemory, TranslateBy::Google, TranslateBy::DeepL] {
+                let mut v = view("Translator", Pointer::default());
+                v.cfg.translate.provider = by;
+                drawn(&format!("settings-translator-{name}-{}", by.name()), &v);
+            }
+        }
+        set(Lang::En);
     }
 
     #[test]

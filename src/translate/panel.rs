@@ -3,12 +3,12 @@
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
 
-use super::{MOST_BYTES, TARGETS, Trouble, fetch, usual_target};
+use super::{TARGETS, Trouble, fetch, most_bytes, usual_target};
 use crate::clipboard::panel::tick_ms;
 use crate::clipboard::watch::{self, Captured, Payload};
-use crate::config::{TakeCopied, data_dir};
+use crate::config::{TakeCopied, TranslateBy, data_dir};
 use crate::events::{AppEvent, EventSender};
-use crate::i18n::{current, tr};
+use crate::i18n::{current, tr, trf};
 use crate::kept;
 use crate::layout::RectF;
 use crate::log;
@@ -56,6 +56,8 @@ pub struct TranslatePanel {
     /// The language chosen; `None` until the tab is first opened.
     to: Option<&'static str>,
     state: State,
+    /// Who translates, as set when the tab was opened.
+    by: TranslateBy,
     /// Which request is waited for: older answers are dropped.
     run: u64,
     copied: bool,
@@ -81,6 +83,7 @@ impl Default for TranslatePanel {
             output: TextBox::reading(),
             to: None,
             state: State::default(),
+            by: TranslateBy::default(),
             run: 0,
             copied: false,
             over_output: false,
@@ -105,7 +108,7 @@ impl TranslatePanel {
 
     /// What would be sent; `None` when there is nothing, or too much.
     fn to_send(&self) -> Option<&str> {
-        Some(self.input.text().trim()).filter(|t| !t.is_empty() && t.len() <= MOST_BYTES)
+        Some(self.input.text().trim()).filter(|t| !t.is_empty() && t.len() <= most_bytes(self.by))
     }
 
     fn go(&mut self, tx: &EventSender) {
@@ -119,7 +122,7 @@ impl TranslatePanel {
         self.copied = false;
         self.output.set("");
         self.sent = text.clone();
-        fetch(self.run, text, self.to(), tx.clone());
+        fetch(self.run, self.by, text, self.to(), tx.clone());
     }
 
     /// What was translated is not what is written now: it goes away, and an
@@ -168,7 +171,7 @@ impl TranslatePanel {
         let text = clip.replace("\r\n", "\n");
         let text = text.trim();
         let own = !self.input.text().is_empty() && self.input.text() != self.seen && self.state != State::Done;
-        if own || text.is_empty() || text.len() > MOST_BYTES || text == self.seen {
+        if own || text.is_empty() || text.len() > most_bytes(self.by) || text == self.seen {
             return false;
         }
         self.seen = text.to_string();
@@ -250,6 +253,9 @@ impl TranslatePanel {
             State::Idle => Some((tr("The translation shows here"), theme.subtext)),
             State::Waiting => Some((tr("Translating…"), theme.subtext)),
             State::Trouble(Trouble::Limit) => Some((tr("Today's free limit is used up"), DANGER)),
+            State::Trouble(Trouble::KeyLimit) => Some((tr("The provider's limit is reached"), DANGER)),
+            State::Trouble(Trouble::NoKey) => Some((tr("Add your key in Settings > Translator"), DANGER)),
+            State::Trouble(Trouble::Refused) => Some((tr("The provider refused your key"), DANGER)),
             State::Trouble(Trouble::Failed) => Some((tr("Couldn't translate"), DANGER)),
             State::Done => None,
         };
@@ -275,6 +281,13 @@ impl Panel for TranslatePanel {
         if self.to.is_none() {
             let kept = kept::load::<String>(&data_dir().join("translate.json"));
             self.to = TARGETS.iter().map(|t| t.0).find(|c| *c == kept);
+        }
+        if self.by != ctx.cfg.translate.provider {
+            self.by = ctx.cfg.translate.provider;
+            // The other one's trouble; its translations stay.
+            if matches!(self.state, State::Trouble(_)) {
+                self.forget();
+            }
         }
         // Never what a password manager marked as private.
         let take = ctx.cfg.translate.clipboard;
@@ -311,11 +324,16 @@ impl Panel for TranslatePanel {
         // Always on show: what is written here leaves this PC.
         let note = RectF { y: area.y + area.h - NOTE_H, h: NOTE_H, ..area };
         let small = TextStyle { size: 10.5, color: theme.subtext, ..TextStyle::default() };
-        p.text(tr("Sent to MyMemory, which keeps it: write nothing private"), RectF { w: note.w - 70.0, ..note }, &small);
+        let whom = match self.by {
+            TranslateBy::MyMemory => tr("Sent to MyMemory, which keeps it: write nothing private").to_string(),
+            by => trf("Sent to {}: write nothing private", &[&by.shown()]),
+        };
+        p.text(&whom, RectF { w: note.w - 70.0, ..note }, &small);
         let bytes = self.input.text().trim().len();
         if bytes > 0 {
-            let color = if bytes > MOST_BYTES { DANGER } else { theme.subtext };
-            p.text(&format!("{bytes} / {MOST_BYTES}"), note, &TextStyle { color, align: Align::Right, ..small });
+            let most = most_bytes(self.by);
+            let color = if bytes > most { DANGER } else { theme.subtext };
+            p.text(&format!("{bytes} / {most}"), note, &TextStyle { color, align: Align::Right, ..small });
         }
     }
 
@@ -423,7 +441,7 @@ mod tests {
         assert_eq!(t.to_send(), None);
         t.input.set("  hello  ");
         assert_eq!(t.to_send(), Some("hello"));
-        t.input.set(&"ż".repeat(MOST_BYTES / 2 + 1));
+        t.input.set(&"ż".repeat(500 / 2 + 1));
         assert_eq!(t.to_send(), None);
     }
 
@@ -496,7 +514,7 @@ mod tests {
         assert_eq!(t.due, None, "still only offered");
         t.opened(Some("second"), true, 5);
         assert_eq!((t.input.text(), t.due), ("second", Some(5)));
-        let long = "x".repeat(MOST_BYTES + 1);
+        let long = "x".repeat(501);
         t.opened(Some(&long), true, 5);
         assert_eq!(t.input.text(), "second", "too long to send");
     }

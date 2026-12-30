@@ -782,7 +782,6 @@ Today's free limit is used up	오늘의 무료 한도를 다 썼습니다
 Translate	번역
 Translating…	번역 중…
 Translator	번역기
-What you translate is sent to MyMemory, which keeps it	번역하는 글은 MyMemory로 전송되어 보관됩니다
 Write or paste a short text, then Enter	짧은 글을 쓰거나 붙여넣고 Enter
 Cut	잘라내기
 Paste	붙여넣기
@@ -790,3 +789,22 @@ Select all	모두 선택
 Text you copied	복사한 글
 When the Translator tab opens	번역기 탭을 열 때
 Paste and translate	붙여넣고 번역
+What you translate is sent to the provider you choose	번역하는 글은 선택한 제공업체로 전송됩니다
+Who translates, and what happens to what you copied	누가 번역하는지, 복사한 글을 어떻게 할지
+Provider	제공업체
+What you translate is sent there	번역하는 글이 이곳으로 전송됩니다
+Your key	내 키
+From your own Google or DeepL account	본인의 Google 또는 DeepL 계정에서
+MyMemory needs no key.	MyMemory는 키가 필요 없습니다.
+In Google Cloud, turn on the Cloud Translation API, create an API key and copy it.	Google Cloud에서 Cloud Translation API를 켜고 API 키를 만들어 복사하세요.
+With a DeepL API account, free or paid, create a key and copy it.	무료 또는 유료 DeepL API 계정에서 키를 만들어 복사하세요.
+Get a key	키 받기
+Paste key	키 붙여넣기
+Key saved, encrypted for your Windows account	키 저장됨, Windows 계정용으로 암호화됨
+No key yet	아직 키가 없습니다
+The clipboard has no key.	클립보드에 키가 없습니다.
+The key couldn't be saved.	키를 저장할 수 없습니다.
+Sent to {}: write nothing private	{}(으)로 전송됩니다. 사적인 내용은 쓰지 마세요
+The provider's limit is reached	제공업체의 한도에 도달했습니다
+Add your key in Settings > Translator	설정 > 번역기에서 키를 추가하세요
+The provider refused your key	제공업체가 키를 거부했습니다

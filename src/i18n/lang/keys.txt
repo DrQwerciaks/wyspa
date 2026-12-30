@@ -17,6 +17,7 @@ Add a reminder, e.g. Meeting 15:30
 Add a task, e.g. Pay rent friday
 Add a time, like 6pm or tomorrow
 Add alarm
+Add your key in Settings > Translator
 Add your own
 Airplane mode
 Alarm
@@ -191,6 +192,7 @@ Found 1 event in {} ✓
 Found {} events in {} ✓
 From any app, games too
 From the section you switch "Daily" on for in the Wallpapers tab
+From your own Google or DeepL account
 Full over maximised windows
 Full width
 GPU
@@ -200,6 +202,7 @@ Gap from edge
 Gap from top
 General
 Get LibreOffice
+Get a key
 Get some rest for tomorrow
 Get up and stretch a little
 Getting today's pictures…
@@ -233,6 +236,7 @@ Icons grow under the pointer
 Ideas and testing: {}
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
+In Google Cloud, turn on the Cloud Translation API, create an API key and copy it.
 In {} days
 Insert
 Install and restart
@@ -255,6 +259,7 @@ Keep pill
 Keep room for the island
 Keep what you copy
 Kept in the Tools tab
+Key saved, encrypted for your Windows account
 Key to open the island
 Keyboard language
 Language
@@ -320,6 +325,7 @@ Music on the closed island
 Music websites
 Muted
 Muted apps
+MyMemory needs no key.
 NET
 Name
 Narrator
@@ -345,6 +351,7 @@ No Wi-Fi adapter
 No alarms yet
 No app is playing sound
 No app matches
+No key yet
 No lyrics for this track
 No matches
 No more fit
@@ -430,6 +437,7 @@ Paired
 Partly cloudy
 Paste
 Paste and translate
+Paste key
 Paste link
 Paste on click
 Pause notch
@@ -453,6 +461,7 @@ Printers and scanners
 Privacy and security
 Project
 Project page
+Provider
 Push the pointer against the edge to bring the dock back
 Quick
 Quick Controls
@@ -502,6 +511,7 @@ Seconds
 Secured
 Select all
 Sent to MyMemory, which keeps it: write nothing private
+Sent to {}: write nothing private
 Set up
 Sets the three below at once
 Setting up
@@ -586,16 +596,20 @@ That time is over
 The AI tab is full: hide one to add another.
 The Windows logo in your accent colour, or in Windows' blue
 The busiest apps in the Task Manager tab; by name it lists them all
+The clipboard has no key.
 The clipboard has no link or program path.
 The clipboard has no website link.
 The closed island stays a thin line; hover it to see the music
 The dock sits in the middle of this edge
+The key couldn't be saved.
 The last ones show here
 The link didn't answer: check the internet connection, or copy it again.
 The list is full: take one off first.
 The notch already shows the time when nothing is playing
 The one playing
 The picture service didn't answer
+The provider refused your key
+The provider's limit is reached
 The shelf is full
 The time and temperature in other cities show here
 The translation shows here
@@ -687,7 +701,8 @@ What the closed island shows
 What the commands in the Terminal tab run in
 What the island shows while music plays
 What you copy, kept for later
-What you translate is sent to MyMemory, which keeps it
+What you translate is sent there
+What you translate is sent to the provider you choose
 Whatever you start shows up here
 When nothing is playing
 When several apps have music, the island shows this one
@@ -698,6 +713,7 @@ Which assistants the AI tab shows
 Which monitor shows the island
 Which tabs the open island has, and their options
 While something plays
+Who translates, and what happens to what you copied
 Wi-Fi
 Wi-Fi is off
 Wi-Fi or cable; a click shows how fast it is
@@ -733,6 +749,7 @@ Windows' search isn't running, so files are left out
 Wired
 With Auto-hide off: maximised windows fill the screen
 With Auto-hide on
+With a DeepL API account, free or paid, create a key and copy it.
 With more than one screen
 With only music, these show from a browser; click to turn one off or on
 Without it, right-click the island for Settings and Quit
@@ -746,6 +763,7 @@ Yesterday
 You're all caught up
 Your calendars
 Your info
+Your key
 Your {} minute timer
 Yours
 admin

@@ -782,7 +782,6 @@ Today's free limit is used up	今日の無料分を使い切りました
 Translate	翻訳する
 Translating…	翻訳中…
 Translator	翻訳
-What you translate is sent to MyMemory, which keeps it	翻訳する文章は MyMemory に送られ、保存されます
 Write or paste a short text, then Enter	短い文章を入力か貼り付けて Enter
 Cut	切り取り
 Paste	貼り付け
@@ -790,3 +789,22 @@ Select all	すべて選択
 Text you copied	コピーした文章
 When the Translator tab opens	翻訳タブを開いたとき
 Paste and translate	貼り付けて翻訳
+What you translate is sent to the provider you choose	翻訳する文章は、選んだ提供元に送られます
+Who translates, and what happens to what you copied	翻訳の提供元と、コピーした文章の扱い
+Provider	提供元
+What you translate is sent there	翻訳する文章はここに送られます
+Your key	あなたのキー
+From your own Google or DeepL account	ご自身の Google または DeepL アカウントのもの
+MyMemory needs no key.	MyMemory にキーは必要ありません。
+In Google Cloud, turn on the Cloud Translation API, create an API key and copy it.	Google Cloud で Cloud Translation API を有効にし、API キーを作成してコピーします。
+With a DeepL API account, free or paid, create a key and copy it.	DeepL API アカウント（無料または有料）でキーを作成してコピーします。
+Get a key	キーを取得
+Paste key	キーを貼り付け
+Key saved, encrypted for your Windows account	キーを保存しました（Windows アカウント用に暗号化）
+No key yet	キーはまだありません
+The clipboard has no key.	クリップボードにキーがありません。
+The key couldn't be saved.	キーを保存できませんでした。
+Sent to {}: write nothing private	{} に送られます。個人的なことは書かないでください
+The provider's limit is reached	提供元の上限に達しました
+Add your key in Settings > Translator	設定 > 翻訳 でキーを追加してください
+The provider refused your key	提供元がキーを拒否しました

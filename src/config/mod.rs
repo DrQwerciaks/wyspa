@@ -474,8 +474,44 @@ impl Default for CalendarCfg {
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TranslateCfg {
+    pub provider: TranslateBy,
     /// What the tab does with the clipboard's text as it opens.
     pub clipboard: TakeCopied,
+}
+
+/// Who translates.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TranslateBy {
+    /// Free and without a key.
+    #[default]
+    MyMemory,
+    /// Google and DeepL: with the user's own key.
+    Google,
+    DeepL,
+}
+
+impl TranslateBy {
+    pub fn name(self) -> &'static str {
+        match self {
+            TranslateBy::MyMemory => "mymemory",
+            TranslateBy::Google => "google",
+            TranslateBy::DeepL => "deepl",
+        }
+    }
+
+    /// As it is shown; a name, so in no other language.
+    pub fn shown(self) -> &'static str {
+        match self {
+            TranslateBy::MyMemory => "MyMemory",
+            TranslateBy::Google => "Google",
+            TranslateBy::DeepL => "DeepL",
+        }
+    }
+
+    pub fn needs_key(self) -> bool {
+        self != TranslateBy::MyMemory
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]

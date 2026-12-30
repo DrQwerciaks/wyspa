@@ -782,7 +782,6 @@ Today's free limit is used up	Đã hết lượt miễn phí hôm nay
 Translate	Dịch
 Translating…	Đang dịch…
 Translator	Trình dịch
-What you translate is sent to MyMemory, which keeps it	Nội dung bạn dịch được gửi đến MyMemory và lưu ở đó
 Write or paste a short text, then Enter	Viết hoặc dán một đoạn ngắn rồi nhấn Enter
 Cut	Cắt
 Paste	Dán
@@ -790,3 +789,22 @@ Select all	Chọn tất cả
 Text you copied	Văn bản đã sao chép
 When the Translator tab opens	Khi mở thẻ Trình dịch
 Paste and translate	Dán và dịch
+What you translate is sent to the provider you choose	Nội dung bạn dịch được gửi đến nhà cung cấp bạn chọn
+Who translates, and what happens to what you copied	Ai dịch, và xử lý văn bản đã sao chép ra sao
+Provider	Nhà cung cấp
+What you translate is sent there	Nội dung bạn dịch được gửi đến đó
+Your key	Khóa của bạn
+From your own Google or DeepL account	Từ tài khoản Google hoặc DeepL của riêng bạn
+MyMemory needs no key.	MyMemory không cần khóa.
+In Google Cloud, turn on the Cloud Translation API, create an API key and copy it.	Trong Google Cloud, bật Cloud Translation API, tạo khóa API rồi sao chép.
+With a DeepL API account, free or paid, create a key and copy it.	Với tài khoản DeepL API, miễn phí hoặc trả phí, hãy tạo khóa rồi sao chép.
+Get a key	Lấy khóa
+Paste key	Dán khóa
+Key saved, encrypted for your Windows account	Đã lưu khóa, mã hóa cho tài khoản Windows của bạn
+No key yet	Chưa có khóa
+The clipboard has no key.	Không có khóa trong bảng nhớ tạm.
+The key couldn't be saved.	Không lưu được khóa.
+Sent to {}: write nothing private	Được gửi đến {}: đừng viết gì riêng tư
+The provider's limit is reached	Đã đạt giới hạn của nhà cung cấp
+Add your key in Settings > Translator	Thêm khóa trong Cài đặt > Trình dịch
+The provider refused your key	Nhà cung cấp đã từ chối khóa của bạn

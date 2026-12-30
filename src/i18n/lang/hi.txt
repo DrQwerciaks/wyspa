@@ -782,7 +782,6 @@ Today's free limit is used up	आज की मुफ़्त सीमा प�
 Translate	अनुवाद करें
 Translating…	अनुवाद हो रहा है…
 Translator	अनुवादक
-What you translate is sent to MyMemory, which keeps it	आप जो अनुवाद करते हैं वह MyMemory को भेजा और वहीं रखा जाता है
 Write or paste a short text, then Enter	छोटा पाठ लिखें या चिपकाएँ, फिर Enter
 Cut	काटें
 Paste	चिपकाएँ
@@ -790,3 +789,22 @@ Select all	सभी चुनें
 Text you copied	कॉपी किया गया टेक्स्ट
 When the Translator tab opens	अनुवादक टैब खुलने पर
 Paste and translate	चिपकाएँ और अनुवाद करें
+What you translate is sent to the provider you choose	आप जो अनुवाद करते हैं वह चुने गए प्रदाता को भेजा जाता है
+Who translates, and what happens to what you copied	अनुवाद कौन करता है, और कॉपी किए गए टेक्स्ट का क्या होता है
+Provider	प्रदाता
+What you translate is sent there	आप जो अनुवाद करते हैं वह वहीं भेजा जाता है
+Your key	आपकी कुंजी
+From your own Google or DeepL account	आपके अपने Google या DeepL खाते से
+MyMemory needs no key.	MyMemory को कुंजी नहीं चाहिए।
+In Google Cloud, turn on the Cloud Translation API, create an API key and copy it.	Google Cloud में Cloud Translation API चालू करें, API कुंजी बनाएँ और उसे कॉपी करें।
+With a DeepL API account, free or paid, create a key and copy it.	DeepL API खाते (मुफ़्त या सशुल्क) में कुंजी बनाएँ और उसे कॉपी करें।
+Get a key	कुंजी पाएँ
+Paste key	कुंजी चिपकाएँ
+Key saved, encrypted for your Windows account	कुंजी सहेजी गई, आपके Windows खाते के लिए एन्क्रिप्टेड
+No key yet	अभी कोई कुंजी नहीं
+The clipboard has no key.	क्लिपबोर्ड में कोई कुंजी नहीं है।
+The key couldn't be saved.	कुंजी सहेजी नहीं जा सकी।
+Sent to {}: write nothing private	{} को भेजा जाता है: कुछ भी निजी न लिखें
+The provider's limit is reached	प्रदाता की सीमा पूरी हो गई
+Add your key in Settings > Translator	सेटिंग्स > अनुवादक में अपनी कुंजी जोड़ें
+The provider refused your key	प्रदाता ने आपकी कुंजी अस्वीकार कर दी
