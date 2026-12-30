@@ -48,6 +48,15 @@ pub enum PopupKind {
 }
 
 impl PopupKind {
+    /// Tells one popup from another in its place; a level that moves is the
+    /// same one.
+    pub fn which(&self) -> u64 {
+        match self {
+            PopupKind::Notification { id, .. } => 1 << 32 | u64::from(*id),
+            _ => crate::ui::motion::key(std::mem::discriminant(self)) >> 32,
+        }
+    }
+
     /// How long this kind shows (ms); a health reminder has its own setting.
     pub fn duration(&self, times: &PopupsCfg) -> u64 {
         let seconds = match self {
@@ -281,9 +290,7 @@ pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>)
     };
     match leaving {
         Some(l) if l.gone > 0.0 => {
-            p.push_fade(1.0 - l.gone);
-            draw_whole(p, RectF { x: r.x + l.gone * r.w * 0.25, ..r }, k, hits);
-            p.pop_fade();
+            draw_whole(p, RectF { x: r.x + l.gone * r.w, ..r }, k, hits);
         }
         _ => draw_whole(p, r, k, hits),
     }

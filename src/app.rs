@@ -49,6 +49,7 @@ use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
+use crate::ui::motion;
 use crate::ui::field::Keyboard;
 use crate::ui::hit::{Action, HitRegion, cursor_of, drag_action, drag_out, hit_test};
 use crate::ui::cursor::{self, Cursor};
@@ -238,6 +239,12 @@ pub struct App {
     /// The first half of a character that comes in two.
     half_char: Option<u16>,
     popups: PopupQueue,
+    /// Which popup was drawn last, and how many there have been in its place:
+    /// each new one slides down over the last.
+    popup_drawn: (u64, i64),
+    /// What is taken off a list once its rows have slid away: the panel, the
+    /// action and when.
+    going: Option<(usize, Action, u64)>,
     /// Popups that wait until the island can show them.
     waiting: Vec<PopupKind>,
     audio: Option<AudioWatch>,
@@ -656,6 +663,8 @@ impl App {
             pressed_in: false,
             half_char: None,
             popups: PopupQueue::default(),
+            popup_drawn: (0, 0),
+            going: None,
             waiting: Vec::new(),
             audio: None,
             bluetooth: None,
@@ -1017,6 +1026,9 @@ impl App {
     fn on_leaving(&mut self) {
         let now = Self::now_ms();
         let mut popup_done = false;
+        if self.going.as_ref().is_some_and(|g| now >= g.2) {
+            self.finish_going();
+        }
         for id in controls::gone(now) {
             self.tell_notifications(NotifAction::Gone(id));
             // (also with the tab switched off meanwhile)
@@ -1026,7 +1038,7 @@ impl App {
                 popup_done = true;
             }
         }
-        if !controls::any_leaving() {
+        if !controls::any_leaving() && self.going.is_none() {
             unsafe {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_LEAVING);
             }
@@ -1417,11 +1429,6 @@ impl App {
 
     /// Redraws the content surface for the current state.
     fn redraw(&mut self) {
-        if controls::any_leaving() {
-            unsafe {
-                SetTimer(Some(self.hwnd()), TIMER_LEAVING, FRAME_MS, None);
-            }
-        }
         let theme = self.cfg.current.active_theme().clone();
         let (cw, ch) = island_size_dip(&self.island(), self.size);
         // Draw inside the body: a hanging notch's shoulders take the outer columns.
@@ -1439,12 +1446,25 @@ impl App {
         self.follow_music_colour(self.song_colour.map(|(c, _)| c));
         // Unseen: `apply_visibility` or whoever opens it draws it again. The other screens' islands may still show.
         if !self.shown {
+            motion::reset();
             self.hits.clear();
             self.lyrics = None;
             self.update_tick();
             self.update_twins();
             return;
         }
+        // Only the open panel and popups slide.
+        match (size, &popup_kind) {
+            (SizeClass::Expanded, _) => motion::frame(),
+            (SizeClass::Level | SizeClass::Popup | SizeClass::Choices, Some(k)) => {
+                motion::frame();
+                if self.popup_drawn.0 != k.which() {
+                    self.popup_drawn = (k.which(), self.popup_drawn.1 + 1);
+                }
+            }
+            _ => motion::reset(),
+        }
+        let popup_number = self.popup_drawn.1;
         let badges = badges(&self.panels);
         let panels = &mut self.panels;
         let mut hits = Vec::new();
@@ -1460,12 +1480,18 @@ impl App {
                 }
                 SizeClass::Level | SizeClass::Popup | SizeClass::Choices if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
-                        popup::draw(p, full, k, &mut hits);
+                        let r = motion::view("popup", popup_number, full, (0.0, -full.h), Self::now_ms());
+                        popup::draw(p, r, k, &mut hits);
                     }
                 }
                 _ => lyrics = draw_closed(p, full, size, panels, &theme, glow),
             }
         });
+        if controls::any_leaving() || motion::busy() || self.going.is_some() {
+            unsafe {
+                SetTimer(Some(self.hwnd()), TIMER_LEAVING, FRAME_MS, None);
+            }
+        }
         if let Err(e) = res {
             log::debug(&format!("redraw failed: {e}"));
         }
@@ -1736,6 +1762,7 @@ impl App {
         if self.size != SizeClass::Expanded {
             return;
         }
+        self.finish_going();
         overlay::set_click_through(self.hwnd(), true);
         self.end_tab_drag();
         self.grab = None;
@@ -1832,6 +1859,7 @@ impl App {
         if idx == self.active {
             return;
         }
+        self.finish_going();
         self.with_active(|p, ctx| p.on_close(ctx));
         let old = std::mem::replace(&mut self.active, idx);
         self.with_active(|p, ctx| p.on_open(ctx));
@@ -1950,6 +1978,16 @@ impl App {
         self.panel_action(&a);
     }
 
+    /// Does what waited for its rows to slide away; before anything else
+    /// touches the panel.
+    fn finish_going(&mut self) {
+        let Some((panel, a, _)) = self.going.take() else { return };
+        motion::left();
+        let hwnd = self.tx.hwnd();
+        let mut ctx = Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev };
+        self.panels[panel].on_action(&a, &mut ctx);
+    }
+
     fn panel_action(&mut self, a: &Action) {
         if self.with_active(|p, ctx| p.on_action(a, ctx)) {
             self.redraw();
@@ -1975,8 +2013,21 @@ impl App {
                 self.collapse();
                 false
             }
-            #[allow(unreachable_patterns)]
-            a => self.with_active(|p, ctx| p.on_action(a, ctx)),
+            // One thing at a time: its row is still on its way out.
+            _ if self.going.is_some() => false,
+            a => {
+                let gone = self.panels[self.active].removes(a);
+                if gone.is_empty() {
+                    self.with_active(|p, ctx| p.on_action(a, ctx))
+                } else {
+                    let now = Self::now_ms();
+                    for (list, key) in gone {
+                        motion::leave(list, key, now);
+                    }
+                    self.going = Some((self.active, a.clone(), now + motion::SLIDE_MS));
+                    true
+                }
+            }
         };
         if redraw {
             self.redraw();
@@ -2743,6 +2794,7 @@ impl App {
             }
             WM_CHAR if self.size == SizeClass::Expanded => {
                 let c = joined(&mut self.half_char, wparam.0 as u16);
+                self.finish_going();
                 if c.is_some_and(|c| self.with_active(|p, ctx| p.on_char(c, ctx))) {
                     self.redraw();
                 } else if c == Some('\u{1b}') && self.keyboard.has_keyboard() {
@@ -2798,6 +2850,7 @@ impl App {
             }
             WM_KEYDOWN if self.size == SizeClass::Expanded => {
                 let key = VIRTUAL_KEY(wparam.0 as u16);
+                self.finish_going();
                 if self.with_active(|p, ctx| p.on_key(key, ctx)) {
                     self.redraw();
                 }
