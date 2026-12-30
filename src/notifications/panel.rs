@@ -56,7 +56,7 @@ pub enum NotifAction {
     Press(u32, Ctl),
     /// Its popup was clicked, which opens the app.
     Seen(u32),
-    /// Its button was pressed and it has left the screen.
+    /// It was cleared, or its button pressed, and it has left the screen.
     Gone(u32),
 }
 
@@ -391,11 +391,9 @@ impl Panel for NotifPanel {
                 }
             }
             NotifAction::Dismiss(id) => {
+                // Taken away once it has slid out (`Gone`).
                 self.unread.remove(&id);
-                self.store.remove(id);
-                if let Some(l) = &self.listener {
-                    l.dismiss(id);
-                }
+                controls::sweep(id, 0, tick_ms());
             }
             NotifAction::Mute(id) => {
                 let Some(app) = self.store.items.iter().find(|i| i.id == id).map(|i| i.app.clone()) else { return false };
@@ -422,7 +420,11 @@ impl Panel for NotifPanel {
             NotifAction::Press(..) | NotifAction::Seen(_) | NotifAction::Gone(_) => {}
             NotifAction::DismissAll => {
                 self.unread.clear();
-                self.store.clear();
+                let now = tick_ms();
+                let listed = self.store.listed(self.sort);
+                for (place, i) in listed.iter().flat_map(|(_, items)| items).enumerate() {
+                    controls::sweep(i.id, place, now);
+                }
                 if let Some(l) = &self.listener {
                     l.dismiss_all();
                 }

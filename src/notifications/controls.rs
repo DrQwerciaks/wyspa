@@ -24,10 +24,11 @@ const GLYPH_DONE: char = '\u{E73E}';
 const PRESSED_MS: u64 = 450;
 const EXIT_MS: u64 = 300;
 
-/// A notification on its way out after one of its buttons was pressed.
+/// A notification on its way out: one of its buttons, its × or Clear all.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Leaving {
-    pub button: usize,
+    /// The button pressed; None when it was only cleared.
+    pub button: Option<usize>,
     /// How far it has gone, 0 while the button shows it was pressed, to 1.
     pub gone: f32,
 }
@@ -59,7 +60,7 @@ struct Picks {
 
 thread_local! {
     /// By notification: the button pressed and when.
-    static LEAVING: RefCell<HashMap<u32, (usize, u64)>> = RefCell::new(HashMap::new());
+    static LEAVING: RefCell<HashMap<u32, (Option<usize>, u64)>> = RefCell::new(HashMap::new());
     /// By notification.
     static PICKS: RefCell<HashMap<u32, Picks>> = RefCell::new(HashMap::new());
 }
@@ -75,8 +76,23 @@ fn picked(p: &Picks, toast: &Toast, list: usize) -> usize {
 
 /// The button `button` of the notification `id` was pressed at `now`.
 pub fn leave(id: u32, button: usize, now: u64) {
+    start(id, Some(button), now);
+}
+
+/// Between one row and the next when all are cleared, and how many wait.
+const STAGGER_MS: u64 = 45;
+const STAGGERED: usize = 6;
+
+/// The notification `id` was cleared at `now`: it goes at once, or a moment
+/// after the `place` ones above it.
+pub fn sweep(id: u32, place: usize, now: u64) {
+    let later = place.min(STAGGERED) as u64 * STAGGER_MS;
+    start(id, None, (now + later).saturating_sub(PRESSED_MS));
+}
+
+fn start(id: u32, button: Option<usize>, at: u64) {
     LEAVING.with_borrow_mut(|l| {
-        l.entry(id).or_insert((button, now));
+        l.entry(id).or_insert((button, at));
     });
 }
 
@@ -144,7 +160,7 @@ pub fn draw(p: &mut Painter, r: RectF, id: u32, toast: &Toast, hits: &mut Vec<Hi
     let theme = p.theme.clone();
     let st = TextStyle { size: 11.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
     let state = picks(id);
-    let pressed = leaving(id, crate::clipboard::panel::tick_ms()).map(|l| l.button);
+    let pressed = leaving(id, crate::clipboard::panel::tick_ms()).and_then(|l| l.button);
     // (words, what it does, whether it is a list, whether it is the choice made)
     let items: Vec<(String, Ctl, bool, bool)> = match state.open.filter(|n| *n < toast.choices.len() && pressed.is_none()) {
         Some(n) => {
@@ -227,13 +243,25 @@ mod tests {
     fn a_pressed_notification_shows_it_and_then_goes() {
         leave(90_002, 1, 1_000);
         leave(90_002, 0, 1_200);
-        assert_eq!(leaving(90_002, 1_300), Some(Leaving { button: 1, gone: 0.0 }), "the first press counts");
+        assert_eq!(leaving(90_002, 1_300), Some(Leaving { button: Some(1), gone: 0.0 }), "the first press counts");
         assert!(gone(1_000 + PRESSED_MS).is_empty());
         let half = leaving(90_002, 1_000 + PRESSED_MS + EXIT_MS / 2).map(|l| l.gone);
         assert!(half.is_some_and(|g| g > 0.2 && g < 0.3), "{half:?}");
         assert_eq!(gone(1_000 + PRESSED_MS + EXIT_MS), [90_002]);
         forget(90_002);
         assert!(!any_leaving());
+    }
+
+    #[test]
+    fn a_cleared_one_goes_at_once_and_the_next_one_after_it() {
+        sweep(90_003, 0, 10_000);
+        sweep(90_004, 2, 10_000);
+        let at = |id, ms| leaving(id, ms).map(|l| (l.button, l.gone > 0.0));
+        assert_eq!(at(90_003, 10_040), Some((None, true)));
+        assert_eq!(at(90_004, 10_040), Some((None, false)));
+        assert_eq!(gone(10_000 + EXIT_MS), [90_003]);
+        forget(90_003);
+        forget(90_004);
     }
 
     #[test]
