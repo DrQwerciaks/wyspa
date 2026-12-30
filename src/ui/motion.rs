@@ -113,8 +113,9 @@ impl Motion {
         let (mut x, mut y) = way.now(now).0;
         if let Some(&since) = self.leaving.get(&(list, key)) {
             let t = (now.saturating_sub(since) as f32 / SLIDE_MS as f32).min(1.0);
-            x += from.0 * ease(t);
-            y += from.1 * ease(t);
+            // It goes out the other way from how it came.
+            x -= from.0 * ease(t);
+            y -= from.1 * ease(t);
             self.busy = true;
         }
         self.busy |= x.abs() > 0.5 || y.abs() > 0.5;
@@ -184,7 +185,7 @@ pub fn show(list: &'static str) {
 
 /// Where to draw the row `key` of `list` now, whose place is `r`. `slot` is
 /// its place within the list, which scrolling leaves as it is. One that comes
-/// or goes does so from or to `from` away.
+/// comes from `from` away, and one that goes leaves the other way.
 pub fn place(list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f32, f32), now: u64) -> RectF {
     MOTION.with_borrow_mut(|m| m.place(list, key, slot, r, from, now))
 }
@@ -200,11 +201,23 @@ pub fn film(name: &'static str, which: i64, r: RectF, from: (f32, f32), now: u64
     MOTION.with_borrow_mut(|m| m.film(name, which, r, from, false, now))
 }
 
-/// What a choice shows (a filter, a sort, a popup) comes down from above,
-/// whichever it is, and pushes what was there down and out. Also says what
-/// that was and where to draw it now.
+/// A popup comes down from above and pushes the one there down and out. Also
+/// says what that was and where to draw it now.
 pub fn drop_in(name: &'static str, which: i64, r: RectF, now: u64) -> (RectF, Option<(i64, RectF)>) {
     MOTION.with_borrow_mut(|m| m.film(name, which, r, (0.0, -r.h), true, now))
+}
+
+/// Choice number `which` of a row of them: a later one comes from the right,
+/// an earlier one from the left, pushing what was there out the other side.
+pub fn turn(name: &'static str, which: i64, r: RectF, now: u64) -> (RectF, Option<(i64, RectF)>) {
+    film(name, which, r, (r.w, 0.0), now)
+}
+
+/// What is drawn of `list` next is just there: it comes in as a whole.
+pub fn forget(list: &'static str) {
+    MOTION.with_borrow_mut(|m| {
+        m.lists.remove(list);
+    });
 }
 
 /// The row slides away; it is taken off its list once it has.
@@ -265,7 +278,7 @@ mod tests {
         row(1, 0.0, 1_000);
         leave("t", 1, 2_000);
         frame();
-        assert_eq!(row(1, 0.0, 2_000 + SLIDE_MS).x, 100.0);
+        assert_eq!(row(1, 0.0, 2_000 + SLIDE_MS).x, -100.0);
         left();
     }
 
