@@ -238,8 +238,6 @@ pub struct App {
     /// The first half of a character that comes in two.
     half_char: Option<u16>,
     popups: PopupQueue,
-    /// Which popup was drawn last: another one in its place fades in.
-    popup_drawn: Option<u64>,
     /// Popups that wait until the island can show them.
     waiting: Vec<PopupKind>,
     audio: Option<AudioWatch>,
@@ -658,7 +656,6 @@ impl App {
             pressed_in: false,
             half_char: None,
             popups: PopupQueue::default(),
-            popup_drawn: None,
             waiting: Vec::new(),
             audio: None,
             bluetooth: None,
@@ -1075,9 +1072,6 @@ impl App {
         // clicks through to what is under them.
         let clickable = app_of_popup(current).is_some() || path_of_popup(current).is_some() || has_controls(current);
         let showing = current.map(PopupKind::size);
-        let which = current.map(PopupKind::which);
-        let another = self.popup_drawn.is_some() && which.is_some() && self.popup_drawn != which;
-        self.popup_drawn = which;
         if self.size != SizeClass::Expanded {
             overlay::set_click_through(self.hwnd(), !clickable);
         }
@@ -1106,10 +1100,6 @@ impl App {
             }
             self.redraw();
             let _ = self.visual.fade_content(1.0, FADE_IN_MS, FADE_IN_DELAY_MS);
-        } else if another {
-            let _ = self.visual.set_content_opacity(0.0);
-            self.redraw();
-            let _ = self.visual.fade_content(1.0, FADE_IN_MS, 0);
         } else {
             self.redraw();
         }
@@ -1694,21 +1684,14 @@ impl App {
         let hwnd = self.tx.hwnd();
         let before = self.panels.iter().find_map(|p| p.live()).map(|l| l.color);
         let mut changed = false;
-        let mut shown_changed = false;
-        for (i, p) in self.panels.iter_mut().enumerate() {
+        for p in self.panels.iter_mut() {
             let mut ctx = Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev };
-            let one = p.on_event(e, &mut ctx);
-            changed |= one;
-            shown_changed |= one && i == self.active;
+            changed |= p.on_event(e, &mut ctx);
         }
         let after = self.panels.iter().find_map(|p| p.live()).map(|l| l.color);
         // About to change size: drawn again once it has.
         if !self.rest_changed() {
             if needs_redraw(self.size, changed, before, after) {
-                // Lists that changed by themselves.
-                if shown_changed && matches!(e, AppEvent::Notifications(_) | AppEvent::ClipboardChanged | AppEvent::Shelf(_)) {
-                    self.dissolve();
-                }
                 self.redraw();
             }
             self.update_bars();
@@ -1967,18 +1950,6 @@ impl App {
         self.panel_action(&a);
     }
 
-    /// What changes on the open panel fades instead of popping. The island
-    /// must be redrawn right after.
-    fn dissolve(&mut self) {
-        // Not while the row of tabs moves: the panel slides in then.
-        if self.size != SizeClass::Expanded || !self.shown || self.frames.is_some() {
-            return;
-        }
-        if let Err(e) = self.visual.cross_fade(&self.dev, self.row_px()) {
-            log::debug(&format!("cross fade failed: {e}"));
-        }
-    }
-
     fn panel_action(&mut self, a: &Action) {
         if self.with_active(|p, ctx| p.on_action(a, ctx)) {
             self.redraw();
@@ -2008,10 +1979,6 @@ impl App {
             a => self.with_active(|p, ctx| p.on_action(a, ctx)),
         };
         if redraw {
-            // A tab slides by itself, and a click into a field changes nothing.
-            if !matches!(hit.action, Action::SelectTab(_)) && cursor_of(&hit.action) != Cursor::Text {
-                self.dissolve();
-            }
             self.redraw();
         }
     }
@@ -2777,10 +2744,6 @@ impl App {
             WM_CHAR if self.size == SizeClass::Expanded => {
                 let c = joined(&mut self.half_char, wparam.0 as u16);
                 if c.is_some_and(|c| self.with_active(|p, ctx| p.on_char(c, ctx))) {
-                    // Enter adds or ends something; a terminal only goes on.
-                    if c == Some('\r') && self.panels[self.active].id() != PanelId::Terminal {
-                        self.dissolve();
-                    }
                     self.redraw();
                 } else if c == Some('\u{1b}') && self.keyboard.has_keyboard() {
                     self.collapse();
