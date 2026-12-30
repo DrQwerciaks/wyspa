@@ -429,6 +429,7 @@ PC screen only
 Paired
 Partly cloudy
 Paste
+Paste and translate
 Paste link
 Paste on click
 Pause notch
@@ -569,6 +570,7 @@ Terminal
 Terminal shell
 Text
 Text size
+Text you copied
 That PDF can't be read
 That calendar is here already.
 That device can only be connected from Windows' Bluetooth settings
@@ -689,6 +691,7 @@ What you translate is sent to MyMemory, which keeps it
 Whatever you start shows up here
 When nothing is playing
 When several apps have music, the island shows this one
+When the Translator tab opens
 When the island opens, hides or makes room
 Where things are kept, and the version
 Which assistants the AI tab shows

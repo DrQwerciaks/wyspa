@@ -787,3 +787,6 @@ Write or paste a short text, then Enter	Viết hoặc dán một đoạn ngắn 
 Cut	Cắt
 Paste	Dán
 Select all	Chọn tất cả
+Text you copied	Văn bản đã sao chép
+When the Translator tab opens	Khi mở thẻ Trình dịch
+Paste and translate	Dán và dịch

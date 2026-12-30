@@ -471,6 +471,34 @@ impl Default for CalendarCfg {
     }
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct TranslateCfg {
+    /// What the tab does with the clipboard's text as it opens.
+    pub clipboard: TakeCopied,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TakeCopied {
+    Off,
+    /// Put in, and sent only when asked to.
+    #[default]
+    Paste,
+    /// Put in and sent.
+    Translate,
+}
+
+impl TakeCopied {
+    pub fn name(self) -> &'static str {
+        match self {
+            TakeCopied::Off => "off",
+            TakeCopied::Paste => "paste",
+            TakeCopied::Translate => "translate",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ClipboardCfg {
@@ -956,6 +984,7 @@ pub struct Config {
     pub popups: PopupsCfg,
     pub music: MusicCfg,
     pub calendar: CalendarCfg,
+    pub translate: TranslateCfg,
     pub clipboard: ClipboardCfg,
     pub notifications: NotificationsCfg,
     pub health: HealthCfg,
@@ -982,6 +1011,7 @@ impl Default for Config {
             popups: PopupsCfg::default(),
             music: MusicCfg::default(),
             calendar: CalendarCfg::default(),
+            translate: TranslateCfg::default(),
             clipboard: ClipboardCfg::default(),
             notifications: NotificationsCfg::default(),
             health: HealthCfg::default(),

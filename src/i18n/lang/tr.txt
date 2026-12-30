@@ -787,3 +787,6 @@ Write or paste a short text, then Enter	Kısa bir metin yazın veya yapıştır�
 Cut	Kes
 Paste	Yapıştır
 Select all	Tümünü seç
+Text you copied	Kopyaladığınız metin
+When the Translator tab opens	Çevirmen sekmesi açılınca
+Paste and translate	Yapıştır ve çevir

@@ -787,3 +787,6 @@ Write or paste a short text, then Enter	짧은 글을 쓰거나 붙여넣고 Ent
 Cut	잘라내기
 Paste	붙여넣기
 Select all	모두 선택
+Text you copied	복사한 글
+When the Translator tab opens	번역기 탭을 열 때
+Paste and translate	붙여넣고 번역

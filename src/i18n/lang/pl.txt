@@ -781,3 +781,6 @@ Write or paste a short text, then Enter	Napisz lub wklej krótki tekst i naciśn
 Cut	Wytnij
 Paste	Wklej
 Select all	Zaznacz wszystko
+Text you copied	Skopiowany tekst
+When the Translator tab opens	Po otwarciu karty Tłumacz
+Paste and translate	Wklej i przetłumacz

@@ -787,3 +787,6 @@ Write or paste a short text, then Enter	输入或粘贴一段短文本，然后�
 Cut	剪切
 Paste	粘贴
 Select all	全选
+Text you copied	复制的文本
+When the Translator tab opens	打开翻译器标签页时
+Paste and translate	粘贴并翻译

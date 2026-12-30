@@ -787,3 +787,6 @@ Write or paste a short text, then Enter	Напишите или вставьте
 Cut	Вырезать
 Paste	Вставить
 Select all	Выделить всё
+Text you copied	Скопированный текст
+When the Translator tab opens	При открытии вкладки «Переводчик»
+Paste and translate	Вставить и перевести

@@ -787,3 +787,6 @@ Write or paste a short text, then Enter	Kurzen Text schreiben oder einfügen, da
 Cut	Ausschneiden
 Paste	Einfügen
 Select all	Alles auswählen
+Text you copied	Kopierter Text
+When the Translator tab opens	Beim Öffnen des Übersetzers
+Paste and translate	Einfügen und übersetzen

@@ -627,6 +627,16 @@ pub fn pages() -> Vec<Page> {
                             get: |c| c.terminal.shell.config_name(),
                         },
                     ),
+                    row(
+                        k!("Text you copied"),
+                        k!("When the Translator tab opens"),
+                        Control::Choice {
+                            table: "translate",
+                            key: "clipboard",
+                            options: &[("off", k!("Off")), ("paste", k!("Paste")), ("translate", k!("Paste and translate"))],
+                            get: |c| c.translate.clipboard.name(),
+                        },
+                    ).apart(),
                 ])
                 .collect(),
         },

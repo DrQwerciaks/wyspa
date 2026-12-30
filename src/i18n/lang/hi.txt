@@ -787,3 +787,6 @@ Write or paste a short text, then Enter	छोटा पाठ लिखें �
 Cut	काटें
 Paste	चिपकाएँ
 Select all	सभी चुनें
+Text you copied	कॉपी किया गया टेक्स्ट
+When the Translator tab opens	अनुवादक टैब खुलने पर
+Paste and translate	चिपकाएँ और अनुवाद करें

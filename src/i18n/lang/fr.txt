@@ -787,3 +787,6 @@ Write or paste a short text, then Enter	Écrivez ou collez un texte court, puis 
 Cut	Couper
 Paste	Coller
 Select all	Tout sélectionner
+Text you copied	Texte copié
+When the Translator tab opens	À l'ouverture de l'onglet Traducteur
+Paste and translate	Coller et traduire

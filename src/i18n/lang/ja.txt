@@ -787,3 +787,6 @@ Write or paste a short text, then Enter	短い文章を入力か貼り付けて 
 Cut	切り取り
 Paste	貼り付け
 Select all	すべて選択
+Text you copied	コピーした文章
+When the Translator tab opens	翻訳タブを開いたとき
+Paste and translate	貼り付けて翻訳
