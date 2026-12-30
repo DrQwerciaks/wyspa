@@ -1,5 +1,5 @@
 //! With "Every screen" on, the island itself is where the pointer is; on each of the other screens stands a twin that shows the same
-//! closed island. A twin only shows: clicks go through it, and as the pointer comes to its screen, the island takes its place.
+//! closed island, and the same popups. A twin only shows: clicks go through it, and as the pointer comes to its screen, the island takes its place.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -8,8 +8,8 @@ use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_USE_HOSTBACKDROPBRUSH, DwmSetWindowAttribute};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetWindowLongPtrW, HWND_TOPMOST, LWA_ALPHA, MA_NOACTIVATE, PostMessageW, RegisterClassExW,
-    SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, WM_MOUSEACTIVATE, WNDCLASSEXW, WS_EX_LAYERED,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetWindowLongPtrW, HWND_TOPMOST, KillTimer, LWA_ALPHA, MA_NOACTIVATE, PostMessageW, RegisterClassExW,
+    SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetLayeredWindowAttributes, SetWindowLongPtrW, SetTimer, SetWindowPos, ShowWindow, WM_MOUSEACTIVATE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED,
     WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 use windows::core::{PCWSTR, Result, w};
@@ -36,7 +36,14 @@ pub struct Twin {
     pub size: Option<SizeClass>,
     pub frame: RectI,
     theme: Option<(Theme, bool)>,
+    /// Until when it shrinks from a popup, its content faded out (0: it doesn't).
+    until: u64,
 }
+
+/// Its popup has shrunk away.
+const TIMER_CLOSED: usize = 1;
+/// The timer comes this much after `until`, never before it (ms).
+const TIMER_LATE_MS: u32 = 20;
 
 impl Twin {
     /// `island` hears (`WM_APP_TWINS`) when the glass under it comes or goes.
@@ -64,7 +71,7 @@ impl Twin {
                 Ok(v)
             });
             match made {
-                Ok(visual) => Ok(Twin { hwnd, visual, monitor, size: None, frame: RectI::default(), theme: None }),
+                Ok(visual) => Ok(Twin { hwnd, visual, monitor, size: None, frame: RectI::default(), theme: None, until: 0 }),
                 Err(e) => {
                     let _ = DestroyWindow(hwnd);
                     Err(e)
@@ -85,10 +92,34 @@ impl Twin {
         let _ = self.visual.set_visible(true);
         unsafe {
             let _ = ShowWindow(self.hwnd, SW_SHOWNOACTIVATE);
+            // Others that stay on top may have come over it since.
+            let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        rf_glass::shown(self.hwnd.0 as isize);
+    }
+
+    /// Its content is faded out for the next `ms`; then the island hears (`WM_APP_TWINS`).
+    pub fn close_for(&mut self, now: u64, ms: u32) {
+        self.until = now + u64::from(ms);
+        unsafe {
+            SetTimer(Some(self.hwnd), TIMER_CLOSED, ms + TIMER_LATE_MS, None);
         }
     }
 
+    pub fn closing(&self, now: u64) -> bool {
+        now < self.until
+    }
+
+    /// Whether it was closing, which is over now.
+    pub fn closed(&mut self) -> bool {
+        std::mem::take(&mut self.until) != 0
+    }
+
     pub fn hide(&mut self) {
+        if self.closed() {
+            let _ = self.visual.settle_content();
+            let _ = self.visual.set_content_opacity(1.0);
+        }
         if self.size.take().is_some() {
             let _ = self.visual.set_bars(None);
             let _ = self.visual.set_visible(false);
@@ -125,6 +156,11 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     unsafe {
         match msg {
             WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+            WM_TIMER if wparam.0 == TIMER_CLOSED => {
+                let _ = KillTimer(Some(hwnd), TIMER_CLOSED);
+                let _ = PostMessageW(Some(HWND(GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut _)), WM_APP_TWINS, WPARAM(0), LPARAM(0));
+                LRESULT(0)
+            }
             WM_APP_GLASS => {
                 let me = hwnd.0 as isize;
                 GLASS.with_borrow_mut(|g| if wparam.0 != 0 { g.insert(me) } else { g.remove(&me) });

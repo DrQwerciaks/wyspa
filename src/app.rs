@@ -282,6 +282,10 @@ pub struct App {
     /// The closed islands on the other screens, one for each (also for this one, out of sight), and when they were last drawn.
     twins: Vec<Twin>,
     twins_drawn: u64,
+    /// A popup has only just taken the island's place: on the other screens it grows too.
+    popup_grows: bool,
+    /// Where the popup, and the one it pushes out, were last drawn.
+    popup_at: Option<(RectF, Option<RectF>)>,
     /// Pushed up behind the screen's edge: only a thin line, which the pointer passes over, until it is pulled back.
     pushed: bool,
     handle: Option<Handle>,
@@ -691,6 +695,8 @@ impl App {
             ears: None,
             twins: Vec::new(),
             twins_drawn: 0,
+            popup_grows: false,
+            popup_at: None,
             pushed: crate::kept::load(&config::data_dir().join(PUSHED_FILE)),
             handle: None,
             grab: None,
@@ -1110,6 +1116,7 @@ impl App {
                 log::debug(&format!("popup place failed: {e}"));
                 return;
             }
+            self.popup_grows = true;
             self.redraw();
             let _ = self.visual.fade_content(1.0, FADE_IN_MS, FADE_IN_DELAY_MS);
         } else {
@@ -1129,6 +1136,7 @@ impl App {
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("popup close failed: {e}"));
         }
+        self.update_twins();
         self.come_back_soon();
     }
 
@@ -1444,6 +1452,7 @@ impl App {
         // Without a picture there is no colour of its own to take; the next song's comes a moment after its name.
         self.song_colour = song_colour(self.song_colour, live.as_ref().map(|l| l.art.is_some().then_some(l.color)), Self::now_ms());
         self.follow_music_colour(self.song_colour.map(|(c, _)| c));
+        self.popup_at = None;
         // Unseen: `apply_visibility` or whoever opens it draws it again. The other screens' islands may still show.
         if !self.shown {
             motion::reset();
@@ -1475,6 +1484,7 @@ impl App {
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let mut lyrics = None;
+        let mut popup_at = None;
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
             match size {
                 SizeClass::Expanded => {
@@ -1496,6 +1506,7 @@ impl App {
                             popup::draw(p, gone, before, &mut Vec::new());
                         }
                         popup::draw(p, at, k, &mut hits);
+                        popup_at = Some((at, old.map(|(_, gone)| gone)));
                     }
                 }
                 _ => lyrics = draw_closed(p, full, size, panels, &theme, glow),
@@ -1510,6 +1521,7 @@ impl App {
             log::debug(&format!("redraw failed: {e}"));
         }
         self.hits = hits;
+        self.popup_at = popup_at;
         self.lyrics = lyrics;
         self.update_lyrics();
         self.update_tick();
@@ -1525,10 +1537,18 @@ impl App {
 
     /// Sets the islands on the other screens to what is shown now.
     fn update_twins(&mut self) {
-        self.twins_drawn = Self::now_ms();
-        // They only show the closed island.
-        if !self.on_every_screen() || self.cfg.current.island.always_hide {
+        let now = Self::now_ms();
+        self.twins_drawn = now;
+        let grows = std::mem::take(&mut self.popup_grows);
+        if !self.on_every_screen() {
             self.twins.clear();
+            return;
+        }
+        // They show the closed island, and popups with it.
+        let popup = if self.size.is_popup() { self.popups.current(now).cloned() } else { None };
+        // With `always_hide` they are there for popups only.
+        let wanted = popup.is_some() || !self.cfg.current.island.always_hide;
+        if !wanted && self.twins.is_empty() {
             return;
         }
         let screens = monitors::enumerate();
@@ -1536,7 +1556,7 @@ impl App {
         let island = self.cfg.current.island.clone();
         let (w, h) = island_size_dip(&island, SizeClass::Expanded);
         for m in screens {
-            if m.id != self.monitor.id && !self.twins.iter().any(|t| t.monitor == m) {
+            if wanted && m.id != self.monitor.id && !self.twins.iter().any(|t| t.monitor == m) {
                 let content = ((w * m.scale).ceil(), (h * m.scale).ceil());
                 match Twin::new(&self.dev, self.hwnd(), m, content) {
                     Ok(t) => self.twins.push(t),
@@ -1547,35 +1567,75 @@ impl App {
         let mut twins = std::mem::take(&mut self.twins);
         // The new ones first, so that no screen is without for a moment.
         for t in twins.iter_mut().filter(|t| t.monitor.id != self.monitor.id) {
-            if let Err(e) = self.update_twin(t, &island) {
+            if let Err(e) = self.update_twin(t, &island, popup.as_ref(), grows) {
                 log::debug(&format!("showing it on another screen failed: {e}"));
             }
         }
         twins.iter_mut().filter(|t| t.monitor.id == self.monitor.id).for_each(Twin::hide);
+        twins.retain(|t| wanted || t.size.is_some());
         self.twins = twins;
     }
 
-    fn update_twin(&self, t: &mut Twin, island: &crate::config::IslandCfg) -> Result<()> {
+    /// `grows`: `popup` comes up now, rather than the pointer having left its screen.
+    fn update_twin(&self, t: &mut Twin, island: &crate::config::IslandCfg, popup: Option<&PopupKind>, grows: bool) -> Result<()> {
+        let now = Self::now_ms();
         let presence = self.presence_on(t.monitor.rect);
-        if self.paused || presence == Presence::Hidden {
-            t.hide();
+        let rest = self.rest_size_for(presence);
+        let size = if popup.is_some() { self.size } else { rest };
+        let there = presence != Presence::Hidden || (popup.is_some() && self.popups_over_fullscreen());
+        let shows = seen(!self.paused && there, island.always_hide, size);
+        let step = twin_step(t.size, size, shows, self.paused, t.closing(now));
+        match step {
+            TwinStep::Hide => {
+                t.hide();
+                return Ok(());
+            }
+            TwinStep::Wait => return Ok(()),
+            TwinStep::Close | TwinStep::Show => {}
+        }
+
+        let scale = t.monitor.scale;
+        let area = crate::layout::island_space(t.monitor.rect, monitors::work_area(t.monitor.rect), (BAR_CLEAR_DIP * scale).round() as i32, false);
+        let frame = frame_rect(area, scale, island);
+        let shape = |size: SizeClass| {
+            let at = island_rect(area, scale, island, size);
+            let offset = Vector2 { x: (at.left - frame.left) as f32, y: (at.top - frame.top) as f32 };
+            (Vector2 { x: at.width() as f32, y: at.height() as f32 }, offset, shape_of(island, size, scale))
+        };
+        let moved = t.frame != frame;
+        t.put(frame)?;
+        t.visual.set_pace(island.pace());
+        if step == TwinStep::Close {
+            // As the island itself: what the popup says fades while it shrinks.
+            t.visual.fade_content(0.0, FADE_OUT_MS, 0)?;
+            let (body, offset, (radius, hang, shoulder)) = shape(rest);
+            t.visual.set_shape(body, offset, radius, hang, shoulder, !moved)?;
+            t.size = Some(rest);
+            t.close_for(now, if shows { t.visual.fade_ms(FADE_OUT_MS) as u32 } else { t.visual.closed_ms() });
             return Ok(());
         }
-        let (size, scale) = (self.rest_size_for(presence), t.monitor.scale);
+
         let live = self.panels.iter().find_map(|p| p.live());
         let base = self.cfg.current.active_theme().clone();
         let tint = music_colour(self.song_colour.map(|(c, _)| c), self.cfg.current.music.tint, size);
         t.dress(dressed(base.clone(), tint, solid_closed(island.solid, size)))?;
 
-        let area = crate::layout::island_space(t.monitor.rect, monitors::work_area(t.monitor.rect), (BAR_CLEAR_DIP * scale).round() as i32, false);
-        let (at, frame) = (island_rect(area, scale, island, size), frame_rect(area, scale, island));
-        let moved = t.frame != frame;
-        t.put(frame)?;
-        let (radius, hang, shoulder) = shape_of(island, size, scale);
-        let offset = Vector2 { x: (at.left - frame.left) as f32, y: (at.top - frame.top) as f32 };
-        t.visual.set_pace(island.pace());
+        let from_nothing = t.size.is_none() && popup.is_some() && grows;
+        let comes = popup.is_some() && t.size != Some(size) && (from_nothing || (t.size.is_some() && !moved));
+        if comes {
+            t.visual.set_content_opacity(0.0)?;
+        }
+        if from_nothing {
+            // Out of the closed island's shape, and seen doing so.
+            let (body, offset, (radius, hang, shoulder)) = shape(rest);
+            t.visual.set_shape(body, offset, radius, hang, shoulder, false)?;
+            t.show();
+        }
         if moved || t.size != Some(size) {
-            t.visual.set_shape(Vector2 { x: at.width() as f32, y: at.height() as f32 }, offset, radius, hang, shoulder, !moved && t.size.is_some())?;
+            let (body, offset, (radius, hang, shoulder)) = shape(size);
+            // What is drawn below is for the new size already.
+            t.visual.snap_content_next_shape();
+            t.visual.set_shape(body, offset, radius, hang, shoulder, from_nothing || (!moved && t.size.is_some()))?;
         }
 
         let (w, h) = island_size_dip(island, size);
@@ -1583,7 +1643,17 @@ impl App {
         let full = RectF { x: sh, y: 0.0, w: w - 2.0 * sh, h };
         let glow = slim_glow(live.as_ref().map(|l| l.color), self.cfg.current.music.tint);
         let mut lyrics = None;
-        draw_on(t.visual.content_surface(), &self.dev.dwrite, &self.text, &base, scale, |p| lyrics = draw_closed(p, full, size, &self.panels, &base, glow))?;
+        draw_on(t.visual.content_surface(), &self.dev.dwrite, &self.text, &base, scale, |p| match popup {
+            Some(k) => {
+                // Where it is on its own screen, so that they slide together.
+                let (at, gone) = self.popup_at.unwrap_or((full, None));
+                if let (Some(gone), Some(before)) = (gone, &self.popup_kinds.1) {
+                    popup::draw(p, gone, before, &mut Vec::new());
+                }
+                popup::draw(p, at, k, &mut Vec::new());
+            }
+            None => lyrics = draw_closed(p, full, size, &self.panels, &base, glow),
+        })?;
         t.visual.set_bars(live.filter(|_| matches!(size, SizeClass::Collapsed | SizeClass::Music)).map(|l| bars_place(island, size, scale, l.color)))?;
         if t.visual.bars_shown() {
             match &lyrics {
@@ -1596,7 +1666,14 @@ impl App {
         } else {
             t.visual.verses.hide()?;
         }
-        if t.size.replace(size).is_none() {
+        let closed = t.closed();
+        if comes {
+            t.visual.fade_content(1.0, FADE_IN_MS, FADE_IN_DELAY_MS)?;
+        } else if closed {
+            t.visual.settle_content()?;
+            t.visual.fade_content(1.0, FADE_IN_MS, 0)?;
+        }
+        if t.size.replace(size).is_none() && !from_nothing {
             t.show();
         }
         Ok(())
@@ -1747,6 +1824,7 @@ impl App {
         if self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
             return;
         }
+        let popup = self.size.is_popup();
         self.tab_slide = TabSlide::default();
         // Reminders behind the one showing come once it is closed again.
         self.waiting.extend(self.popups.clear());
@@ -1765,6 +1843,10 @@ impl App {
         }
         self.with_active(|p, ctx| p.on_open(ctx));
         self.redraw();
+        if popup {
+            // Not left on the other screens until these are drawn again.
+            self.update_twins();
+        }
         self.look_at_wallpaper(false);
         let _ = self.visual.fade_content(1.0, FADE_IN_MS, FADE_IN_DELAY_MS);
         self.visual.release_glass();
@@ -2415,6 +2497,11 @@ impl App {
         }
         let was_hidden = self.presence == Presence::Hidden;
         self.presence = new;
+        if self.size.is_popup() && self.seen_at(self.size) {
+            // It stays, also for a pointer that came to this screen to click it.
+            self.apply_visibility();
+            return;
+        }
         if new == Presence::Hidden {
             self.collapse();
         } else if self.size != SizeClass::Expanded {
@@ -3239,6 +3326,31 @@ const DOCK_HOLD_MS: u64 = 5_000;
 const PULL_HOLD_MS: u64 = 1_500;
 
 /// Whether an island opened from the dock is still waiting for the pointer.
+/// What happens to the island on another screen.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum TwinStep {
+    /// It is drawn at its size.
+    Show,
+    /// Its popup is over: it shrinks, to nothing if the closed island isn't seen there.
+    Close,
+    /// It is still shrinking.
+    Wait,
+    Hide,
+}
+
+/// `was` is the size it has (`None`: out of sight), `size` the one it should
+/// have, `shows` whether it is seen at that, `closing` whether it still shrinks. Pure.
+fn twin_step(was: Option<SizeClass>, size: SizeClass, shows: bool, paused: bool, closing: bool) -> TwinStep {
+    match was {
+        _ if paused => TwinStep::Hide,
+        _ if shows && size.is_popup() => TwinStep::Show,
+        Some(w) if w.is_popup() => TwinStep::Close,
+        Some(_) if closing => TwinStep::Wait,
+        _ if shows => TwinStep::Show,
+        _ => TwinStep::Hide,
+    }
+}
+
 fn held_open(until: Option<u64>, now: u64) -> bool {
     until.is_some_and(|t| now < t)
 }
@@ -3330,6 +3442,25 @@ mod tests {
         assert_eq!((name.w, lyrics.x, lyrics.w), (40.0, 112.0, 228.0));
         let (name, lyrics) = name_and_lyrics(area, 300.0);
         assert!(name.w == NAME_MOST && lyrics.w > 170.0, "a long name leaves them room");
+    }
+
+    #[test]
+    fn a_popup_shows_on_the_other_screens_and_shrinks_away_there() {
+        let (popup, rest) = (SizeClass::Popup, SizeClass::Slim);
+        // Out of the closed island, or out of nothing (`always_hide`).
+        assert_eq!(twin_step(Some(rest), popup, true, false, false), TwinStep::Show);
+        assert_eq!(twin_step(None, popup, true, false, false), TwinStep::Show);
+        // Over: it shrinks first, whether or not the closed island is seen after.
+        for shows in [true, false] {
+            assert_eq!(twin_step(Some(popup), rest, shows, false, false), TwinStep::Close);
+            assert_eq!(twin_step(Some(rest), rest, shows, false, true), TwinStep::Wait);
+        }
+        assert_eq!(twin_step(Some(rest), rest, true, false, false), TwinStep::Show);
+        assert_eq!(twin_step(Some(rest), rest, false, false, false), TwinStep::Hide);
+        // The next one doesn't wait for the last to be gone.
+        assert_eq!(twin_step(Some(rest), popup, true, false, true), TwinStep::Show);
+        assert_eq!(twin_step(Some(popup), popup, true, true, false), TwinStep::Hide);
+        assert_eq!(twin_step(None, popup, false, false, false), TwinStep::Hide);
     }
 
     #[test]
