@@ -54,7 +54,7 @@ impl Motion {
         if seen.0 != frame {
             *seen = (frame, seen.0);
         }
-        frame > 0 && seen.1 == frame - 1
+        seen.1 > 0 && seen.1 == frame - 1
     }
 
     fn place(&mut self, list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f32, f32), now: u64) -> RectF {
