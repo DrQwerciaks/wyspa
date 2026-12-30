@@ -126,7 +126,7 @@ impl Motion {
 
     fn film(&mut self, name: &'static str, which: i64, r: RectF, from: (f32, f32), one_way: bool, now: u64) -> (RectF, Option<(i64, RectF)>) {
         let was = self.views.get(name).map(|v| v.0);
-        let new = self.view(name, which, r, from, one_way, now);
+        let new = self.view(name, which, r, from, one_way, false, now);
         if let Some(was) = was.filter(|w| *w != which) {
             let side = if one_way || which > was { 1.0 } else { -1.0 };
             self.films.insert(name, (was, (from.0 * side, from.1 * side)));
@@ -139,7 +139,7 @@ impl Motion {
         (new, old)
     }
 
-    fn view(&mut self, name: &'static str, which: i64, r: RectF, from: (f32, f32), one_way: bool, now: u64) -> RectF {
+    fn view(&mut self, name: &'static str, which: i64, r: RectF, from: (f32, f32), one_way: bool, first: bool, now: u64) -> RectF {
         let known = self.show(name);
         let way = match self.views.get(name) {
             Some(&(was, way)) if known && was == which => way,
@@ -148,6 +148,8 @@ impl Motion {
                 let side = if one_way || which > was { 1.0 } else { -1.0 };
                 Way { off: (from.0 * side, from.1 * side), at: now, ..Way::default() }
             }
+            // Nothing was there: it is there at once, or comes in all the same.
+            _ if first => Way { off: from, at: now, ..Way::default() },
             _ => Way::default(),
         };
         self.views.insert(name, (which, way));
@@ -194,7 +196,7 @@ pub fn place(list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f3
 
 /// Where to draw the view `name` now, which shows the thing number `which`.
 pub fn view(name: &'static str, which: i64, r: RectF, from: (f32, f32), now: u64) -> RectF {
-    MOTION.with_borrow_mut(|m| m.view(name, which, r, from, false, now))
+    MOTION.with_borrow_mut(|m| m.view(name, which, r, from, false, false, now))
 }
 
 /// As `view`, but what was on view leaves as the new one comes: also says
@@ -250,6 +252,31 @@ pub fn appear(key: u64, now: u64) -> f32 {
         let t = now.saturating_sub(seen.0) as f32 / SLIDE_MS as f32;
         m.busy |= t < 1.0;
         ease(t)
+    })
+}
+
+/// As `drop_in`, but from `from` whatever `which` is, and also when nothing
+/// was there: a notification coming in.
+pub fn enter(name: &'static str, which: i64, r: RectF, from: (f32, f32), now: u64) -> (RectF, Option<(i64, RectF)>) {
+    MOTION.with_borrow_mut(|m| {
+        if !m.views.contains_key(name) {
+            let at = m.view(name, which, r, from, true, true, now);
+            return (at, None);
+        }
+        m.film(name, which, r, from, true, now)
+    })
+}
+
+/// As `place`, for a row that fades where it is when it goes; also says how
+/// much of it is left to see (0..=1).
+pub fn place_fading(list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f32, f32), now: u64) -> (RectF, f32) {
+    MOTION.with_borrow_mut(|m| {
+        let since = m.leaving.remove(&(list, key));
+        let at = m.place(list, key, slot, r, from, now);
+        let Some(since) = since else { return (at, 1.0) };
+        m.leaving.insert((list, key), since);
+        m.busy = true;
+        (at, 1.0 - ease(now.saturating_sub(since) as f32 / SLIDE_MS as f32))
     })
 }
 
@@ -348,6 +375,27 @@ mod tests {
         assert!(appear(7, 1_100) < 1.0);
         frame();
         assert_eq!((value("k", 1, 1.0, 2_000 + SLIDE_MS), appear(7, 2_000 + SLIDE_MS)), (1.0, 1.0));
+    }
+
+    #[test]
+    fn a_fading_row_stays_where_it_is() {
+        reset();
+        frame();
+        row(1, 0.0, 1_000);
+        leave("t", 1, 2_000);
+        frame();
+        let (at, seen) = place_fading("t", 1, (0.0, 0.0), R, FROM, 2_000 + SLIDE_MS);
+        assert_eq!((at.x, seen), (0.0, 0.0));
+        left();
+    }
+
+    #[test]
+    fn a_notification_comes_in_also_where_nothing_was() {
+        reset();
+        frame();
+        assert_eq!(enter("n", 1, R, (-100.0, 0.0), 1_000).0.x, -100.0);
+        frame();
+        assert_eq!(enter("n", 1, R, (-100.0, 0.0), 1_000 + SLIDE_MS).0.x, 0.0);
     }
 
     #[test]
