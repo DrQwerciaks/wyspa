@@ -784,3 +784,6 @@ Translating…	Traduciendo…
 Translator	Traductor
 What you translate is sent to MyMemory, which keeps it	Lo que traduces se envía a MyMemory, que lo guarda
 Write or paste a short text, then Enter	Escribe o pega un texto corto y pulsa Enter
+Cut	Cortar
+Paste	Pegar
+Select all	Seleccionar todo

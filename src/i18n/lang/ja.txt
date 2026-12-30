@@ -784,3 +784,6 @@ Translating…	翻訳中…
 Translator	翻訳
 What you translate is sent to MyMemory, which keeps it	翻訳する文章は MyMemory に送られ、保存されます
 Write or paste a short text, then Enter	短い文章を入力か貼り付けて Enter
+Cut	切り取り
+Paste	貼り付け
+Select all	すべて選択

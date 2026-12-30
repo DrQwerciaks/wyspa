@@ -2581,6 +2581,16 @@ impl App {
         }
     }
 
+    /// Cut, copy and paste for the text the panel has the keyboard in; what
+    /// is chosen arrives there as its keys would.
+    fn show_text_menu(&mut self) {
+        self.redraw();
+        if let Some(c) = self.tray.show_text_menu(crate::window::tray::wants_dark_menu(self.cfg.current.active_theme())) {
+            self.with_active(|p, ctx| p.on_char(c, ctx));
+            self.redraw();
+        }
+    }
+
     fn track_leave(&mut self) {
         if self.tracking_leave {
             return;
@@ -3138,7 +3148,12 @@ impl App {
             }
             // The tray icon's menu, also when that icon is hidden (#22).
             WM_RBUTTONUP => {
-                self.show_app_menu();
+                let (x, y) = self.dip_from_lparam(lparam);
+                if self.size == SizeClass::Expanded && self.with_active(|p, ctx| p.menu_at(x, y, ctx)) {
+                    self.show_text_menu();
+                } else {
+                    self.show_app_menu();
+                }
                 Some(LRESULT(0))
             }
             WM_APP_TRAY => {

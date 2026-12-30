@@ -784,3 +784,6 @@ Translating…	Перевожу…
 Translator	Переводчик
 What you translate is sent to MyMemory, which keeps it	То, что вы переводите, уходит в MyMemory и хранится там
 Write or paste a short text, then Enter	Напишите или вставьте короткий текст и нажмите Enter
+Cut	Вырезать
+Paste	Вставить
+Select all	Выделить всё

@@ -107,6 +107,24 @@ impl Tray {
         NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: self.hwnd, uID: 1, ..Default::default() }
     }
 
+    /// The menu for text, at the cursor: the key that does what was chosen.
+    pub fn show_text_menu(&self, dark: bool) -> Option<char> {
+        theme_menus(dark);
+        let items = [(k!("Cut"), '\u{18}'), (k!("Copy"), '\u{3}'), (k!("Paste"), '\u{16}'), (k!("Select all"), '\u{1}')];
+        unsafe {
+            let menu = CreatePopupMenu().ok()?;
+            for (i, (label, _)) in items.iter().enumerate() {
+                let _ = AppendMenuW(menu, MF_STRING, i + 1, &HSTRING::from(tr(label)));
+            }
+            let mut pt = POINT::default();
+            let _ = GetCursorPos(&mut pt);
+            let _ = SetForegroundWindow(self.hwnd);
+            let cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, None, self.hwnd, None);
+            let _ = DestroyMenu(menu);
+            items.get((cmd.0 as usize).checked_sub(1)?).map(|i| i.1)
+        }
+    }
+
     /// Shows the menu at the cursor and returns the chosen command.
     /// `taskbar`: our bar is replacing Windows' (offers to undo that);
     /// `update`: one can be installed.

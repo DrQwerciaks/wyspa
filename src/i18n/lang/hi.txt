@@ -784,3 +784,6 @@ Translating…	अनुवाद हो रहा है…
 Translator	अनुवादक
 What you translate is sent to MyMemory, which keeps it	आप जो अनुवाद करते हैं वह MyMemory को भेजा और वहीं रखा जाता है
 Write or paste a short text, then Enter	छोटा पाठ लिखें या चिपकाएँ, फिर Enter
+Cut	काटें
+Paste	चिपकाएँ
+Select all	सभी चुनें

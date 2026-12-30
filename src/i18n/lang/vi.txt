@@ -784,3 +784,6 @@ Translating…	Đang dịch…
 Translator	Trình dịch
 What you translate is sent to MyMemory, which keeps it	Nội dung bạn dịch được gửi đến MyMemory và lưu ở đó
 Write or paste a short text, then Enter	Viết hoặc dán một đoạn ngắn rồi nhấn Enter
+Cut	Cắt
+Paste	Dán
+Select all	Chọn tất cả

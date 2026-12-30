@@ -784,3 +784,6 @@ Translating…	번역 중…
 Translator	번역기
 What you translate is sent to MyMemory, which keeps it	번역하는 글은 MyMemory로 전송되어 보관됩니다
 Write or paste a short text, then Enter	짧은 글을 쓰거나 붙여넣고 Enter
+Cut	잘라내기
+Paste	붙여넣기
+Select all	모두 선택

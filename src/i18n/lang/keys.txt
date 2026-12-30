@@ -128,6 +128,7 @@ Ctrl+Print Screen
 Ctrl+Shift+S
 Ctrl+Shift+Space
 Ctrl+Space
+Cut
 DISK
 Daily
 Data & about
@@ -427,6 +428,7 @@ Over maximised windows
 PC screen only
 Paired
 Partly cloudy
+Paste
 Paste link
 Paste on click
 Pause notch
@@ -497,6 +499,7 @@ Search the web for “{}”
 Second screen only
 Seconds
 Secured
+Select all
 Sent to MyMemory, which keeps it: write nothing private
 Set up
 Sets the three below at once

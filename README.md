@@ -116,7 +116,7 @@ wheel turns the volume, and a double or triple click selects a word or a line.
 Settings, Behaviour has two presets for how it opens and closes: Smooth, as before, and Fast, almost at once.
 
 The Translator tab is off until you switch it on in Settings > Tabs. It sends what you write to
-[MyMemory](https://mymemory.translated.net), only when you press Enter or Translate, and MyMemory keeps it: write nothing private.
+[MyMemory](https://mymemory.translated.net), when you press Enter or Translate, or a moment after you stop typing, and MyMemory keeps it: write nothing private. Text the tab takes from the clipboard, or that you paste, goes only when you ask.
 It is free and needs no key: one short paragraph at a time (500 bytes), with a daily limit.
 
 ## Building

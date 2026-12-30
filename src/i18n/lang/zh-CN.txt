@@ -784,3 +784,6 @@ Translating…	正在翻译…
 Translator	翻译器
 What you translate is sent to MyMemory, which keeps it	要翻译的内容会发送到 MyMemory 并被保存
 Write or paste a short text, then Enter	输入或粘贴一段短文本，然后按 Enter
+Cut	剪切
+Paste	粘贴
+Select all	全选

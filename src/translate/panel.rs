@@ -4,9 +4,10 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
 
 use super::{MOST_BYTES, TARGETS, Trouble, fetch, usual_target};
-use crate::clipboard::watch::{self, Payload};
+use crate::clipboard::panel::tick_ms;
+use crate::clipboard::watch::{self, Captured, Payload};
 use crate::config::data_dir;
-use crate::events::AppEvent;
+use crate::events::{AppEvent, EventSender};
 use crate::i18n::{current, tr};
 use crate::kept;
 use crate::layout::RectF;
@@ -25,6 +26,12 @@ const RADIUS: f32 = 8.0;
 const PAD: f32 = 10.0;
 const COPY_W: f32 = 26.0;
 const TEXT: f32 = 13.5;
+/// Typing this long ago, what was typed goes off by itself.
+const PAUSE_MS: u64 = 1200;
+const PAUSE_TICK_MS: u32 = 200;
+
+/// What Ctrl+V arrives as.
+const CTRL_V: char = '\u{16}';
 
 const GLYPH_COPY: char = '\u{E8C8}';
 const GLYPH_COPIED: char = '\u{E73E}';
@@ -58,6 +65,15 @@ pub struct TranslatePanel {
     over_output: bool,
     /// Where the translation was drawn last.
     result: RectF,
+    /// What the translation on show (or waited for) is of.
+    sent: String,
+    /// Came from the clipboard, in part or whole: it goes only when asked to.
+    pasted: bool,
+    /// The clipboard's text last put in (or the translation copied), not to be put in again.
+    seen: String,
+    /// When what was typed goes off by itself, and the way there.
+    due: Option<u64>,
+    tx: Option<EventSender>,
 }
 
 impl Default for TranslatePanel {
@@ -71,6 +87,11 @@ impl Default for TranslatePanel {
             copied: false,
             over_output: false,
             result: RectF::default(),
+            sent: String::new(),
+            pasted: false,
+            seen: String::new(),
+            due: None,
+            tx: None,
         }
     }
 }
@@ -89,14 +110,58 @@ impl TranslatePanel {
         Some(self.input.text().trim()).filter(|t| !t.is_empty() && t.len() <= MOST_BYTES)
     }
 
-    fn go(&mut self, ctx: &mut Ctx) {
+    fn go(&mut self, tx: &EventSender) {
+        self.due = None;
         let Some(text) = self.to_send() else { return };
         let text = text.to_string();
         self.run += 1;
         self.state = State::Waiting;
         self.copied = false;
         self.output.set("");
-        fetch(self.run, text, self.to(), ctx.tx.clone());
+        self.sent = text.clone();
+        fetch(self.run, text, self.to(), tx.clone());
+    }
+
+    /// What was translated is not what is written now: it goes away, and an
+    /// answer still on its way is dropped.
+    fn forget(&mut self) {
+        self.run += 1;
+        self.state = State::Idle;
+        self.copied = false;
+        self.sent.clear();
+        self.output.set("");
+    }
+
+    /// The input may have changed; `paste`: by pasting.
+    fn edited(&mut self, paste: bool, now: u64) {
+        if self.input.text().is_empty() {
+            self.pasted = false;
+        } else if paste {
+            self.pasted = true;
+        }
+        if self.input.text().trim() == self.sent {
+            return;
+        }
+        if self.state != State::Idle {
+            self.forget();
+        }
+        self.due = (!self.pasted && self.to_send().is_some()).then_some(now + PAUSE_MS);
+    }
+
+    /// The clipboard's text, put in ready to be sent (but not sent), when
+    /// nothing of one's own is written.
+    fn offer(&mut self, clip: &str) {
+        let text = clip.replace("\r\n", "\n");
+        let text = text.trim();
+        let own = !self.input.text().is_empty() && self.input.text() != self.seen;
+        if own || text.is_empty() || text.len() > MOST_BYTES || text == self.seen {
+            return;
+        }
+        self.seen = text.to_string();
+        self.input.set(text);
+        self.pasted = true;
+        self.due = None;
+        self.forget();
     }
 
     fn answered(&mut self, run: u64, answer: &Result<String, Trouble>) -> bool {
@@ -119,7 +184,11 @@ impl TranslatePanel {
             return;
         }
         match watch::write(hwnd, Payload::Text(&self.output.text().replace('\n', "\r\n"))) {
-            Ok(()) => self.copied = true,
+            Ok(()) => {
+                self.copied = true;
+                // Not to come back in as something to translate.
+                self.seen = self.output.text().trim().to_string();
+            }
             Err(e) => log::debug(&format!("copying the translation failed: {e}")),
         }
     }
@@ -182,18 +251,29 @@ impl Panel for TranslatePanel {
         PanelId::Translate
     }
 
-    fn on_open(&mut self, _ctx: &mut Ctx) {
+    fn on_open(&mut self, ctx: &mut Ctx) {
+        self.tx = Some(ctx.tx.clone());
         if self.to.is_none() {
             let kept = kept::load::<String>(&data_dir().join("translate.json"));
             self.to = TARGETS.iter().map(|t| t.0).find(|c| *c == kept);
+        }
+        // Never what a password manager marked as private.
+        if let Some((Captured::Text(clip), false, _)) = watch::read(ctx.hwnd, false, false, &ctx.cfg.clipboard.skip_apps) {
+            self.offer(&clip);
         }
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.input.keys.release();
+        self.due = None;
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        if self.due.is_some_and(|at| tick_ms() >= at) {
+            if let Some(tx) = self.tx.clone() {
+                self.go(&tx);
+            }
+        }
         let theme = p.theme.clone();
         let h = ((area.h - BAR_H - NOTE_H - 3.0 * GAP) / 2.0).max(0.0);
         let top = RectF { h, ..area };
@@ -219,11 +299,15 @@ impl Panel for TranslatePanel {
             TranslateAction::Into(i) => {
                 let Some((code, _)) = TARGETS.get(*i) else { return false };
                 self.to = Some(code);
+                // Already sent: the same again, into this one.
+                if self.state != State::Idle {
+                    self.go(ctx.tx);
+                }
                 if let Err(e) = kept::save(&data_dir().join("translate.json"), &code.to_string()) {
                     log::debug(&format!("keeping the language failed: {e}"));
                 }
             }
-            TranslateAction::Go => self.go(ctx),
+            TranslateAction::Go => self.go(ctx.tx),
             TranslateAction::Copy => self.copy(ctx.hwnd),
         }
         true
@@ -242,14 +326,32 @@ impl Panel for TranslatePanel {
         }
         match c {
             '\u{1b}' => self.input.keys.release(),
-            '\r' => self.go(ctx),
-            c => self.input.on_char(c, ctx.hwnd),
+            '\r' => self.go(ctx.tx),
+            c => {
+                let before = self.input.text().len();
+                self.input.on_char(c, ctx.hwnd);
+                self.edited(c == CTRL_V && self.input.text().len() != before, tick_ms());
+            }
         }
         true
     }
 
     fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
-        self.input.keys.active() && self.input.on_key(key)
+        let meant = self.input.keys.active() && self.input.on_key(key);
+        self.edited(false, tick_ms());
+        meant
+    }
+
+    fn menu_at(&mut self, x: f32, y: f32, ctx: &mut Ctx) -> bool {
+        if !self.input.contains(x, y) {
+            return false;
+        }
+        self.input.keys.focus(ctx.hwnd);
+        true
+    }
+
+    fn tick_ms(&self) -> Option<u32> {
+        self.due.map(|_| PAUSE_TICK_MS)
     }
 
     fn on_press(&mut self, x: f32, y: f32, ctx: &mut Ctx) -> bool {
@@ -307,6 +409,45 @@ mod tests {
         assert!(!t.answered(1, &Ok("old".into())));
         assert!(t.answered(2, &Ok("new".into())));
         assert_eq!((t.output.text(), t.state), ("new", State::Done));
+    }
+
+    #[test]
+    fn a_changed_text_loses_its_translation_and_goes_again_after_a_pause() {
+        let mut t = TranslatePanel::new();
+        t.input.set("hello");
+        t.sent = "hello".into();
+        t.run = 1;
+        t.answered(1, &Ok("cześć".into()));
+        t.edited(false, 1000);
+        assert_eq!((t.output.text(), t.due), ("cześć", None), "nothing changed");
+        t.input.set("hello!");
+        t.edited(false, 1000);
+        assert_eq!((t.output.text(), t.state, t.due), ("", State::Idle, Some(1000 + PAUSE_MS)));
+        assert!(!t.answered(1, &Ok("late".into())));
+    }
+
+    #[test]
+    fn what_came_from_the_clipboard_waits_to_be_asked() {
+        let mut t = TranslatePanel::new();
+        t.offer(" copied words\r\n");
+        assert_eq!((t.input.text(), t.due), ("copied words", None));
+        t.input.set("copied words and typed ones");
+        t.edited(false, 0);
+        assert_eq!(t.due, None, "still holds what was copied");
+        t.offer("something else");
+        assert_eq!(t.input.text(), "copied words and typed ones", "one's own writing stays");
+        t.input.set("");
+        t.edited(false, 0);
+        t.offer("copied words");
+        assert_eq!(t.input.text(), "", "emptied by hand: not put back");
+        t.input.set("typed");
+        t.edited(false, 0);
+        assert_eq!(t.due, Some(PAUSE_MS));
+        t.input.set("");
+        t.edited(false, 0);
+        t.input.set("pasted");
+        t.edited(true, 0);
+        assert_eq!(t.due, None);
     }
 
     #[test]

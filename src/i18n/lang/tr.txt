@@ -784,3 +784,6 @@ Translating…	Çevriliyor…
 Translator	Çevirmen
 What you translate is sent to MyMemory, which keeps it	Çevirdiğiniz metin MyMemory'ye gider ve orada saklanır
 Write or paste a short text, then Enter	Kısa bir metin yazın veya yapıştırın, sonra Enter
+Cut	Kes
+Paste	Yapıştır
+Select all	Tümünü seç

@@ -778,3 +778,6 @@ Translating…	Tłumaczę…
 Translator	Tłumacz
 What you translate is sent to MyMemory, which keeps it	To, co tłumaczysz, idzie do MyMemory i tam zostaje
 Write or paste a short text, then Enter	Napisz lub wklej krótki tekst i naciśnij Enter
+Cut	Wytnij
+Paste	Wklej
+Select all	Zaznacz wszystko

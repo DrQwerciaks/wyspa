@@ -227,6 +227,11 @@ pub trait Panel {
             f.drag(x, y);
         }
     }
+    /// The right button over a point of the island; true: it is in text
+    /// that now has the keyboard, and the menu for text is shown.
+    fn menu_at(&mut self, _x: f32, _y: f32, _ctx: &mut Ctx) -> bool {
+        false
+    }
     /// Whether a point of the island is in text to write or select (what
     /// `on_press` takes): the mouse shows the text cursor there.
     fn over_text(&self, _x: f32, _y: f32) -> bool {

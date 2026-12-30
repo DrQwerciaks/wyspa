@@ -784,3 +784,6 @@ Translating…	Wird übersetzt…
 Translator	Übersetzer
 What you translate is sent to MyMemory, which keeps it	Was du übersetzt, geht an MyMemory und wird dort gespeichert
 Write or paste a short text, then Enter	Kurzen Text schreiben oder einfügen, dann Enter
+Cut	Ausschneiden
+Paste	Einfügen
+Select all	Alles auswählen
