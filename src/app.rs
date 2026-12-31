@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{HSTRING, Result, w};
 
 use crate::i18n::{tr, trf};
-use crate::config::{self, Config, ConfigHolder, Dodge, FollowMode};
+use crate::config::{self, CapsuleSwitch, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
     AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GLASS, WM_APP_LEVELS, WM_APP_OPEN_KEY, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_PULL, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY, WM_APP_TWINS,
 };
@@ -42,7 +42,7 @@ use crate::popups::volume_keys::{self, VolumeKeys};
 use crate::setup::identity::Outcome;
 use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
-use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, poll_every, presence, rest_size, seen};
+use crate::presence::{HoverDwell, Presence, capsule_first, catch_zone, hover_zone, poll_every, presence, rest_size, seen};
 use crate::render::device::RenderDevice;
 use crate::render::frames::FrameClock;
 use crate::render::island::IslandVisual;
@@ -132,6 +132,18 @@ const LIVE_PAD: f32 = 7.0;
 /// Before the cover: how far the song is, as a ring.
 const LIVE_RING: f32 = 18.0;
 const RING_GAP: f32 = 7.0;
+/// The dot of a running program in its capsule on the closed island.
+const RUNNING_GREEN: crate::config::Rgba = crate::config::Rgba(0x4C, 0xD1, 0x7C, 0xFF);
+/// The Restart and Stop buttons shown on a program capsule under the pointer (DIP).
+const CAPSULE_BTN: f32 = 24.0;
+const CAPSULE_BTN_GAP: f32 = 4.0;
+/// The "+N" badge beside another program running too.
+const CAPSULE_MORE_W: f32 = 26.0;
+/// How long each program stays on the capsule, and how long its slide takes (ms).
+const CAPSULE_EVERY_MS: u64 = 3200;
+const CAPSULE_SLIDE_MS: u64 = 420;
+const GLYPH_RESTART: char = '\u{E72C}';
+const GLYPH_STOP: char = '\u{E71A}';
 /// The tab last open.
 const TAB_FILE: &str = "tab.json";
 /// The lines sung now, where they go, and how wide they are.
@@ -175,6 +187,91 @@ struct Grab {
 struct Stretch {
     h: f32,
     room: f32,
+}
+
+/// Where the program capsule is in its scroll through the active programs.
+#[derive(Clone, Copy, Default)]
+struct CapsuleCycle {
+    /// The active program shown now (its place in `App::capsules`).
+    index: usize,
+    /// When it came in (ms): drives its slide and when the next one comes.
+    since: u64,
+    /// The one sliding out above it, until the slide is done.
+    before: Option<usize>,
+}
+
+impl CapsuleCycle {
+    /// One look at the clock among `len` programs: keeps the turn in range,
+    /// settles a slide that has ended, and in `auto` mode scrolls to the next
+    /// when its time is up unless `hovered`. Returns (what is drawn changed,
+    /// a slide started).
+    fn step(&mut self, len: usize, now: u64, hovered: bool, auto: bool) -> (bool, bool) {
+        if len == 0 {
+            let was = self.index != 0 || self.before.is_some();
+            *self = CapsuleCycle { since: now, ..CapsuleCycle::default() };
+            return (was, false);
+        }
+        let mut changed = false;
+        if self.index >= len {
+            self.index = 0;
+            self.before = None;
+            self.since = now;
+            changed = true;
+        }
+        if self.before.is_some_and(|b| b >= len || b == self.index) {
+            self.before = None;
+            changed = true;
+        }
+        if self.before.is_some() && now.saturating_sub(self.since) >= CAPSULE_SLIDE_MS {
+            self.before = None;
+            changed = true;
+        }
+        let mut started = false;
+        if auto {
+            if hovered {
+                if self.before.take().is_some() {
+                    changed = true;
+                }
+                // Under the pointer the turn waits; once it leaves, the next one
+                // gets its whole time.
+                self.since = now;
+            } else if self.before.is_none() && len > 1 && now.saturating_sub(self.since) >= CAPSULE_EVERY_MS {
+                self.before = Some(self.index);
+                self.index = (self.index + 1) % len;
+                self.since = now;
+                started = true;
+                changed = true;
+            }
+        }
+        (changed, started)
+    }
+
+    /// Turns the capsule `step` programs on (negative: back), wrapping around.
+    /// True when it shows another program now.
+    fn turn(&mut self, len: usize, step: isize, now: u64) -> bool {
+        if len < 2 || step == 0 {
+            return false;
+        }
+        let from = self.index.min(len - 1);
+        let to = (from as isize + step).rem_euclid(len as isize) as usize;
+        if to == from {
+            return false;
+        }
+        self.before = Some(from);
+        self.index = to;
+        self.since = now;
+        true
+    }
+}
+
+/// What the closed island draws for the program capsule right now.
+struct CapsuleView {
+    current: crate::panels::Capsule,
+    before: Option<crate::panels::Capsule>,
+    /// Eased slide progress 0..=1: 1 when settled (nothing sliding).
+    progress: f32,
+    hovered: bool,
+    ptr: Option<(f32, f32)>,
 }
 
 pub struct App {
@@ -231,6 +328,16 @@ pub struct App {
     frames: Option<FrameClock>,
     /// Runs while something on the island slides.
     sliding: Option<FrameClock>,
+    /// Runs while the program capsule scrolls from one program to the next.
+    capsule_clock: Option<FrameClock>,
+    /// The program capsule's turn among the active programs.
+    capsule_cycle: CapsuleCycle,
+    /// The wheel over the program capsule: one program a notch.
+    capsule_wheel: TabWheel,
+    /// The pointer rests on the program capsule: its scroll pauses and its buttons show.
+    capsule_hover: bool,
+    /// Where the pointer is on the capsule then (DIP from the island's top-left).
+    capsule_ptr: Option<(f32, f32)>,
     /// A finger on the open island, from touch-down to lift.
     touch: Option<TouchDrag>,
     /// The active panel follows the pointer until the button is up.
@@ -356,6 +463,73 @@ fn arc(cx: f32, cy: f32, radius: f32, part: f32) -> Vec<Vector2> {
     (0..=steps).map(|k| Vector2 { x: cx + radius * at(k).sin(), y: cy - radius * at(k).cos() }).collect()
 }
 
+/// The program capsule: the program that is on now, sliding in from below
+/// while the one before it slides out above, with its buttons when hovered.
+fn draw_capsule(p: &mut Painter, full: RectF, v: &CapsuleView, theme: &crate::config::Theme, hits: &mut Vec<HitRegion>) {
+    // Clip what slides to the inside of the capsule.
+    let clip = RectF { x: full.x + 4.0, y: full.y, w: (full.w - 8.0).max(0.0), h: full.h };
+    p.push_clip(clip);
+    match (&v.before, v.progress) {
+        (Some(before), t) if t < 1.0 => {
+            let mut none = Vec::new();
+            draw_capsule_item(p, full, before, theme, -t * full.h, false, None, &mut none);
+            draw_capsule_item(p, full, &v.current, theme, (1.0 - t) * full.h, false, None, &mut none);
+        }
+        _ => draw_capsule_item(p, full, &v.current, theme, 0.0, v.hovered, v.ptr, hits),
+    }
+    p.pop_clip();
+}
+
+/// One program on the capsule, `dy` lower (or higher) than its place while sliding.
+#[allow(clippy::too_many_arguments)]
+fn draw_capsule_item(
+    p: &mut Painter, full: RectF, c: &crate::panels::Capsule, theme: &crate::config::Theme, dy: f32, hovered: bool, ptr: Option<(f32, f32)>,
+    hits: &mut Vec<HitRegion>,
+) {
+    let tone = if c.busy { theme.accent } else { RUNNING_GREEN };
+    let placed = RectF { y: full.y + dy, ..full };
+    let icon = live_cover(placed);
+    p.round_rect(icon, icon.h / 2.0, crate::config::Rgba(tone.0, tone.1, tone.2, 0x26));
+    p.icon(c.glyph, icon, 12.0, tone);
+    // From the right edge inwards: Stop, Restart (when hovered), then "+N".
+    let mut edge = placed.x + placed.w - LIVE_PAD - 4.0;
+    let mut buttons: Vec<(RectF, Action, char, f32, crate::config::Rgba)> = Vec::new();
+    if hovered && let (Some(restart_action), Some(stop_action)) = (c.restart.clone(), c.stop.clone()) {
+        let y = placed.y + (placed.h - CAPSULE_BTN) / 2.0;
+        let stop = RectF { x: edge - CAPSULE_BTN, y, w: CAPSULE_BTN, h: CAPSULE_BTN };
+        let restart = RectF { x: stop.x - CAPSULE_BTN_GAP - CAPSULE_BTN, y, w: CAPSULE_BTN, h: CAPSULE_BTN };
+        edge = restart.x - 6.0;
+        buttons.push((restart, restart_action, GLYPH_RESTART, 11.5, theme.text));
+        buttons.push((stop, stop_action, GLYPH_STOP, 9.0, crate::ui::confirm::DANGER));
+    }
+    let more = (c.others > 0).then(|| {
+        edge -= CAPSULE_MORE_W;
+        let r = RectF { x: edge, y: placed.y, w: CAPSULE_MORE_W, h: placed.h };
+        edge -= 4.0;
+        r
+    });
+    let x = icon.x + icon.w + 9.0;
+    let area = RectF { x, y: placed.y, w: (edge - 6.0 - x).max(0.0), h: placed.h };
+    let mid = area.y + area.h / 2.0;
+    let title = TextStyle { size: 12.0, weight: 600, color: theme.text, ..TextStyle::default() };
+    p.text(&c.title, RectF { y: mid - 15.0, h: 15.0, ..area }, &title);
+    let detail = TextStyle { size: 11.0, color: if c.busy { theme.accent } else { theme.subtext }, ..TextStyle::default() };
+    p.text(&c.detail, RectF { y: mid, h: 14.0, ..area }, &detail);
+    if let Some(r) = more {
+        let badge = format!("+{}", c.others);
+        let st = TextStyle { size: 11.0, weight: 600, color: theme.subtext, align: Align::Right, ..TextStyle::default() };
+        p.text(&badge, r, &st);
+    }
+    for (rect, action, glyph, size, colour) in buttons {
+        let hot = ptr.is_some_and(|(x, y)| rect.contains(x, y));
+        let alpha = if hot { 0x30 } else { 0x16 };
+        let fill = crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, alpha);
+        p.round_rect(rect, rect.h / 2.0, fill);
+        p.icon(glyph, rect, size, colour);
+        hits.push(HitRegion { rect, action, drag: false });
+    }
+}
+
 /// Between the cover and the moving bars: where the song's title goes.
 fn live_title_area(full: RectF) -> RectF {
     const GAP: f32 = 9.0;
@@ -406,8 +580,11 @@ fn bars_place(island: &crate::config::IslandCfg, size: SizeClass, s: f32, color:
 }
 
 /// The closed island at `size`; what it shows of the lyrics comes back, for the layer over it.
+/// `program_first`: a running program's capsule takes the island over from music; `capsule` is what it shows then.
+#[allow(clippy::too_many_arguments)]
 fn draw_closed(
     p: &mut Painter, full: RectF, size: SizeClass, panels: &[Box<dyn Panel>], theme: &crate::config::Theme, glow: Option<crate::config::Rgba>,
+    program_first: bool, capsule: Option<&CapsuleView>, hits: &mut Vec<HitRegion>,
 ) -> Option<Lyrics> {
     let live = panels.iter().find_map(|p| p.live());
     // The first of the tabs that has something running says how far it is.
@@ -428,7 +605,7 @@ fn draw_closed(
                 draw_line(p, full, v, theme);
             }
         }
-        SizeClass::Collapsed | SizeClass::Music if live.is_some() => {
+        SizeClass::Collapsed | SizeClass::Music if live.is_some() && !program_first => {
             if let Some(l) = &live {
                 draw_live_song(p, full, l);
                 if size == SizeClass::Music {
@@ -449,6 +626,12 @@ fn draw_closed(
                 if let Some(v) = part {
                     draw_line(p, full, v, theme);
                 }
+            }
+        }
+        // A running program of the Run tab, when no song has the capsule.
+        SizeClass::Collapsed | SizeClass::Music if capsule.is_some() && program_first => {
+            if let Some(v) = capsule {
+                draw_capsule(p, full, v, theme, hits);
             }
         }
         // A popup on its way out has nothing left to show.
@@ -530,6 +713,7 @@ fn make_panel(id: PanelId, tx: &EventSender) -> Box<dyn Panel> {
         PanelId::Tools => Box::new(tools::panel::ToolsPanel::new()),
         PanelId::TaskMgr => Box::new(crate::taskmgr::panel::TaskPanel::new()),
         PanelId::Terminal => Box::new(crate::terminal::panel::TerminalPanel::new()),
+        PanelId::Run => Box::new(crate::run::panel::RunPanel::new(tx.clone())),
         PanelId::Clipboard => Box::new(crate::clipboard::panel::ClipPanel::new()),
         PanelId::Notifications => Box::new(crate::notifications::panel::NotifPanel::new(tx)),
         PanelId::Controls => Box::new(crate::controls::panel::ControlsPanel::new()),
@@ -672,6 +856,11 @@ impl App {
             tab_slide: TabSlide::default(),
             frames: None,
             sliding: None,
+            capsule_clock: None,
+            capsule_cycle: CapsuleCycle::default(),
+            capsule_wheel: TabWheel::default(),
+            capsule_hover: false,
+            capsule_ptr: None,
             touch: None,
             pressed_in: false,
             half_char: None,
@@ -1180,8 +1369,125 @@ impl App {
             return SizeClass::Slim;
         }
         let live = self.panels.iter().any(|p| p.live().is_some());
+        let capsule = self.panels.iter().any(|p| !p.capsules().is_empty());
         let island = &self.cfg.current.island;
-        rest_size(presence, live, island.idle, island.music_line, island.music_title)
+        rest_size(presence, live, capsule, island.idle, island.music_line, island.music_title)
+    }
+
+    /// The program capsules on show now, in their scroll order.
+    fn capsules(&self) -> Vec<crate::panels::Capsule> {
+        self.panels.iter().flat_map(|p| p.capsules()).collect()
+    }
+
+    /// Whether the closed capsule belongs to running programs rather than music.
+    fn capsule_available(&self) -> bool {
+        let live = self.panels.iter().any(|p| p.live().is_some());
+        let capsule = self.panels.iter().any(|p| !p.capsules().is_empty());
+        capsule_first(live, capsule, self.cfg.current.island.music_line, self.cfg.current.island.music_title)
+    }
+
+    /// Whether the program capsule is what the closed island shows now.
+    fn program_capsule_shown(&self) -> bool {
+        matches!(self.size, SizeClass::Collapsed | SizeClass::Music) && !self.paused && self.presence != Presence::Hidden && !self.away() && self.capsule_available()
+    }
+
+    /// Keeps the capsule's turn right with the programs active now; in auto
+    /// mode scrolls on to the next when its time is up, and settles when the
+    /// slide has ended. True when what is drawn changes.
+    fn sync_capsule(&mut self, now: u64) -> bool {
+        let len = self.capsules().len();
+        if len == 0 || !self.program_capsule_shown() {
+            let was = self.capsule_hover || self.capsule_cycle.before.is_some();
+            if self.capsule_hover || self.capsule_cycle.before.is_some() {
+                self.capsule_hover = false;
+                self.capsule_ptr = None;
+                self.capsule_clock = None;
+                if !self.size.is_popup() && self.size != SizeClass::Expanded {
+                    overlay::set_click_through(self.hwnd(), true);
+                }
+            }
+            self.capsule_cycle = CapsuleCycle { since: now, ..CapsuleCycle::default() };
+            return was;
+        }
+        let auto = self.cfg.current.run.switch == CapsuleSwitch::Auto;
+        let (changed, started) = self.capsule_cycle.step(len, now, self.capsule_hover, auto);
+        if started && self.capsule_clock.is_none() {
+            self.capsule_clock = Some(FrameClock::start(self.hwnd()));
+        }
+        changed
+    }
+
+    /// The wheel over the program capsule (one notch a program; wheel down is
+    /// the next one, up the one before) while that is the chosen way. True
+    /// when another program is shown now.
+    fn turn_capsule(&mut self, delta: i32) -> bool {
+        if self.cfg.current.run.switch != CapsuleSwitch::Wheel {
+            return false;
+        }
+        let steps = self.capsule_wheel.turn(-delta);
+        if steps == 0 {
+            return false;
+        }
+        let now = Self::now_ms();
+        let len = self.capsules().len();
+        if len < 2 {
+            return false;
+        }
+        self.capsule_cycle.index = self.capsule_cycle.index.min(len - 1);
+        if !self.capsule_cycle.turn(len, steps as isize, now) {
+            return false;
+        }
+        if self.capsule_clock.is_none() {
+            self.capsule_clock = Some(FrameClock::start(self.hwnd()));
+        }
+        true
+    }
+
+    /// The capsule's turn for drawing, without changing anything (other screens).
+    fn capsule_snapshot(&self, now: u64) -> Option<CapsuleView> {
+        if !self.capsule_available() {
+            return None;
+        }
+        let list = self.capsules();
+        if list.is_empty() {
+            return None;
+        }
+        let (index, before, since) = (self.capsule_cycle.index, self.capsule_cycle.before, self.capsule_cycle.since);
+        let index = index.min(list.len() - 1);
+        let before = before.filter(|b| *b < list.len() && *b != index).map(|b| list[b].clone());
+        let progress = if before.is_some() {
+            (now.saturating_sub(since) as f32 / CAPSULE_SLIDE_MS as f32).clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        Some(CapsuleView {
+            current: list[index].clone(),
+            before,
+            progress: motion::ease(progress),
+            hovered: self.capsule_hover && self.program_capsule_shown(),
+            ptr: self.capsule_ptr,
+        })
+    }
+
+    /// The capsule's turn for drawing the main island: scrolls on first if it is time.
+    fn capsule_view(&mut self, now: u64) -> Option<CapsuleView> {
+        self.sync_capsule(now);
+        self.capsule_snapshot(now)
+    }
+
+    /// A frame of the capsule's slide: redraws until it has settled, then stops the clock.
+    fn on_capsule_frame(&mut self) {
+        if !self.program_capsule_shown() || self.capsule_cycle.before.is_none() {
+            self.capsule_clock = None;
+            self.redraw();
+            return;
+        }
+        let now = Self::now_ms();
+        if now.saturating_sub(self.capsule_cycle.since) >= CAPSULE_SLIDE_MS {
+            self.capsule_cycle.before = None;
+            self.capsule_clock = None;
+        }
+        self.redraw();
     }
 
     /// Whether music started or ended while closed, for another size.
@@ -1474,6 +1780,11 @@ impl App {
         let order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
         let popup_kind = self.popups.current(Self::now_ms()).cloned();
         let live = self.panels.iter().find_map(|p| p.live());
+        let program = self.panels.iter().any(|p| !p.capsules().is_empty());
+        let program_first = capsule_first(live.is_some(), program, self.cfg.current.island.music_line, self.cfg.current.island.music_title);
+        let now = Self::now_ms();
+        self.sync_capsule(now);
+        let capsule_view = if program_first && matches!(size, SizeClass::Collapsed | SizeClass::Music) { self.capsule_snapshot(now) } else { None };
         let glow = slim_glow(live.as_ref().map(|l| l.color), self.cfg.current.music.tint);
         // Without a picture there is no colour of its own to take; the next song's comes a moment after its name.
         self.song_colour = song_colour(self.song_colour, live.as_ref().map(|l| l.art.is_some().then_some(l.color)), Self::now_ms());
@@ -1537,7 +1848,7 @@ impl App {
                         popup_at = Some((at, old.map(|(_, gone)| gone)));
                     }
                 }
-                _ => lyrics = draw_closed(p, full, size, panels, &theme, glow),
+                _ => lyrics = draw_closed(p, full, size, panels, &theme, glow, program_first, capsule_view.as_ref(), &mut hits),
             }
         });
         if !(controls::any_leaving() || motion::busy() || self.going.is_some()) {
@@ -1655,6 +1966,9 @@ impl App {
         }
 
         let live = self.panels.iter().find_map(|p| p.live());
+        let program = self.panels.iter().any(|p| !p.capsules().is_empty());
+        let program_first = capsule_first(live.is_some(), program, island.music_line, island.music_title);
+        let capsule_view = if program_first && popup.is_none() && matches!(size, SizeClass::Collapsed | SizeClass::Music) { self.capsule_snapshot(now) } else { None };
         let base = self.cfg.current.active_theme().clone();
         let tint = music_colour(self.song_colour.map(|(c, _)| c), self.cfg.current.music.tint, size);
         t.dress(dressed(base.clone(), tint, solid_closed(island.solid, size)))?;
@@ -1684,6 +1998,7 @@ impl App {
         let full = RectF { x: sh, y: 0.0, w: w - 2.0 * sh, h };
         let glow = slim_glow(live.as_ref().map(|l| l.color), self.cfg.current.music.tint);
         let mut lyrics = None;
+        let mut no_hits = Vec::new();
         draw_on(t.visual.content_surface(), &self.dev.dwrite, &self.text, &base, scale, |p| match popup {
             Some(k) => {
                 // Where it is on its own screen, so that they slide together.
@@ -1693,7 +2008,7 @@ impl App {
                 }
                 popup::draw(p, at, k, island.expanded_h, &mut Vec::new());
             }
-            None => lyrics = draw_closed(p, full, size, &self.panels, &base, glow),
+            None => lyrics = draw_closed(p, full, size, &self.panels, &base, glow, program_first, capsule_view.as_ref(), &mut no_hits),
         })?;
         t.visual.set_bars(live.filter(|_| matches!(size, SizeClass::Collapsed | SizeClass::Music)).map(|l| bars_place(island, size, scale, l.color)))?;
         if t.visual.bars_shown() {
@@ -1874,6 +2189,10 @@ impl App {
             let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
         }
         overlay::set_click_through(self.hwnd(), false);
+        self.capsule_hover = false;
+        self.capsule_ptr = None;
+        self.capsule_cycle = CapsuleCycle { since: Self::now_ms(), ..CapsuleCycle::default() };
+        self.capsule_clock = None;
         let _ = self.visual.set_content_opacity(0.0);
         self.hide_bars();
         self.end_stretch();
@@ -1902,6 +2221,10 @@ impl App {
         }
         self.finish_going();
         overlay::set_click_through(self.hwnd(), true);
+        self.capsule_hover = false;
+        self.capsule_ptr = None;
+        self.capsule_cycle = CapsuleCycle { since: Self::now_ms(), ..CapsuleCycle::default() };
+        self.capsule_clock = None;
         self.end_tab_drag();
         self.grab = None;
         self.trim_window();
@@ -2078,6 +2401,12 @@ impl App {
         (x as f32 / self.monitor.scale, y as f32 / self.monitor.scale)
     }
 
+    /// A point on the screen (physical px) in the island's DIP from its top-left.
+    fn capsule_point(&self, x: i32, y: i32) -> (f32, f32) {
+        let s = self.monitor.scale;
+        ((x - self.target_rect.left) as f32 / s, (y - self.target_rect.top) as f32 / s)
+    }
+
     /// Whether a point on the open island (DIP) is on its grip.
     fn on_grip(&self, x: f32, y: f32) -> bool {
         let (w, h) = island_size_dip(&self.island(), self.size);
@@ -2095,6 +2424,13 @@ impl App {
             return Cursor::over(app_of_popup(now).is_some() || path_of_popup(now).is_some());
         }
         if self.size != SizeClass::Expanded {
+            if self.program_capsule_shown() {
+                let ((ox, oy), s) = (self.island_origin(), self.monitor.scale);
+                let (x, y) = ((x - ox) as f32 / s, (y - oy) as f32 / s);
+                if let Some(h) = hit_test(&self.hits, x, y) {
+                    return cursor_of(&h.action);
+                }
+            }
             return Cursor::Arrow;
         }
         let ((ox, oy), s) = (self.island_origin(), self.monitor.scale);
@@ -2126,6 +2462,22 @@ impl App {
         self.panels[panel].on_action(&a, &mut ctx);
     }
 
+    /// Runs a button of the closed program capsule on the Run tab. The caller
+    /// redraws the capsule.
+    fn run_capsule_action(&mut self, a: crate::run::panel::RunAction) -> bool {
+        let hwnd = self.tx.hwnd();
+        let mut ctx = Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev };
+        self.panels.iter_mut().find(|p| p.id() == PanelId::Run).is_some_and(|p| p.on_action(&Action::Run(a), &mut ctx))
+    }
+
+    /// The capsule was clicked: the island opens on the Run tab.
+    fn open_run_capsule(&mut self) {
+        if let Some(i) = self.panels.iter().position(|p| p.id() == PanelId::Run) {
+            self.active = i;
+        }
+        self.expand();
+    }
+
     fn panel_action(&mut self, a: &Action) {
         if self.with_active(|p, ctx| p.on_action(a, ctx)) {
             self.redraw();
@@ -2139,7 +2491,13 @@ impl App {
             self.finish_going();
             self.redraw();
         }
-        let Some(hit) = hit_test(&self.hits, x_px as f32 / s, y_px as f32 / s).cloned() else { return };
+        let Some(hit) = hit_test(&self.hits, x_px as f32 / s, y_px as f32 / s).cloned() else {
+            // A click on the program capsule itself opens the island on the Run tab.
+            if self.size != SizeClass::Expanded && !self.size.is_popup() && self.program_capsule_shown() {
+                self.open_run_capsule();
+            }
+            return;
+        };
         let redraw = match &hit.action {
             Action::SelectTab(id) => {
                 self.select_tab(*id);
@@ -2156,6 +2514,8 @@ impl App {
                 self.collapse();
                 false
             }
+            // The buttons on the closed program capsule: Restart or Stop that program.
+            Action::Run(a) if self.size != SizeClass::Expanded && !self.size.is_popup() => self.run_capsule_action(a.clone()),
             a => {
                 let gone = self.panels[self.active].removes(a);
                 if gone.is_empty() {
@@ -2280,7 +2640,8 @@ impl App {
             | AppEvent::ClipboardChanged
             | AppEvent::Notifications(_)
             | AppEvent::NotificationAccess(_)
-            | AppEvent::Controls(_) => self.route_to_panels(&e),
+            | AppEvent::Controls(_)
+            | AppEvent::Launcher(_) => self.route_to_panels(&e),
             AppEvent::Volume { .. }
             | AppEvent::MicMuted(_)
             | AppEvent::CapsLock(_)
@@ -2588,11 +2949,35 @@ impl App {
             return;
         }
         let hidden = self.presence == Presence::Hidden;
+        // Over the running program's capsule: its scroll pauses and its buttons show.
+        let capsule_now = Self::now_ms();
+        let over_capsule = !hidden && !self.away() && !self.size.is_popup() && self.program_capsule_shown() && self.target_rect.contains(pt.x, pt.y);
+        if over_capsule != self.capsule_hover {
+            self.capsule_hover = over_capsule;
+            self.capsule_ptr = over_capsule.then(|| self.capsule_point(pt.x, pt.y));
+            // Auto-scroll gives way to the pointer; a wheel turn's slide plays on.
+            if over_capsule && self.cfg.current.run.switch == CapsuleSwitch::Auto {
+                self.capsule_cycle.before = None;
+                self.capsule_cycle.since = capsule_now;
+                self.capsule_clock = None;
+            }
+            overlay::set_click_through(self.hwnd(), !over_capsule);
+            self.redraw();
+        } else if over_capsule {
+            let at = self.capsule_point(pt.x, pt.y);
+            if self.capsule_ptr.is_none_or(|(x, y)| (x - at.0).abs() > 0.01 || (y - at.1).abs() > 0.01) {
+                self.capsule_ptr = Some(at);
+                self.redraw();
+            }
+        }
         let using = self.hold_pointed(now);
-        if !hidden && !self.away() && self.dwell.update(inside && !using, now, delay) {
+        if !hidden && !self.away() && !over_capsule && self.dwell.update(inside && !using, now, delay) {
             self.pick_first_tab(now);
             self.expand();
             return;
+        }
+        if self.sync_capsule(capsule_now) {
+            self.redraw();
         }
         if !self.called && !self.waiting.is_empty() && (!hidden || self.popups_over_fullscreen()) {
             self.show_waiting();
@@ -2836,6 +3221,10 @@ impl App {
                     clock.taken();
                     self.on_leaving();
                 }
+                if let Some(clock) = &self.capsule_clock {
+                    clock.taken();
+                    self.on_capsule_frame();
+                }
                 Some(LRESULT(0))
             }
             WM_APP_ANIM_DONE => {
@@ -3052,6 +3441,21 @@ impl App {
                 self.redraw();
                 Some(LRESULT(0))
             }
+            // Over a running program's capsule: the wheel goes to the previous or next program.
+            WM_MOUSEWHEEL
+                if self.size != SizeClass::Expanded
+                    && !self.size.is_popup()
+                    && self.program_capsule_shown()
+                    && self.cfg.current.run.switch == CapsuleSwitch::Wheel =>
+            {
+                let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as i32;
+                // The wheel tells where on the screen, everything else where in the window.
+                let (sx, sy) = ((lparam.0 & 0xFFFF) as i16 as i32, ((lparam.0 >> 16) & 0xFFFF) as i16 as i32);
+                if self.target_rect.contains(sx, sy) && self.turn_capsule(delta) {
+                    self.redraw();
+                }
+                Some(LRESULT(0))
+            }
             WM_SETCURSOR => cursor::answer(self.hwnd(), lparam, |x, y| self.cursor_at(x, y)),
             WM_MOUSEMOVE if self.grab.is_some() => {
                 let mut at = POINT::default();
@@ -3122,6 +3526,14 @@ impl App {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_COLLAPSE);
                 }
                 self.track_leave();
+                // Over the closed program capsule: follow the pointer for its buttons.
+                if self.capsule_hover && self.program_capsule_shown() {
+                    let (x, y) = self.dip_from_lparam(lparam);
+                    if self.capsule_ptr.is_none_or(|(px, py)| (px - x).abs() > 0.01 || (py - y).abs() > 0.01) {
+                        self.capsule_ptr = Some((x, y));
+                        self.redraw();
+                    }
+                }
                 Some(LRESULT(0))
             }
             WM_MOUSELEAVE => {
@@ -3585,6 +3997,65 @@ mod tests {
         // Far too long: the day goes, the time and dot stay whole.
         assert_eq!(idle_fit(150.0, 70.0, 140.0, 14.0), (1.0, false));
     }
+    #[test]
+    fn the_program_capsule_scrolls_through_them_and_stops_under_the_pointer() {
+        let mut c = CapsuleCycle::default();
+        // One program: no scrolling.
+        assert_eq!(c.step(1, 5_000, false, true), (false, false));
+        assert_eq!((c.index, c.before), (0, None));
+        // Two: after its time the next comes in from below, the old one sliding out.
+        assert_eq!(c.step(2, 5_000 + CAPSULE_EVERY_MS, false, true), (true, true));
+        assert_eq!((c.index, c.before), (1, Some(0)));
+        // The slide settles on its own.
+        assert_eq!(c.step(2, 5_000 + CAPSULE_EVERY_MS + CAPSULE_SLIDE_MS, false, true), (true, false));
+        assert_eq!((c.index, c.before), (1, None));
+        // Wraps around to the first.
+        let t = 5_000 + 2 * CAPSULE_EVERY_MS;
+        assert_eq!(c.step(2, t, false, true), (true, true));
+        assert_eq!((c.index, c.before), (0, Some(1)));
+        // Hover pauses the scroll and drops the slide at once.
+        assert_eq!(c.step(2, t + 10, true, true), (true, false));
+        assert_eq!((c.index, c.before), (0, None));
+        assert_eq!(c.step(2, t + 10 * CAPSULE_EVERY_MS, true, true), (false, false));
+        assert_eq!(c.index, 0, "still the first one");
+        // Leaving resumes after a full turn from then.
+        let back = t + 10 * CAPSULE_EVERY_MS;
+        assert_eq!(c.step(2, back + CAPSULE_EVERY_MS - 1, false, true), (false, false));
+        assert_eq!(c.step(2, back + CAPSULE_EVERY_MS, false, true), (true, true));
+        assert_eq!(c.index, 1);
+        // A program ends while another is shown: the turn stays in range.
+        let (changed, _) = c.step(1, back + CAPSULE_EVERY_MS + 10, false, true);
+        assert!(changed);
+        assert_eq!((c.index, c.before), (0, None));
+    }
+
+    #[test]
+    fn the_program_capsule_waits_for_the_wheel_and_turns_both_ways() {
+        let mut c = CapsuleCycle::default();
+        // Wheel mode: time alone never turns it.
+        assert_eq!(c.step(3, 0, false, false), (false, false));
+        assert_eq!(c.step(3, 10 * CAPSULE_EVERY_MS, false, false), (false, false));
+        assert_eq!(c.index, 0);
+        // Next, wrapping around.
+        assert!(c.turn(3, 1, 20_000));
+        assert_eq!((c.index, c.before), (1, Some(0)));
+        assert!(c.turn(3, 1, 21_000));
+        assert_eq!((c.index, c.before), (2, Some(1)));
+        assert!(c.turn(3, 1, 22_000));
+        assert_eq!((c.index, c.before), (0, Some(2)));
+        // And back the other way.
+        assert!(c.turn(3, -1, 23_000));
+        assert_eq!((c.index, c.before), (2, Some(0)));
+        // The slide plays on under the pointer and settles on its own.
+        assert_eq!(c.step(3, 23_000 + CAPSULE_SLIDE_MS - 1, true, false), (false, false));
+        assert_eq!(c.step(3, 23_000 + CAPSULE_SLIDE_MS, true, false), (true, false));
+        assert_eq!((c.index, c.before), (2, None));
+        // A single program has nowhere to turn.
+        assert!(!c.turn(1, 1, 30_000));
+        assert!(!c.turn(0, 1, 31_000));
+        assert_eq!(c.index, 2);
+    }
+
     use crate::config::Rgba;
 
     #[test]

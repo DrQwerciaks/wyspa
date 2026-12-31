@@ -249,18 +249,18 @@ impl Default for Theme {
 }
 
 /// Every tab, in the usual order.
-pub const PANELS: [&str; 19] = [
-    "music", "files", "search", "ai", "calendar", "todo", "notes", "translate", "clock", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "terminal", "screentime", "clipboard", "notifications", "controls",
+pub const PANELS: [&str; 20] = [
+    "music", "files", "search", "ai", "calendar", "todo", "notes", "translate", "clock", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "terminal", "run", "screentime", "clipboard", "notifications", "controls",
 ];
 
 /// Tabs that are off until they are switched on in Settings.
 pub const OFF_AT_FIRST: [&str; 1] = ["translate"];
 
 /// Which tabs there were when `panels` was written.
-pub const PANELS_VERSION: u32 = 4;
+pub const PANELS_VERSION: u32 = 5;
 
 /// Tabs that came later, and with which version.
-const LATER_PANELS: [(&str, u32); 6] = [("notes", 1), ("shelf", 1), ("screentime", 1), ("todo", 2), ("files", 3), ("clock", 4)];
+const LATER_PANELS: [(&str, u32); 7] = [("notes", 1), ("shelf", 1), ("screentime", 1), ("todo", 2), ("files", 3), ("clock", 4), ("run", 5)];
 
 /// `list` with the tab `name` after the one it usually comes after (or the
 /// next one before that which is there).
@@ -456,6 +456,45 @@ pub struct AiApp {
 pub struct TerminalCfg {
     /// What commands run in.
     pub shell: crate::terminal::Shell,
+}
+
+/// The Run tab: OpenIDEA project folders whose run configurations it lists,
+/// and the programs kept at its top as favorites.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct RunCfg {
+    pub folders: Vec<String>,
+    pub favorites: Vec<RunFavorite>,
+    /// Running programs are kept on show at the top of the Run tab, one at a time.
+    pub pinned: bool,
+    /// How the closed island moves between several running programs.
+    pub switch: CapsuleSwitch,
+}
+
+impl Default for RunCfg {
+    fn default() -> Self {
+        Self { folders: Vec::new(), favorites: Vec::new(), pinned: false, switch: CapsuleSwitch::Wheel }
+    }
+}
+
+/// How the closed island moves between several running programs.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum CapsuleSwitch {
+    /// The wheel over the capsule goes to the previous or next program.
+    #[default]
+    Wheel,
+    /// The capsule turns to the next program on its own after a few seconds.
+    Auto,
+}
+
+/// One program the Run tab keeps at its top: its project folder, and its
+/// name in OpenIDEA.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunFavorite {
+    pub path: String,
+    pub name: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -1033,6 +1072,7 @@ pub struct Config {
     pub screenshots: ScreenshotsCfg,
     pub ai: AiCfg,
     pub terminal: TerminalCfg,
+    pub run: RunCfg,
 }
 
 impl Default for Config {
@@ -1060,6 +1100,7 @@ impl Default for Config {
             screenshots: ScreenshotsCfg::default(),
             ai: AiCfg::default(),
             terminal: TerminalCfg::default(),
+            run: RunCfg::default(),
         };
         c.add_builtin_themes();
         c
@@ -1373,12 +1414,16 @@ speed = \"quick\"
     #[test]
     fn new_tabs_join_an_older_list_once() {
         let panels = |text: &str| parse(text).unwrap().panels;
-        assert_eq!(panels("panels = [\"controls\", \"calendar\", \"clipboard\"]"), ["files", "controls", "calendar", "todo", "notes", "clock", "shelf", "screentime", "clipboard"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]"), ["music", "files", "todo", "notes", "clock", "tools", "shelf", "screentime"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 1"), ["music", "files", "todo", "clock", "tools"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 2"), ["music", "files", "clock", "tools"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 3"), ["music", "clock", "tools"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 4"), ["music", "tools"]);
+        assert_eq!(
+            panels("panels = [\"controls\", \"calendar\", \"clipboard\"]"),
+            ["files", "controls", "calendar", "todo", "notes", "clock", "shelf", "run", "screentime", "clipboard"]
+        );
+        assert_eq!(panels("panels = [\"music\", \"tools\"]"), ["music", "files", "todo", "notes", "clock", "tools", "shelf", "run", "screentime"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 1"), ["music", "files", "todo", "clock", "tools", "run"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 2"), ["music", "files", "clock", "tools", "run"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 3"), ["music", "clock", "tools", "run"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 4"), ["music", "tools", "run"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 5"), ["music", "tools"]);
     }
 
     #[test]

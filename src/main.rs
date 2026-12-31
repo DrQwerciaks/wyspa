@@ -25,6 +25,7 @@ mod ai;
 mod app;
 mod autostart;
 mod calendar;
+mod run;
 mod clipboard;
 mod clock;
 mod controls;
@@ -85,8 +86,8 @@ pub const AFTER_ARG: &str = "--after";
 /// first (screen time counts in the background, AI and wallpapers go online), and the preview: rustyfiles has its own.
 const FIRST_CONFIG: &str = r#"# Ripple's settings. Empty = all defaults.
 theme = "rustyfiles"
-panels = ["music", "files", "shelf", "clipboard", "calendar", "notes", "clock", "widgets", "tools", "notifications", "controls"]
-panels_version = 4
+panels = ["music", "files", "shelf", "clipboard", "calendar", "notes", "clock", "widgets", "tools", "notifications", "controls", "run"]
+panels_version = 5
 
 [general]
 follow = "primary"

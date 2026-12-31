@@ -38,6 +38,7 @@ pub enum Action {
     Shelf(crate::shelf::panel::ShelfAction),
     Time(crate::screentime::panel::TimeAction),
     Term(crate::terminal::panel::TermAction),
+    Run(crate::run::panel::RunAction),
     /// Opens an assistant from the AI tab.
     Ai(usize),
     /// One of the places the empty Music tab offers.

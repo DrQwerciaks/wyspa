@@ -808,3 +808,46 @@ Sent to {}: write nothing private	会发送给 {}：不要写私密内容
 The provider's limit is reached	已达到提供商的限额
 Add your key in Settings > Translator	请在“设置 > 翻译器”中添加密钥
 The provider refused your key	提供商拒绝了你的密钥
+Run	运行
+Starting…	正在启动…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA 未运行，或其 MCP 服务未开启。
+OpenIDEA gave no answer.	OpenIDEA 没有回应。
+OpenIDEA refused.	OpenIDEA 拒绝了请求。
+Nothing to run in this folder.	此文件夹没有可运行的项目。
+No project folders	没有项目文件夹
+Add OpenIDEA projects in Settings > Run.	在“设置 > 运行”中添加 OpenIDEA 项目。
+Reading run configurations…	正在读取运行配置…
+Project folders	项目文件夹
+OpenIDEA projects whose run configurations the Run tab lists	“运行”标签页会列出这些 OpenIDEA 项目的运行配置
+Programs OpenIDEA can run	OpenIDEA 可运行的程序
+Programs OpenIDEA can run, started from the island	OpenIDEA 可运行的程序，可直接从灵动岛启动
+Add folder	添加文件夹
+No project folders yet.	还没有项目文件夹。
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA 会列出这些文件夹可运行的内容。请添加已在 OpenIDEA 中打开的项目。
+Running	运行中
+Stopping…	正在停止…
+Finished	已结束
+All programs in this folder are running.	此文件夹中的所有程序都在运行中。
+Favorites	收藏
+Restarting…	正在重启…
+A backup is kept as settings.toml.wyspa-backup.	旧文件会备份为 settings.toml.wyspa-backup。
+Allow writing	允许写入
+Allow writing OpenIDEA's settings?	允许写入 OpenIDEA 的设置吗？
+Allowed: OpenIDEA runs tools without asking. Restart OpenIDEA to apply.	已允许：OpenIDEA 运行工具时不再询问。重启 OpenIDEA 后生效。
+Allowed: tools run without asking; running again still asks. Restart OpenIDEA to apply.	已允许：运行工具不再询问；重新运行仍会询问。重启 OpenIDEA 后生效。
+Ask before running	恢复询问
+Couldn't write OpenIDEA's settings.	无法写入 OpenIDEA 的设置。
+Not allowed yet: OpenIDEA still asks before running tools.	尚未允许：OpenIDEA 运行工具前仍会询问。
+OpenIDEA without confirmation	OpenIDEA 免确认运行
+OpenIDEA's settings file couldn't be read.	无法读取 OpenIDEA 的设置文件。
+OpenIDEA's settings file wasn't found.	未找到 OpenIDEA 的设置文件。
+Restart OpenIDEA for the change to take effect.	重启 OpenIDEA 后修改才会生效。
+Ripple Island will change these keys, keeping the rest of the file:	Ripple Island 将修改以下配置，其余内容保持不变：
+Scan again	重新扫描
+Scans OpenIDEA's settings.toml for its confirmation switches; writing it asks you first	扫描 OpenIDEA 的 settings.toml 中的确认开关；写入前会先弹出确认框
+Write this file?	要写入这个文件吗？
+Written. Restart OpenIDEA to apply.	已写入。重启 OpenIDEA 后生效。
+Running programs on the closed island	收起的灵动岛上显示运行程序
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	多个程序同时运行时，在胶囊上滚动滚轮可切换上一个或下一个；也可以让它们自动轮播
+Mouse wheel	鼠标滚轮
+Auto-scroll	自动滚动

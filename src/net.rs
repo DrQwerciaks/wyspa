@@ -17,6 +17,14 @@ const MAX_BYTES: u32 = 40 * 1024 * 1024;
 
 pub struct Net(HttpClient);
 
+/// What a JSON POST got back: the HTTP status, the MCP session the server
+/// handed out (if any), and the text of the answer.
+pub struct Posted {
+    pub status: i32,
+    pub session: Option<String>,
+    pub text: String,
+}
+
 impl Net {
     pub fn new() -> Result<Net> {
         let filter = HttpBaseProtocolFilter::new()?;
@@ -63,6 +71,22 @@ impl Net {
         let resp = self.0.SendRequestAsync(&ask)?.join()?;
         let said = resp.Content()?.ReadAsStringAsync()?.join()?;
         Ok((resp.StatusCode()?.0, serde_json::from_str(&said.to_string_lossy()).unwrap_or_default()))
+    }
+
+    /// Sends `body` as JSON with headers of its own; the answer's status, the
+    /// session header (when the server sends one) and its text, whatever the
+    /// status is.
+    pub fn post_with_headers(&self, url: &str, headers: &[(&str, &str)], body: &serde_json::Value) -> Result<Posted> {
+        let content = HttpStringContent::CreateFromStringWithEncodingAndMediaType(&HSTRING::from(body.to_string()), UnicodeEncoding::Utf8, &HSTRING::from("application/json"))?;
+        let ask = HttpRequestMessage::Create(&HttpMethod::Post()?, &Uri::CreateUri(&HSTRING::from(url))?)?;
+        ask.SetContent(&content)?;
+        for (name, value) in headers {
+            ask.Headers()?.TryAppendWithoutValidation(&HSTRING::from(*name), &HSTRING::from(*value))?;
+        }
+        let resp = self.0.SendRequestAsync(&ask)?.join()?;
+        let session = resp.Headers()?.Lookup(&HSTRING::from("mcp-session-id")).ok().map(|s| s.to_string_lossy());
+        let text = resp.Content()?.ReadAsStringAsync()?.join()?.to_string_lossy();
+        Ok(Posted { status: resp.StatusCode()?.0, session, text })
     }
 
     pub fn json(&self, url: &str) -> Result<Option<serde_json::Value>> {

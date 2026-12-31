@@ -40,6 +40,7 @@ use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
 use crate::music::sites::{self, Paste};
 use super::model::{Control, Page, Row, TEMPOS, arrange_tabs, cards, chosen_language, dragged_to, languages, panel_on, shown_pages, slider_text, slider_toml, slider_value, tempo_keys, tempo_of, toggle_panel};
+use super::openidea::{self, Scan};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
 use crate::i18n::{tr, trf};
@@ -119,12 +120,27 @@ enum Hit {
     Cal(CalHit),
     Apps(AppsHit),
     Key(KeyHit),
+    /// Scan OpenIDEA's settings file again.
+    OpenIdeaScan,
+    /// Ask to write OpenIDEA's settings: `true` to allow without asking, `false` to ask again.
+    OpenIdeaWrite(bool),
+    /// The confirmation dialog: allow writing OpenIDEA's settings.
+    OpenIdeaAllow,
+    /// The confirmation dialog, or its backdrop: don't write.
+    OpenIdeaCancel,
 }
 
 impl Hit {
     /// Takes something off a list: only a second click does it.
     fn removes(&self) -> bool {
-        matches!(self, Hit::Unmute(_) | Hit::Unskip(_) | Hit::Cal(CalHit::Remove(_)) | Hit::Key(KeyHit::Remove(_)) | Hit::Apps(AppsHit::Remove(_) | AppsHit::RemoveSite(_)))
+        matches!(
+            self,
+            Hit::Unmute(_)
+                | Hit::Unskip(_)
+                | Hit::Cal(CalHit::Remove(_))
+                | Hit::Key(KeyHit::Remove(_))
+                | Hit::Apps(AppsHit::Remove(_) | AppsHit::RemoveSite(_) | AppsHit::RemoveFolder(_))
+        )
     }
 }
 
@@ -192,6 +208,13 @@ struct View {
     provider: usize,
     /// What the last Paste link found wrong.
     apps_said: Option<&'static str>,
+    /// What the last scan of OpenIDEA's own settings found.
+    openidea: Scan,
+    /// The confirmation dialog is open for writing OpenIDEA's settings:
+    /// `Some(true)` to allow without asking, `Some(false)` to ask again.
+    openidea_ask: Option<bool>,
+    /// What writing OpenIDEA's settings said.
+    openidea_said: Option<&'static str>,
     /// What the first click on a × asks about.
     confirm: Confirm<Hit>,
     /// The mouse, for what lights up under it.
@@ -357,7 +380,7 @@ impl Win {
         let content = c.CreateSpriteVisual()?;
         root.Children()?.InsertAtTop(&content)?;
         let surface = dev.create_surface(1.0, 1.0)?;
-        let mut view = View { pages: shown_pages(), page: 0, cfg: Config::default(), scroll: 0.0, drag: None, tab_drag: None, provider: 0, apps_said: None, confirm: Confirm::default(), ptr: Pointer::default(), size: (0.0, 0.0), flip: None };
+        let mut view = View { pages: shown_pages(), page: 0, cfg: Config::default(), scroll: 0.0, drag: None, tab_drag: None, provider: 0, apps_said: None, openidea: openidea::scan(), openidea_ask: None, openidea_said: None, confirm: Confirm::default(), ptr: Pointer::default(), size: (0.0, 0.0), flip: None };
         view.set_cfg(read_config());
         Ok(Win {
             hwnd,
@@ -626,6 +649,9 @@ impl Win {
                 self.view.page = i;
                 self.view.scroll = 0.0;
                 self.view.apps_said = None;
+                self.view.openidea_ask = None;
+                self.view.openidea_said = None;
+                self.view.openidea = openidea::scan();
                 if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::AiAdd)) {
                     // What was installed since is found too.
                     apps::look_again();
@@ -678,6 +704,32 @@ impl Win {
             Hit::Cal(h) => self.on_calendar(h),
             Hit::Apps(h) => self.on_apps(h),
             Hit::Key(h) => self.on_key_row(h),
+            Hit::OpenIdeaScan => {
+                self.view.openidea = openidea::scan();
+                self.view.openidea_said = None;
+            }
+            Hit::OpenIdeaWrite(allow) => {
+                // Nothing is written until the dialog is allowed.
+                self.view.openidea = openidea::scan();
+                self.view.openidea_said = None;
+                self.view.openidea_ask = Some(allow);
+            }
+            Hit::OpenIdeaAllow => {
+                if let Some(allow) = self.view.openidea_ask.take() {
+                    match openidea::write(allow) {
+                        Ok(scan) => {
+                            self.view.openidea = scan;
+                            self.view.openidea_said = Some(k!("Written. Restart OpenIDEA to apply."));
+                        }
+                        Err(e) => {
+                            log::debug(&format!("writing OpenIDEA's settings failed: {e}"));
+                            self.view.openidea = openidea::scan();
+                            self.view.openidea_said = Some(k!("Couldn't write OpenIDEA's settings."));
+                        }
+                    }
+                }
+            }
+            Hit::OpenIdeaCancel => self.view.openidea_ask = None,
         }
         self.redraw();
     }
@@ -799,6 +851,18 @@ impl Win {
                     Paste::Full => self.view.apps_said = Some(k!("The list is full: take one off first.")),
                     Paste::NotALink => self.view.apps_said = Some(k!("The clipboard has no website link.")),
                 }
+            }
+            AppsHit::AddFolder => {
+                if let Some(path) = apps::pick_folder(self.hwnd)
+                    && !cfg.run.folders.iter().any(|f| f.eq_ignore_ascii_case(&path))
+                {
+                    let list: Vec<String> = cfg.run.folders.iter().cloned().chain([path]).collect();
+                    self.write("run", "folders", &toml_array(&list));
+                }
+            }
+            AppsHit::RemoveFolder(i) => {
+                let list: Vec<String> = cfg.run.folders.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, f)| f.clone()).collect();
+                self.write("run", "folders", &toml_array(&list));
             }
         }
     }
@@ -955,6 +1019,10 @@ impl View {
         }
         self.draw_sidebar(p, hits);
         self.draw_page(p, RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, hits);
+        // Over everything, a dialog that asks before OpenIDEA's settings are written.
+        if let Some(allow) = self.openidea_ask {
+            self.draw_openidea_ask(p, hits, allow);
+        }
     }
 
     fn draw_sidebar(&self, p: &mut Painter, hits: &mut Vec<(RectF, Hit)>) {
@@ -1162,6 +1230,7 @@ impl View {
                 self.draw_chips(p, r, &self.cfg.clipboard.skip_apps, hint, Hit::Unskip, hits);
             }
             Control::DataFolder => draw_data(p, &self.ptr, r, hits),
+            Control::OpenIdea => self.draw_openidea(p, r, hits),
             Control::Updates => draw_updates(p, &self.ptr, r, &crate::update::status(), hits),
             Control::Support => draw_support(p, &self.ptr, r, crate::update::SUPPORT, hits),
             Control::Language => self.draw_languages(p, r, hits),
@@ -1177,7 +1246,7 @@ impl View {
                 translator::draw(p, &self.ptr, r, by, self.confirm.asks(&Hit::Key(KeyHit::Remove(by))), self.apps_said.map(tr), &mut got);
                 hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Key(h))));
             }
-            Control::AiAssistants | Control::AiAdd | Control::Player | Control::Sites => {
+            Control::AiAssistants | Control::AiAdd | Control::Player | Control::Sites | Control::RunFolders => {
                 let mut got = Vec::new();
                 match row.control {
                     Control::AiAssistants => {
@@ -1188,6 +1257,10 @@ impl View {
                     Control::Sites => {
                         let asked = (0..self.cfg.music.sites.len()).find(|i| self.confirm.asks(&Hit::Apps(AppsHit::RemoveSite(*i))));
                         apps::draw_sites(p, &self.ptr, r, &self.cfg, asked, self.apps_said.map(tr), &mut got);
+                    }
+                    Control::RunFolders => {
+                        let asked = (0..self.cfg.run.folders.len()).find(|i| self.confirm.asks(&Hit::Apps(AppsHit::RemoveFolder(*i))));
+                        apps::draw_folders(p, &self.ptr, r, &self.cfg, asked, &mut got);
                     }
                     _ => apps::draw_player(p, &self.ptr, r, &self.cfg, &mut got),
                 }
@@ -1303,6 +1376,92 @@ impl View {
         }
     }
 
+    /// The OpenIDEA row: what scanning its settings.toml found, and the
+    /// buttons to scan again or ask to write it.
+    fn draw_openidea(&self, p: &mut Painter, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
+        let sc = &self.openidea;
+        let (x, w) = (r.x + INSET, r.w - 2.0 * INSET);
+        let accent = p.theme.accent;
+        let (said, colour) = match sc.problem {
+            Some(openidea::Problem::Missing) => (tr("OpenIDEA's settings file wasn't found."), faint(0xA8)),
+            Some(openidea::Problem::Unreadable) => (tr("OpenIDEA's settings file couldn't be read."), faint(0xE8)),
+            None if sc.allowed() && sc.rerun_allowed() => (tr("Allowed: OpenIDEA runs tools without asking. Restart OpenIDEA to apply."), accent),
+            None if sc.allowed() => (tr("Allowed: tools run without asking; running again still asks. Restart OpenIDEA to apply."), accent),
+            None => (tr("Not allowed yet: OpenIDEA still asks before running tools."), faint(0xC8)),
+        };
+        p.text(said, RectF { x, y: r.y + 60.0, w, h: 18.0 }, &TextStyle { size: 12.5, weight: 600, color: colour, ..TextStyle::default() });
+        let mono = TextStyle { size: 11.5, color: faint(0x9A), mono: true, ..TextStyle::default() };
+        if sc.problem.is_none() {
+            let value = |v: Option<bool>| match v {
+                Some(true) => "true",
+                Some(false) => "false",
+                None => "(not set)",
+            };
+            let keys = format!(
+                "runWithoutConfirmation = {}  ·  confirmRerun = {}",
+                value(sc.run_without_confirmation),
+                value(sc.confirm_rerun)
+            );
+            p.text(&keys, RectF { x, y: r.y + 80.0, w, h: 16.0 }, &mono);
+        }
+        let path = sc.path.to_string_lossy();
+        p.text(&path, RectF { x, y: r.y + 99.0, w, h: 16.0 }, &TextStyle { size: 11.0, color: faint(0x80), mono: true, ..TextStyle::default() });
+        if let Some(said) = self.openidea_said {
+            p.text(tr(said), RectF { x, y: r.y + 118.0, w, h: 16.0 }, &TextStyle { size: 11.5, color: accent, ..TextStyle::default() });
+        }
+        let mut bx = x;
+        let by = r.y + 138.0;
+        let b = widgets::button(p, &self.ptr, bx, by, tr("Scan again"));
+        hits.push((b, Hit::OpenIdeaScan));
+        bx += b.w + 8.0;
+        if sc.problem.is_none() {
+            let (label, allow) = if sc.allowed() { (tr("Ask before running"), false) } else { (tr("Allow writing"), true) };
+            let b = widgets::button(p, &self.ptr, bx, by, label);
+            hits.push((b, Hit::OpenIdeaWrite(allow)));
+        }
+    }
+
+    /// The dialog that asks whether OpenIDEA's settings may be written. A
+    /// click anywhere outside it, or Cancel, writes nothing.
+    fn draw_openidea_ask(&self, p: &mut Painter, hits: &mut Vec<(RectF, Hit)>, allow: bool) {
+        let (w, h) = self.size;
+        let full = RectF { x: 0.0, y: 0.0, w, h };
+        p.round_rect(full, 0.0, Rgba(0, 0, 0, 0x9A));
+        hits.push((full, Hit::OpenIdeaCancel));
+        let cw = 560.0_f32.min(w - 48.0);
+        let card = RectF { x: (w - cw) / 2.0, y: ((h - 330.0) / 2.0).max(24.0), w: cw, h: 330.0 };
+        p.round_rect(card, 12.0, Rgba(0x22, 0x22, 0x28, 0xFF));
+        p.round_rect_stroke(card, 12.0, 1.0, faint(0x30));
+        let x = card.x + 24.0;
+        let text_w = card.w - 48.0;
+        let title = tr("Allow writing OpenIDEA's settings?");
+        p.text(title, RectF { x, y: card.y + 22.0, w: text_w, h: 24.0 }, &TextStyle { size: 17.0, weight: 600, color: WHITE, ..TextStyle::default() });
+        let mono = TextStyle { size: 12.0, color: faint(0xD8), mono: true, ..TextStyle::default() };
+        p.text(&self.openidea.path.to_string_lossy(), RectF { x, y: card.y + 56.0, w: text_w, h: 18.0 }, &mono);
+        let body = TextStyle { size: 12.5, color: faint(0xCF), ..TextStyle::default() };
+        p.text(tr("Ripple Island will change these keys, keeping the rest of the file:"), RectF { x, y: card.y + 86.0, w: text_w, h: 18.0 }, &body);
+        let (mcpserver, run) = if allow {
+            ("[mcpServer]  runWithoutConfirmation = true", "[run]  confirmRerun = false")
+        } else {
+            ("[mcpServer]  runWithoutConfirmation = false", "[run]  confirmRerun = true")
+        };
+        p.text(mcpserver, RectF { x: x + 10.0, y: card.y + 112.0, w: text_w - 10.0, h: 18.0 }, &mono);
+        p.text(run, RectF { x: x + 10.0, y: card.y + 134.0, w: text_w - 10.0, h: 18.0 }, &mono);
+        p.text(tr("A backup is kept as settings.toml.wyspa-backup."), RectF { x, y: card.y + 166.0, w: text_w, h: 18.0 }, &body);
+        p.text(tr("Restart OpenIDEA for the change to take effect."), RectF { x, y: card.y + 188.0, w: text_w, h: 18.0 }, &body);
+        p.text(tr("Write this file?"), RectF { x, y: card.y + 222.0, w: text_w, h: 20.0 }, &TextStyle { size: 13.0, weight: 600, color: WHITE, ..TextStyle::default() });
+        // Buttons at the bottom right: Cancel, then Allow writing.
+        let st = TextStyle { size: 13.0, align: Align::Center, ..TextStyle::default() };
+        let bw = |label: &str| p.text_width(label, &st).ceil() + 32.0;
+        let (allow_label, cancel_label) = (tr("Allow writing"), tr("Cancel"));
+        let (aw, cw2) = (bw(allow_label), bw(cancel_label));
+        let by = card.y + card.h - 24.0 - 30.0;
+        let b = widgets::button(p, &self.ptr, card.x + card.w - 24.0 - aw - 8.0 - cw2, by, cancel_label);
+        hits.push((b, Hit::OpenIdeaCancel));
+        let b = widgets::button(p, &self.ptr, card.x + card.w - 24.0 - aw, by, allow_label);
+        hits.push((b, Hit::OpenIdeaAllow));
+    }
+
     fn slider_of(&self, i: usize) -> Option<(&'static str, &'static str, f32, f32, f32)> {
         match self.pages[self.page].rows.get(i)?.control {
             Control::Slider { table, key, min, max, step, .. } => Some((table, key, min, max.now(&self.cfg), step)),
@@ -1389,6 +1548,8 @@ const LIFTED: Rgba = Rgba(0x34, 0x34, 0x34, 0xFF);
 /// A row: without a description, and with one.
 const ROW_H: f32 = 50.0;
 const ROW_DESC_H: f32 = 64.0;
+/// The OpenIDEA row: its label, the scan's findings and its buttons.
+const OPENIDEA_H: f32 = 184.0;
 
 /// A slider's track, and the room for its value to its left.
 const SLIDER_W: f32 = 220.0;
@@ -1428,6 +1589,8 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::AiAdd => apps::add_height(cfg, w),
         Control::Player => apps::player_height(cfg, w),
         Control::Sites => apps::sites_height(cfg, w),
+        Control::RunFolders => apps::folders_height(cfg, w),
+        Control::OpenIdea => OPENIDEA_H,
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
         Control::Updates => 112.0,
@@ -1602,7 +1765,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, tab_drag: None, provider: 0, apps_said: None, confirm: Confirm::default(), ptr, size: (W, H), flip: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, tab_drag: None, provider: 0, apps_said: None, openidea: openidea::scan(), openidea_ask: None, openidea_said: None, confirm: Confirm::default(), ptr, size: (W, H), flip: None };
         v.arrange();
         v.clamp_scroll();
         v
@@ -1787,6 +1950,9 @@ mod tests {
         drawn("settings-tabs", &view("Tabs", at(780.0, 190.0)));
         drawn("settings-data", &view("Data & about", at(330.0, 205.0)));
         drawn("settings-calendar", &view("Calendar", Pointer::default()));
+        let mut run = view("Run", Pointer::default());
+        run.cfg.run.folders = vec![r"E:\Projects\shop".into(), r"D:\work\api".into()];
+        drawn("settings-run", &run);
         let mut narrow = view("Taskbar", at(330.0, 210.0));
         narrow.size = (MIN_W, MIN_H - 32.0);
         let mut hits = Vec::new();

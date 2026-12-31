@@ -808,3 +808,46 @@ Sent to {}: write nothing private	{} に送られます。個人的なことは�
 The provider's limit is reached	提供元の上限に達しました
 Add your key in Settings > Translator	設定 > 翻訳 でキーを追加してください
 The provider refused your key	提供元がキーを拒否しました
+Run	実行
+Starting…	起動中…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA が実行されていないか、MCP サーバーがオフです。
+OpenIDEA gave no answer.	OpenIDEA から応答がありません。
+OpenIDEA refused.	OpenIDEA に拒否されました。
+Nothing to run in this folder.	このフォルダーには実行できる項目がありません。
+No project folders	プロジェクトフォルダーなし
+Add OpenIDEA projects in Settings > Run.	設定 > 実行 で OpenIDEA プロジェクトを追加してください。
+Reading run configurations…	実行構成を読み込み中…
+Project folders	プロジェクトフォルダー
+OpenIDEA projects whose run configurations the Run tab lists	実行タブに実行構成が表示される OpenIDEA プロジェクト
+Programs OpenIDEA can run	OpenIDEA が実行できるプログラム
+Programs OpenIDEA can run, started from the island	OpenIDEA が実行できるプログラムをアイランドから起動
+Add folder	フォルダーを追加
+No project folders yet.	プロジェクトフォルダーはまだありません。
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA がこれらのフォルダーで実行できるものを一覧します。OpenIDEA で開いているプロジェクトを追加してください。
+Running	実行中
+Stopping…	停止中…
+Finished	終了
+All programs in this folder are running.	このフォルダーのプログラムはすべて実行中です。
+Favorites	お気に入り
+Restarting…	再起動中…
+A backup is kept as settings.toml.wyspa-backup.	A backup is kept as settings.toml.wyspa-backup.
+Allow writing	Allow writing
+Allow writing OpenIDEA's settings?	Allow writing OpenIDEA's settings?
+Allowed: OpenIDEA runs tools without asking. Restart OpenIDEA to apply.	Allowed: OpenIDEA runs tools without asking. Restart OpenIDEA to apply.
+Allowed: tools run without asking; running again still asks. Restart OpenIDEA to apply.	Allowed: tools run without asking; running again still asks. Restart OpenIDEA to apply.
+Ask before running	Ask before running
+Couldn't write OpenIDEA's settings.	Couldn't write OpenIDEA's settings.
+Not allowed yet: OpenIDEA still asks before running tools.	Not allowed yet: OpenIDEA still asks before running tools.
+OpenIDEA without confirmation	OpenIDEA without confirmation
+OpenIDEA's settings file couldn't be read.	OpenIDEA's settings file couldn't be read.
+OpenIDEA's settings file wasn't found.	OpenIDEA's settings file wasn't found.
+Restart OpenIDEA for the change to take effect.	Restart OpenIDEA for the change to take effect.
+Ripple Island will change these keys, keeping the rest of the file:	Ripple Island will change these keys, keeping the rest of the file:
+Scan again	Scan again
+Scans OpenIDEA's settings.toml for its confirmation switches; writing it asks you first	Scans OpenIDEA's settings.toml for its confirmation switches; writing it asks you first
+Write this file?	Write this file?
+Written. Restart OpenIDEA to apply.	Written. Restart OpenIDEA to apply.
+Running programs on the closed island	Running programs on the closed island
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
+Mouse wheel	Mouse wheel
+Auto-scroll	Auto-scroll

@@ -38,16 +38,37 @@ pub fn seen(can_open: bool, always_hide: bool, size: SizeClass) -> bool {
 }
 
 /// The size the island takes while closed; `live` is whether something
-/// (music) is going on, and `music_line` keeps the thin line through it.
-pub fn rest_size(presence: Presence, live: bool, idle: Idle, music_line: bool, music_title: bool) -> SizeClass {
-    match (presence, live, idle) {
-        (Presence::Slim, _, _) | (_, false, Idle::Line) => SizeClass::Slim,
-        (_, true, _) if music_line => SizeClass::Slim,
-        (_, true, _) if music_title => SizeClass::Music,
-        (Presence::Tucked, true, _) => SizeClass::Collapsed,
-        (Presence::Tucked, false, _) => SizeClass::Slim,
-        (_, false, Idle::Clock) => SizeClass::Idle,
-        _ => SizeClass::Collapsed,
+/// (music) is going on, `capsule` whether a tab shows a running program as a
+/// capsule of its own, and `music_line` keeps the thin line through music.
+/// Whether a running program's capsule takes the closed island over from
+/// music: when nothing plays, or when music would only be a thin line or a
+/// small pill anyway. A song that shows its own wide capsule keeps it.
+pub fn capsule_first(live: bool, capsule: bool, music_line: bool, music_title: bool) -> bool {
+    capsule && (!live || music_line || !music_title)
+}
+
+pub fn rest_size(presence: Presence, live: bool, capsule: bool, idle: Idle, music_line: bool, music_title: bool) -> SizeClass {
+    if presence == Presence::Slim {
+        return SizeClass::Slim;
+    }
+    // A running program shows its capsule even when the idle island is a line,
+    // and over a maximised window.
+    if capsule_first(live, capsule, music_line, music_title) {
+        return SizeClass::Music;
+    }
+    if live {
+        return if music_line {
+            SizeClass::Slim
+        } else if music_title {
+            SizeClass::Music
+        } else {
+            SizeClass::Collapsed
+        };
+    }
+    match (presence, idle) {
+        (Presence::Tucked, _) | (_, Idle::Line) => SizeClass::Slim,
+        (_, Idle::Clock) => SizeClass::Idle,
+        (_, Idle::Pill) => SizeClass::Collapsed,
     }
 }
 
@@ -169,38 +190,59 @@ mod tests {
 
     #[test]
     fn with_nothing_going_on_the_empty_pill_goes() {
-        assert_eq!(rest_size(Presence::Normal, false, Idle::Clock, false, false), SizeClass::Idle);
-        assert_eq!(rest_size(Presence::Normal, false, Idle::Line, false, false), SizeClass::Slim);
-        assert_eq!(rest_size(Presence::Normal, false, Idle::Pill, false, false), SizeClass::Collapsed);
-        assert_eq!(rest_size(Presence::Normal, true, Idle::Line, false, false), SizeClass::Collapsed);
-        assert_eq!(rest_size(Presence::Slim, true, Idle::Clock, false, false), SizeClass::Slim);
+        assert_eq!(rest_size(Presence::Normal, false, false, Idle::Clock, false, false), SizeClass::Idle);
+        assert_eq!(rest_size(Presence::Normal, false, false, Idle::Line, false, false), SizeClass::Slim);
+        assert_eq!(rest_size(Presence::Normal, false, false, Idle::Pill, false, false), SizeClass::Collapsed);
+        assert_eq!(rest_size(Presence::Normal, true, false, Idle::Line, false, false), SizeClass::Collapsed);
+        assert_eq!(rest_size(Presence::Slim, true, false, Idle::Clock, false, false), SizeClass::Slim);
     }
 
     #[test]
     fn music_shows_itself_over_a_maximised_window() {
-        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, false, true), SizeClass::Music);
-        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, false, false), SizeClass::Collapsed);
-        assert_eq!(rest_size(Presence::Tucked, false, Idle::Clock, false, true), SizeClass::Slim);
-        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, true, true), SizeClass::Slim, "unless a line is wanted");
+        assert_eq!(rest_size(Presence::Tucked, true, false, Idle::Clock, false, true), SizeClass::Music);
+        assert_eq!(rest_size(Presence::Tucked, true, false, Idle::Clock, false, false), SizeClass::Collapsed);
+        assert_eq!(rest_size(Presence::Tucked, false, false, Idle::Clock, false, true), SizeClass::Slim);
+        assert_eq!(rest_size(Presence::Tucked, true, false, Idle::Clock, true, true), SizeClass::Slim, "unless a line is wanted");
     }
 
     #[test]
     fn music_can_keep_the_thin_line() {
-        assert_eq!(rest_size(Presence::Normal, true, Idle::Line, true, false), SizeClass::Slim);
-        assert_eq!(rest_size(Presence::Normal, true, Idle::Clock, true, false), SizeClass::Slim);
+        assert_eq!(rest_size(Presence::Normal, true, false, Idle::Line, true, false), SizeClass::Slim);
+        assert_eq!(rest_size(Presence::Normal, true, false, Idle::Clock, true, false), SizeClass::Slim);
         // Without music the idle choice still decides.
-        assert_eq!(rest_size(Presence::Normal, false, Idle::Clock, true, false), SizeClass::Idle);
-        assert_eq!(rest_size(Presence::Normal, true, Idle::Line, false, false), SizeClass::Collapsed);
+        assert_eq!(rest_size(Presence::Normal, false, false, Idle::Clock, true, false), SizeClass::Idle);
+        assert_eq!(rest_size(Presence::Normal, true, false, Idle::Line, false, false), SizeClass::Collapsed);
     }
 
     #[test]
     fn music_can_show_its_title_on_a_wider_closed_island() {
-        assert_eq!(rest_size(Presence::Normal, true, Idle::Clock, false, true), SizeClass::Music);
-        assert_eq!(rest_size(Presence::Normal, true, Idle::Pill, false, true), SizeClass::Music);
+        assert_eq!(rest_size(Presence::Normal, true, false, Idle::Clock, false, true), SizeClass::Music);
+        assert_eq!(rest_size(Presence::Normal, true, false, Idle::Pill, false, true), SizeClass::Music);
         // The thin line, asked for, still wins; and without music nothing changes.
-        assert_eq!(rest_size(Presence::Normal, true, Idle::Clock, true, true), SizeClass::Slim);
-        assert_eq!(rest_size(Presence::Normal, false, Idle::Pill, false, true), SizeClass::Collapsed);
-        assert_eq!(rest_size(Presence::Slim, true, Idle::Clock, false, true), SizeClass::Slim);
+        assert_eq!(rest_size(Presence::Normal, true, false, Idle::Clock, true, true), SizeClass::Slim);
+        assert_eq!(rest_size(Presence::Normal, false, false, Idle::Pill, false, true), SizeClass::Collapsed);
+        assert_eq!(rest_size(Presence::Slim, true, false, Idle::Clock, false, true), SizeClass::Slim);
+    }
+
+    #[test]
+    fn a_running_program_shows_a_capsule_even_when_idle_is_a_line() {
+        // No music: the program's capsule wins over the idle line or clock.
+        assert_eq!(rest_size(Presence::Normal, false, true, Idle::Line, false, false), SizeClass::Music);
+        assert_eq!(rest_size(Presence::Normal, false, true, Idle::Clock, false, false), SizeClass::Music);
+        // Over a maximised window too, while the thin-line presence is not asked for.
+        assert_eq!(rest_size(Presence::Tucked, false, true, Idle::Line, false, false), SizeClass::Music);
+        assert_eq!(rest_size(Presence::Slim, false, true, Idle::Line, false, false), SizeClass::Slim);
+        // Music still has its say: a song with its own wide capsule keeps it,
+        // while one that would only be a thin line or small pill leaves the
+        // capsule to the running program.
+        assert_eq!(rest_size(Presence::Normal, true, true, Idle::Clock, true, true), SizeClass::Music);
+        assert_eq!(rest_size(Presence::Normal, true, true, Idle::Clock, false, false), SizeClass::Music);
+        assert!(capsule_first(true, true, true, true), "music held to a line leaves the capsule to the program");
+        assert!(capsule_first(true, true, false, false), "music as a small pill too");
+        assert!(!capsule_first(true, true, false, true), "a song's own wide capsule stays");
+        assert!(!capsule_first(true, false, true, true), "no program, no takeover");
+        // Nothing active: the idle choice comes back.
+        assert_eq!(rest_size(Presence::Normal, false, false, Idle::Line, false, false), SizeClass::Slim);
     }
 
     #[test]

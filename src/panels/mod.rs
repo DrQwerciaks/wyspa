@@ -28,6 +28,7 @@ pub enum PanelId {
     Shelf,
     TaskMgr,
     Terminal,
+    Run,
     ScreenTime,
     Clipboard,
     Notifications,
@@ -52,6 +53,7 @@ impl PanelId {
             PanelId::Shelf => "shelf",
             PanelId::TaskMgr => "taskmgr",
             PanelId::Terminal => "terminal",
+            PanelId::Run => "run",
             PanelId::ScreenTime => "screentime",
             PanelId::Clipboard => "clipboard",
             PanelId::Notifications => "notifications",
@@ -76,6 +78,7 @@ impl PanelId {
             "shelf" => Some(PanelId::Shelf),
             "taskmgr" => Some(PanelId::TaskMgr),
             "terminal" => Some(PanelId::Terminal),
+            "run" => Some(PanelId::Run),
             "screentime" => Some(PanelId::ScreenTime),
             "clipboard" => Some(PanelId::Clipboard),
             "notifications" => Some(PanelId::Notifications),
@@ -102,6 +105,7 @@ impl PanelId {
             PanelId::Shelf => k!("File shelf"),
             PanelId::TaskMgr => k!("Task Manager"),
             PanelId::Terminal => k!("Terminal"),
+            PanelId::Run => k!("Run"),
             PanelId::ScreenTime => k!("Screen time"),
             PanelId::Clipboard => k!("Clipboard"),
             PanelId::Notifications => k!("Notifications"),
@@ -127,6 +131,7 @@ impl PanelId {
             PanelId::Shelf => '\u{E7B8}',
             PanelId::TaskMgr => '\u{E9D9}',
             PanelId::Terminal => '\u{E756}',
+            PanelId::Run => '\u{E768}',
             PanelId::ScreenTime => '\u{F182}',
             PanelId::Clipboard => '\u{E77F}',
             PanelId::Notifications => '\u{EA8F}',
@@ -282,6 +287,31 @@ pub trait Panel {
     fn live(&self) -> Option<Live> {
         None
     }
+    /// Capsules for the closed island while this tab has something going on
+    /// (programs running): wider than the usual pill, like music's. With more
+    /// than one the island scrolls through them in this order.
+    fn capsules(&self) -> Vec<Capsule> {
+        Vec::new()
+    }
+}
+
+/// A wide capsule the closed island shows for something a tab has going on
+/// besides music: a running program of the Run tab (its icon, name and state).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Capsule {
+    /// The icon at the left.
+    pub glyph: char,
+    /// Starting, stopping or restarting: shown in the accent colour, not green.
+    pub busy: bool,
+    /// The program's name.
+    pub title: String,
+    /// What it is doing now ("Running", "Starting…", ...).
+    pub detail: String,
+    /// How many other programs are active as well.
+    pub others: usize,
+    /// The buttons shown while the pointer rests on the capsule, if it can take them now.
+    pub restart: Option<Action>,
+    pub stop: Option<Action>,
 }
 
 /// What the closed island shows for a live activity.

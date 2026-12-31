@@ -4,6 +4,7 @@
 1 event
 5 minutes away from the PC count as one
 7 days
+A backup is kept as settings.toml.wyspa-backup.
 A note before events
 A thin strip at the end of the dock
 AI
@@ -12,11 +13,13 @@ About this PC
 Accent colour
 Accessibility
 Activation
+Add OpenIDEA projects in Settings > Run.
 Add a city
 Add a reminder, e.g. Meeting 15:30
 Add a task, e.g. Pay rent friday
 Add a time, like 6pm or tomorrow
 Add alarm
+Add folder
 Add your key in Settings > Translator
 Add your own
 Airplane mode
@@ -26,7 +29,12 @@ All
 All alarms are off
 All apps
 All day
+All programs in this folder are running.
 Allow it in Windows Settings › Privacy & security › Notifications
+Allow writing
+Allow writing OpenIDEA's settings?
+Allowed: OpenIDEA runs tools without asking. Restart OpenIDEA to apply.
+Allowed: tools run without asking; running again still asks. Restart OpenIDEA to apply.
 Alt+Space
 Always
 Always hide the island
@@ -41,9 +49,11 @@ Apps on each screen
 Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
+Ask before running
 Assistants
 Auto
 Auto-hide
+Auto-scroll
 Automatic
 Background
 Battery opens
@@ -123,6 +133,7 @@ Couldn't save the picture
 Couldn't save the picture: {}
 Couldn't start {}: {}
 Couldn't translate
+Couldn't write OpenIDEA's settings.
 Counts an app's new notifications on its icon
 Counts only while you are at the PC
 Ctrl+Print Screen
@@ -168,11 +179,13 @@ Every screen
 Everything
 Extend
 Fast
+Favorites
 Fetched from LRCLIB using only the song title and artist
 File shelf
 Files
 Find an app
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).
+Finished
 Fit
 Fitted to its apps, or along the whole edge like Windows' taskbar
 Floating
@@ -315,6 +328,7 @@ More display settings
 More files
 Mostly clear
 Mouse
+Mouse wheel
 Move
 Move to {}
 Moved to {}
@@ -359,6 +373,8 @@ No networks found
 No output device
 No paired devices
 No place by that name
+No project folders
+No project folders yet.
 No screenshot
 No sound device
 No wireless displays found
@@ -367,6 +383,7 @@ None. Use the button on a clipboard item to skip its app.
 Normal
 Not adjustable on this screen
 Not all converted
+Not allowed yet: OpenIDEA still asks before running tools.
 Not available
 Not connected
 Not converted
@@ -385,6 +402,7 @@ Nothing on this day
 Nothing playing
 Nothing shows until the pointer rests at the top edge, or a popup comes
 Nothing to do
+Nothing to run in this folder.
 Notification access is off
 Notifications
 Notifications couldn't be set up: {}
@@ -427,6 +445,14 @@ Open height
 Open network
 Open width
 Open {}
+OpenIDEA gave no answer.
+OpenIDEA isn't running, or its MCP server is off.
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.
+OpenIDEA projects whose run configurations the Run tab lists
+OpenIDEA refused.
+OpenIDEA without confirmation
+OpenIDEA's settings file couldn't be read.
+OpenIDEA's settings file wasn't found.
 Opens Windows' search
 Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
@@ -459,7 +485,10 @@ Press Enter to save
 Preview files with Space
 Printers and scanners
 Privacy and security
+Programs OpenIDEA can run
+Programs OpenIDEA can run, started from the island
 Project
+Project folders
 Project page
 Provider
 Push the pointer against the edge to bring the dock back
@@ -470,6 +499,7 @@ Quick settings button
 Quit
 RAM
 Rain
+Reading run configurations…
 Ready to paste; each one is saved in your Screenshots folder too
 Recent
 Recovery
@@ -480,11 +510,17 @@ Remove?
 Reset
 Rest your eyes
 Restart
+Restart OpenIDEA for the change to take effect.
+Restarting…
 Right
 Ripple Island Settings
+Ripple Island will change these keys, keeping the rest of the file:
 Ripple's controls on the island, or Windows' quick settings
 Ripple's own dock
 Rose
+Run
+Running
+Running programs on the closed island
 Same as Windows
 Same time as here
 Save
@@ -493,6 +529,8 @@ Saved just now
 Saved {} ago
 Say Yes when Windows asks
 Says when one is done; a click opens the folder
+Scan again
+Scans OpenIDEA's settings.toml for its confirmation switches; writing it asks you first
 Screen
 Screen time
 Screen {}
@@ -553,6 +591,7 @@ Start button
 Start on the dock
 Start settings
 Start with Windows
+Starting…
 Startup apps
 Startup, updates and where the island shows
 Sticky keys
@@ -560,6 +599,7 @@ Sticky keys aren't available
 Stop
 Stopped
 Stopped; the rest wasn't converted
+Stopping…
 Stopwatch
 Storage
 Sunset
@@ -752,12 +792,15 @@ With Auto-hide on
 With a DeepL API account, free or paid, create a key and copy it.
 With more than one screen
 With only music, these show from a browser; click to turn one off or on
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working on it…
 World clock
 Write or paste a short text, then Enter
 Write something down…
+Write this file?
+Written. Restart OpenIDEA to apply.
 W{}
 Yesterday
 You're all caught up

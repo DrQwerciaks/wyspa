@@ -808,3 +808,46 @@ Sent to {}: write nothing private	Geht an {}: nichts Privates schreiben
 The provider's limit is reached	Das Limit des Anbieters ist erreicht
 Add your key in Settings > Translator	Füge deinen Schlüssel unter Einstellungen > Übersetzer hinzu
 The provider refused your key	Der Anbieter hat deinen Schlüssel abgelehnt
+Run	Ausführen
+Starting…	Wird gestartet…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA läuft nicht, oder sein MCP-Server ist aus.
+OpenIDEA gave no answer.	OpenIDEA hat nicht geantwortet.
+OpenIDEA refused.	OpenIDEA hat abgelehnt.
+Nothing to run in this folder.	In diesem Ordner gibt es nichts auszuführen.
+No project folders	Keine Projektordner
+Add OpenIDEA projects in Settings > Run.	Füge OpenIDEA-Projekte unter Einstellungen > Ausführen hinzu.
+Reading run configurations…	Ausführungskonfigurationen werden gelesen…
+Project folders	Projektordner
+OpenIDEA projects whose run configurations the Run tab lists	OpenIDEA-Projekte, deren Ausführungskonfigurationen der Tab „Ausführen“ auflistet
+Programs OpenIDEA can run	Programme, die OpenIDEA ausführen kann
+Programs OpenIDEA can run, started from the island	Programme, die OpenIDEA ausführen kann, gestartet von der Insel
+Add folder	Ordner hinzufügen
+No project folders yet.	Noch keine Projektordner.
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA listet, was diese Ordner ausführen können. Füge ein in OpenIDEA geöffnetes Projekt hinzu.
+Running	Läuft
+Stopping…	Wird gestoppt…
+Finished	Beendet
+All programs in this folder are running.	Alle Programme in diesem Ordner laufen.
+Favorites	Favoriten
+Restarting…	Wird neu gestartet…
+A backup is kept as settings.toml.wyspa-backup.	A backup is kept as settings.toml.wyspa-backup.
+Allow writing	Allow writing
+Allow writing OpenIDEA's settings?	Allow writing OpenIDEA's settings?
+Allowed: OpenIDEA runs tools without asking. Restart OpenIDEA to apply.	Allowed: OpenIDEA runs tools without asking. Restart OpenIDEA to apply.
+Allowed: tools run without asking; running again still asks. Restart OpenIDEA to apply.	Allowed: tools run without asking; running again still asks. Restart OpenIDEA to apply.
+Ask before running	Ask before running
+Couldn't write OpenIDEA's settings.	Couldn't write OpenIDEA's settings.
+Not allowed yet: OpenIDEA still asks before running tools.	Not allowed yet: OpenIDEA still asks before running tools.
+OpenIDEA without confirmation	OpenIDEA without confirmation
+OpenIDEA's settings file couldn't be read.	OpenIDEA's settings file couldn't be read.
+OpenIDEA's settings file wasn't found.	OpenIDEA's settings file wasn't found.
+Restart OpenIDEA for the change to take effect.	Restart OpenIDEA for the change to take effect.
+Ripple Island will change these keys, keeping the rest of the file:	Ripple Island will change these keys, keeping the rest of the file:
+Scan again	Scan again
+Scans OpenIDEA's settings.toml for its confirmation switches; writing it asks you first	Scans OpenIDEA's settings.toml for its confirmation switches; writing it asks you first
+Write this file?	Write this file?
+Written. Restart OpenIDEA to apply.	Written. Restart OpenIDEA to apply.
+Running programs on the closed island	Running programs on the closed island
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
+Mouse wheel	Mouse wheel
+Auto-scroll	Auto-scroll

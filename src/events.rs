@@ -114,6 +114,8 @@ pub enum AppEvent {
     Controls(crate::controls::service::ControlsState),
     /// A command picked from the dock's own menu (as from the tray icon's).
     Run(crate::window::tray::TrayCommand),
+    /// News for the Run tab from OpenIDEA.
+    Launcher(crate::run::News),
     /// The dock's battery was clicked: open the notch's Quick Controls.
     OpenControls,
     /// Found by the Search tab's background threads.
