@@ -808,3 +808,5 @@ Sent to {}: write nothing private	Отправляется в {}: не пиши�
 The provider's limit is reached	Достигнут лимит сервиса
 Add your key in Settings > Translator	Добавьте ключ в разделе Настройки > Переводчик
 The provider refused your key	Сервис отклонил ваш ключ
+China	Китай
+Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Лунные даты под каждым днём и 假 или 班 для праздников и рабочих выходных

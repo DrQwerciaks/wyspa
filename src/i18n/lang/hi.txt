@@ -808,3 +808,5 @@ Sent to {}: write nothing private	{} को भेजा जाता है: �
 The provider's limit is reached	प्रदाता की सीमा पूरी हो गई
 Add your key in Settings > Translator	सेटिंग्स > अनुवादक में अपनी कुंजी जोड़ें
 The provider refused your key	प्रदाता ने आपकी कुंजी अस्वीकार कर दी
+China	चीन
+Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	हर दिन के नीचे चंद्र तिथि, और सार्वजनिक छुट्टियों व भरपाई कार्यदिवसों के लिए 假 या 班

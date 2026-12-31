@@ -808,3 +808,5 @@ Sent to {}: write nothing private	Được gửi đến {}: đừng viết gì r
 The provider's limit is reached	Đã đạt giới hạn của nhà cung cấp
 Add your key in Settings > Translator	Thêm khóa trong Cài đặt > Trình dịch
 The provider refused your key	Nhà cung cấp đã từ chối khóa của bạn
+China	Trung Quốc
+Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Ngày âm lịch dưới mỗi ngày, và 假 hoặc 班 cho ngày lễ và ngày làm bù

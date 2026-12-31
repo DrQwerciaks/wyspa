@@ -808,3 +808,5 @@ Sent to {}: write nothing private	Se envía a {}: no escribas nada privado
 The provider's limit is reached	Se alcanzó el límite del proveedor
 Add your key in Settings > Translator	Añade tu clave en Configuración > Traductor
 The provider refused your key	El proveedor rechazó tu clave
+China	China
+Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Fechas lunares bajo cada día y 假 o 班 para festivos y días laborables compensatorios

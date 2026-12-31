@@ -808,3 +808,5 @@ Sent to {}: write nothing private	{}(으)로 전송됩니다. 사적인 내용�
 The provider's limit is reached	제공업체의 한도에 도달했습니다
 Add your key in Settings > Translator	설정 > 번역기에서 키를 추가하세요
 The provider refused your key	제공업체가 키를 거부했습니다
+China	중국
+Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	각 날짜 아래에 음력 날짜, 공휴일과 대체 근무일에는 假 또는 班 표시

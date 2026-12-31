@@ -463,11 +463,13 @@ pub struct TerminalCfg {
 pub struct CalendarCfg {
     /// A note on the island shortly before a followed calendar's events.
     pub notes: bool,
+    /// Show China's lunar dates and holiday arrangements in the Calendar tab.
+    pub china: bool,
 }
 
 impl Default for CalendarCfg {
     fn default() -> Self {
-        Self { notes: true }
+        Self { notes: true, china: false }
     }
 }
 

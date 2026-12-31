@@ -808,3 +808,5 @@ Sent to {}: write nothing private	{} に送られます。個人的なことは�
 The provider's limit is reached	提供元の上限に達しました
 Add your key in Settings > Translator	設定 > 翻訳 でキーを追加してください
 The provider refused your key	提供元がキーを拒否しました
+China	中国
+Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	各日の下に旧暦の日付、祝日と振替出勤日に「假」または「班」を表示

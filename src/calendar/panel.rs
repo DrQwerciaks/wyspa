@@ -6,6 +6,7 @@ use windows::Win32::Graphics::DirectWrite::{DWRITE_TEXT_METRICS, IDWriteTextLayo
 use windows::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows::Win32::UI::WindowsAndMessaging::MB_ICONINFORMATION;
 
+use super::china::{self, Mark};
 use super::dates::{Day, Month, distance, week_start};
 use super::feeds;
 use super::ics::Event;
@@ -80,6 +81,8 @@ pub struct CalendarPanel {
     /// The day's column as drawn last.
     day_area: RectF,
     popups: Vec<PopupKind>,
+    /// For fetching holiday arrangements of other years when China is on.
+    tx: Option<EventSender>,
 }
 
 impl CalendarPanel {
@@ -98,13 +101,27 @@ impl CalendarPanel {
             over_day: false,
             day_area: RectF::default(),
             popups: Vec::new(),
+            tx: None,
         }
     }
 
     /// They are waited for from the start, whether the tab is opened or not.
     pub fn new(tx: &EventSender) -> Self {
         feeds::start(tx.clone());
-        CalendarPanel { reminders: Reminders::load(data_dir().join("reminders.json"), Some(tx.clone())), ..Self::bare() }
+        CalendarPanel {
+            reminders: Reminders::load(data_dir().join("reminders.json"), Some(tx.clone())),
+            tx: Some(tx.clone()),
+            ..Self::bare()
+        }
+    }
+
+    /// Has the holiday arrangements for the year on show fetched if they
+    /// aren't at hand yet (China calendar only; nothing is fetched offline).
+    fn note_china_year(&self, year: i32) {
+        if let Some(tx) = &self.tx {
+            china::ensure_year(year, tx);
+            china::ensure_year(year + 1, tx);
+        }
     }
 
     /// Enter: the reminder is set, and its day shown. Otherwise the words
@@ -135,6 +152,7 @@ impl CalendarPanel {
     fn go_to(&mut self, d: Day) {
         self.picked = d;
         self.month = Month::of(d);
+        self.note_china_year(d.year);
         // Those still to come are what matters (events come first).
         let events = feeds::on(d).len();
         self.first = if events > 0 { 0 } else { self.reminders.on(d).iter().position(|r| !r.said).unwrap_or(0) };
@@ -262,29 +280,86 @@ impl CalendarPanel {
         for (i, d) in days[..7].iter().enumerate() {
             p.text(&d.text("ddd"), RectF { x: r.x + i as f32 * cw, y: r.y, w: cw, h: NAMES_H }, &name);
         }
+        let china = china::enabled();
+        let tall = ch >= 36.0;
         for (i, d) in days.iter().enumerate() {
             let cell = RectF { x: r.x + (i % 7) as f32 * cw, y: r.y + NAMES_H + (i / 7) as f32 * ch, w: cw, h: ch };
-            let mark = RectF { x: cell.x + (cw - MARK) / 2.0, y: cell.y + (ch - MARK) / 2.0, w: MARK, h: MARK };
             let ours = Month::of(*d) == self.month;
+            let dim = Rgba(theme.subtext.0, theme.subtext.1, theme.subtext.2, theme.subtext.3 / 2);
+            // China's calendar needs room for the lunar day under the number:
+            // today and the picked day are round tiles holding both lines.
+            // Otherwise they keep the small circle.
+            let mark = if china {
+                RectF { x: cell.x + 1.0, y: cell.y + 1.0, w: cw - 2.0, h: ch - 2.0 }
+            } else {
+                RectF { x: cell.x + (cw - MARK) / 2.0, y: cell.y + (ch - MARK) / 2.0, w: MARK, h: MARK }
+            };
             let color = if *d == today {
-                p.round_rect(mark, MARK / 2.0, theme.accent);
+                if china {
+                    p.round_rect(mark, if tall { 10.0 } else { 7.0 }, theme.accent);
+                } else {
+                    p.round_rect(mark, MARK / 2.0, theme.accent);
+                }
                 ink_on(theme.accent)
             } else {
                 if *d == self.picked {
-                    p.round_rect(mark, MARK / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x2E));
+                    if china {
+                        p.round_rect(mark, if tall { 10.0 } else { 7.0 }, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x2E));
+                    } else {
+                        p.round_rect(mark, MARK / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x2E));
+                    }
                 }
-                let dim = Rgba(theme.subtext.0, theme.subtext.1, theme.subtext.2, theme.subtext.3 / 2);
                 if ours { theme.text } else { dim }
             };
             let weight = if *d == today || *d == self.picked { 700 } else { 400 };
             let mine = self.reminders.on(*d).iter().any(|r| !r.said).then_some(theme.accent);
             let dots: Vec<Rgba> = mine.into_iter().chain(feeds::colours_on(*d)).take(MOST_DOTS).collect();
             let dots: Vec<Rgba> = if *d == today { dots.iter().map(|_| ink_on(theme.accent)).collect() } else { dots };
-            for (k, c) in dots.iter().enumerate() {
-                let x = cell.x + cw / 2.0 + (k as f32 - (dots.len() as f32 - 1.0) / 2.0) * DOT_GAP;
-                p.circle(x, mark.y + MARK - 3.5, 1.8, *c);
+            if china {
+                // Dots tuck into the top-left corner, clear of the badge.
+                for (k, c) in dots.iter().enumerate() {
+                    p.circle(cell.x + 5.5 + k as f32 * 3.8, cell.y + if tall { 8.0 } else { 4.5 }, if tall { 1.9 } else { 1.5 }, *c);
+                }
+                let (num_center, lunar_center, num_size, lunar_size) = if tall {
+                    (cell.y + ch * 0.42, cell.y + ch * 0.70, 12.5, 9.5)
+                } else {
+                    ((cell.y + (ch - 24.0) / 2.0 + 6.5), cell.y + (ch - 24.0) / 2.0 + 17.3, 11.5, 8.2)
+                };
+                let num_r = RectF { x: cell.x, y: num_center - 9.0, w: cw, h: 18.0 };
+                p.text(&d.day.to_string(), num_r, &TextStyle { size: num_size, weight, color, align: Align::Center, ..TextStyle::default() });
+                if let Some(lunar) = china::lunar_text(*d) {
+                    let lunar_color = if *d == today {
+                        Rgba(color.0, color.1, color.2, if tall { 0xE8 } else { 0xD8 })
+                    } else if ours {
+                        Rgba(theme.subtext.0, theme.subtext.1, theme.subtext.2, if tall { 0xF0 } else { 0xD8 })
+                    } else {
+                        dim
+                    };
+                    let lunar_r = RectF { x: cell.x, y: lunar_center - 7.0, w: cw, h: 14.0 };
+                    p.text(lunar, lunar_r, &TextStyle { size: lunar_size, weight: if *d == today { 600 } else { 400 }, color: lunar_color, align: Align::Center, ..TextStyle::default() });
+                }
+                if let Some(holiday) = china::mark(*d) {
+                    let (label, usual) = match holiday {
+                        Mark::Off => ("假", Rgba(0xE8, 0x5D, 0x5A, 0xFF)),
+                        Mark::Work => ("班", Rgba(0x5B, 0x93, 0xE6, 0xFF)),
+                    };
+                    // On today's accent tile the badge takes the accent's ink.
+                    let badge = if *d == today { color } else { usual };
+                    let badge_size = if tall { 9.5 } else { 8.5 };
+                    let badge_h = if tall { 14.0 } else { 11.0 };
+                    p.text(
+                        label,
+                        RectF { x: cell.x + 1.0, y: cell.y + if tall { 1.0 } else { 0.5 }, w: cw - 3.0, h: badge_h },
+                        &TextStyle { size: badge_size, weight: 700, color: badge, align: Align::Right, ..TextStyle::default() },
+                    );
+                }
+            } else {
+                for (k, c) in dots.iter().enumerate() {
+                    let x = cell.x + cw / 2.0 + (k as f32 - (dots.len() as f32 - 1.0) / 2.0) * DOT_GAP;
+                    p.circle(x, mark.y + MARK - 3.5, 1.8, *c);
+                }
+                p.text(&d.day.to_string(), cell, &TextStyle { size: 12.0, weight, color, align: Align::Center, ..TextStyle::default() });
             }
-            p.text(&d.day.to_string(), cell, &TextStyle { size: 12.0, weight, color, align: Align::Center, ..TextStyle::default() });
             hits.push(HitRegion { rect: cell, action: Action::Cal(CalAction::Pick(*d)), drag: false });
         }
     }
@@ -468,7 +543,10 @@ impl Panel for CalendarPanel {
             _ => self.confirm.forget(),
         }
         match a {
-            CalAction::Move(by) => self.month = self.month.moved(*by),
+            CalAction::Move(by) => {
+                self.month = self.month.moved(*by);
+                self.note_china_year(self.month.year);
+            }
             CalAction::Pick(d) => self.go_to(*d),
             CalAction::Today => self.go_to(Day::today()),
             CalAction::Write => self.field.focus(ctx.hwnd),
@@ -543,6 +621,7 @@ impl Panel for CalendarPanel {
             return notches != 0;
         }
         self.month = self.month.moved(-notches);
+        self.note_china_year(self.month.year);
         notches != 0
     }
 }
@@ -629,6 +708,29 @@ mod tests {
             c.field = Field::typed("ask about the broken window in the kitchen tomorrow at 18:30");
         }
         crate::ui::painter::shot::tab(PanelId::Calendar, |p, area, hits| c.draw(p, area, hits));
+    }
+
+    #[test]
+    #[ignore = "pictures to look at"]
+    fn look_calendar_china() {
+        china::set_enabled(true, None);
+        let mut c = CalendarPanel::bare();
+        c.month = Month { year: 2026, month: 10 };
+        c.picked = Day { year: 2026, month: 10, day: 1 };
+        c.week_starts = 0;
+        crate::ui::painter::shot::tab_as("tab-calendar-china", PanelId::Calendar, |p, area, hits| c.draw(p, area, hits));
+        // The same in a tall island (400 DIP).
+        let cfg = crate::config::parse(crate::FIRST_CONFIG).unwrap();
+        let (order, island) = (crate::panels::panel_order(&cfg.panels), cfg.island);
+        let shoulders = 2.0 * crate::layout::shoulder_dip(&island, crate::layout::SizeClass::Expanded);
+        let w = island.expanded_w - shoulders;
+        crate::ui::painter::shot::clear("tab-calendar-china-tall", w as u32, 400, |p| {
+            let mut hits = Vec::new();
+            let full = RectF { x: 0.0, y: 0.0, w, h: 400.0 };
+            let area = crate::ui::tabs::draw_tabs(p, full, &order, PanelId::Calendar, None, false, &[], &mut hits);
+            c.draw(p, area, &mut hits);
+        });
+        china::set_enabled(false, None);
     }
 
     #[test]
