@@ -230,6 +230,8 @@ pub fn app_name(app_id: &str) -> String {
         ("zunemusic", "Media Player"),
         ("applemusic", "Apple Music"),
         ("youtube", "YouTube"),
+        ("sodamusic", "汽水音乐"),
+        ("汽水音乐", "汽水音乐"),
     ];
     if let Some((_, name)) = known.iter().find(|(k, _)| lower.contains(k)) {
         return (*name).to_string();
@@ -954,12 +956,21 @@ mod tests {
 
     #[test]
     fn only_music_players_show_themselves_on_the_closed_island() {
-        for id in ["Spotify.exe", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "velopack.rustyfiles", "Rustify-Jam-6-windows-x86_64.exe", "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"] {
+        for id in ["Spotify.exe", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "velopack.rustyfiles", "Rustify-Jam-6-windows-x86_64.exe", "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic", "汽水音乐", "SodaMusic.exe"] {
             assert!(crate::music::is_player(id), "{id}");
         }
         for id in ["MSEdge", "Chrome", "308046B0AF4A39CB", "Opera.exe", "GTA5.exe", "vlc.exe", "Discord.exe", ""] {
             assert!(!crate::music::is_player(id), "{id}");
         }
+    }
+
+    #[test]
+    fn soda_music_counts_as_music_despite_its_localised_id() {
+        let mut m = playing();
+        m.snap.as_mut().unwrap().app_id = "汽水音乐".into();
+        assert!(m.live().is_some(), "the closed island should show what Soda Music plays");
+        assert_eq!(super::app_name("汽水音乐"), "汽水音乐");
+        assert_eq!(super::app_name("SodaMusic.exe"), "汽水音乐");
     }
 
     #[test]

@@ -39,9 +39,9 @@ pub enum MusicAction {
 
 /// Programs that play music, by a part of the id Windows' media controls give them. With `[music] show = "music"` only these and
 /// the music websites (`sites`) show themselves on the closed island: a game or a film stays in the Music tab.
-const PLAYERS: [&str; 23] =
+const PLAYERS: [&str; 25] =
     ["spotify", "applemusic", "itunes", "rustyfiles", "rustify", "zunemusic", "tidal", "deezer", "amazonmusic", "qobuz", "foobar2000", "musicbee", "aimp", "winamp", "ytmdesktop",
-    "youtube-music", "cider", "feishin", "strawberry", "mediamonkey", "plexamp", "supersonic", "dopamine"];
+    "youtube-music", "cider", "feishin", "strawberry", "mediamonkey", "plexamp", "supersonic", "dopamine", "sodamusic", "汽水音乐"];
 
 pub fn is_player(app_id: &str) -> bool {
     let id = app_id.to_ascii_lowercase();

@@ -35,11 +35,19 @@ const BLOCK: usize = 1_470;
 const HUSH: f32 = 0.0002;
 const DEAF_AFTER: Duration = Duration::from_millis(1_500);
 
+/// Players that tell Windows a name their file doesn't have: 汽水音乐 (SodaMusic.exe) calls itself "汽水音乐" in Windows' media
+/// controls. `(part of the file's name, the ids it may give)`.
+const ALIASES: [(&str, &[&str]); 1] = [("sodamusic", &["汽水音乐", "sodamusic", "soda music"])];
+
 /// Whether the program `exe` (a file's name) is the player that Windows' media controls call `app_id`. (Firefox and its kin don't say
 /// a name there: `mozilla` finds those.)
 pub fn plays_as(exe: &str, app_id: &str) -> bool {
-    let (exe, id) = (exe.to_ascii_lowercase(), app_id.to_ascii_lowercase());
+    let (exe, id) = (exe.to_ascii_lowercase(), app_id.trim().to_ascii_lowercase());
     let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
+    let named = ALIASES.iter().any(|(file, ids)| stem.contains(file) && ids.iter().any(|i| id == *i));
+    if named {
+        return true;
+    }
     let mut tokens = id.split(|c: char| !c.is_ascii_alphanumeric()).filter(|t| !t.is_empty());
     !stem.is_empty() && (exe == id || stem == id || tokens.any(|t| t == stem || (stem.len() >= 4 && t.starts_with(stem))))
 }
@@ -358,6 +366,14 @@ mod tests {
         assert!(plays_as("Spotify.exe", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"));
         assert!(plays_as("AppleMusic.exe", "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App"));
         assert!(!plays_as("Discord.exe", "Spotify.exe") && !plays_as("", "Spotify.exe"));
+    }
+
+    #[test]
+    fn soda_music_is_known_by_its_localised_id() {
+        assert!(plays_as("SodaMusic.exe", "汽水音乐"));
+        assert!(plays_as("SodaMusic.exe", " 汽水音乐 "));
+        assert!(plays_as("SodaMusic.exe", "SodaMusic.exe"));
+        assert!(!plays_as("SodaMusic.exe", "Spotify.exe") && !plays_as("Other.exe", "汽水音乐"));
     }
 
     /// Prints how the bars move to what plays now (`NP_APP`: the player's id).
