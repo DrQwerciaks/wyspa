@@ -67,7 +67,7 @@ pub fn rest_size(presence: Presence, live: bool, capsule: bool, idle: Idle, musi
     }
     match (presence, idle) {
         (Presence::Tucked, _) | (_, Idle::Line) => SizeClass::Slim,
-        (_, Idle::Clock) => SizeClass::Idle,
+        (_, Idle::Clock | Idle::System) => SizeClass::Idle,
         (_, Idle::Pill) => SizeClass::Collapsed,
     }
 }
@@ -191,6 +191,7 @@ mod tests {
     #[test]
     fn with_nothing_going_on_the_empty_pill_goes() {
         assert_eq!(rest_size(Presence::Normal, false, false, Idle::Clock, false, false), SizeClass::Idle);
+        assert_eq!(rest_size(Presence::Normal, false, false, Idle::System, false, false), SizeClass::Idle);
         assert_eq!(rest_size(Presence::Normal, false, false, Idle::Line, false, false), SizeClass::Slim);
         assert_eq!(rest_size(Presence::Normal, false, false, Idle::Pill, false, false), SizeClass::Collapsed);
         assert_eq!(rest_size(Presence::Normal, true, false, Idle::Line, false, false), SizeClass::Collapsed);

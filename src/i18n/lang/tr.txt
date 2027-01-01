@@ -48,6 +48,7 @@ Bluetooth is off	Bluetooth kapalı
 Bottom	Alt
 Brightness	Parlaklık
 Built-in screen	Dahili ekran
+CPU & RAM	CPU ve RAM
 Commands run with your account's rights	Komutlar hesabınızın yetkileriyle çalışır
 Couldn't start {}: {}	{} başlatılamadı: {}
 Ctrl+Shift+Space	Ctrl+Shift+Space

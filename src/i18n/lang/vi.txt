@@ -46,6 +46,7 @@ Bluetooth is off	Bluetooth đang tắt
 Bottom	Dưới
 Brightness	Độ sáng
 Built-in screen	Màn hình tích hợp
+CPU & RAM	CPU và RAM
 Commands run with your account's rights	Lệnh chạy với quyền của tài khoản bạn
 Couldn't start {}: {}	Không thể khởi động {}: {}
 Ctrl+Shift+Space	Ctrl+Shift+Space

@@ -66,6 +66,7 @@ Built on the code of {}
 Built-in screen
 Busy
 CPU
+CPU & RAM
 Calendar
 Calm
 Camera

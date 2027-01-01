@@ -75,6 +75,8 @@ pub enum Idle {
     Line,
     /// The empty pill.
     Pill,
+    /// A small pill with processor, memory and network speed.
+    System,
 }
 
 /// What the collapsed island does when a maximized window is under it.

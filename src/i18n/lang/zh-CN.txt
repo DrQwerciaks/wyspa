@@ -47,6 +47,7 @@ Bluetooth is off	蓝牙已关闭
 Bottom	底部
 Brightness	亮度
 Built-in screen	内置屏幕
+CPU & RAM	CPU 和内存
 Commands run with your account's rights	命令以你的账户权限运行
 Couldn't start {}: {}	无法启动 {}：{}
 Ctrl+Shift+Space	Ctrl+Shift+Space

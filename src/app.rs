@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{HSTRING, Result, w};
 
 use crate::i18n::{tr, trf};
-use crate::config::{self, CapsuleSwitch, Config, ConfigHolder, Dodge, FollowMode};
+use crate::config::{self, CapsuleSwitch, Config, ConfigHolder, Dodge, FollowMode, Idle};
 use crate::events::{
     AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GLASS, WM_APP_LEVELS, WM_APP_OPEN_KEY, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_PULL, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY, WM_APP_TWINS,
 };
@@ -584,7 +584,7 @@ fn bars_place(island: &crate::config::IslandCfg, size: SizeClass, s: f32, color:
 #[allow(clippy::too_many_arguments)]
 fn draw_closed(
     p: &mut Painter, full: RectF, size: SizeClass, panels: &[Box<dyn Panel>], theme: &crate::config::Theme, glow: Option<crate::config::Rgba>,
-    program_first: bool, capsule: Option<&CapsuleView>, hits: &mut Vec<HitRegion>,
+    program_first: bool, capsule: Option<&CapsuleView>, system: bool, hits: &mut Vec<HitRegion>,
 ) -> Option<Lyrics> {
     let live = panels.iter().find_map(|p| p.live());
     // The first of the tabs that has something running says how far it is.
@@ -600,7 +600,12 @@ fn draw_closed(
         }
         SizeClass::Idle => {
             let dot = panels.iter().find_map(|p| p.strip_indicator());
-            draw_idle(p, full, theme, dot, count);
+            // A running timer keeps its place beside the time.
+            if system && count.is_none() {
+                draw_system(p, full, theme, dot, &crate::sysline::words());
+            } else {
+                draw_idle(p, full, theme, dot, count);
+            }
             if let Some(v) = part {
                 draw_line(p, full, v, theme);
             }
@@ -677,6 +682,42 @@ fn draw_idle(p: &mut Painter, area: RectF, theme: &crate::config::Theme, dot: Op
     }
     if let Some(d) = dot {
         p.icon(d.glyph, RectF { x: x + tw + gap + dw + 2.0, y: area.y, w: 12.0, h: area.h }, 9.0, d.color);
+    }
+}
+
+/// The closed island with nothing going on, as the processor, the memory and
+/// the network have it. What doesn't fit is left out, from the end.
+fn draw_system(p: &mut Painter, area: RectF, theme: &crate::config::Theme, dot: Option<crate::panels::StripIndicator>, words: &[String]) {
+    let st = TextStyle { size: IDLE_TEXT, weight: 600, color: theme.text, ..TextStyle::default() };
+    let mark = if dot.is_some() { 14.0 } else { 0.0 };
+    let widths: Vec<f32> = words.iter().map(|w| p.text_width(w, &st).ceil() + 1.0).collect();
+    let (k, shown) = system_fit(area.w, &widths, mark);
+    let st = TextStyle { size: IDLE_TEXT * k, ..st };
+    let widths: Vec<f32> = words.iter().take(shown).map(|w| p.text_width(w, &st).ceil() + 1.0).collect();
+    let gap = IDLE_GAP * k;
+    let all = widths.iter().sum::<f32>() + gap * widths.len().saturating_sub(1) as f32 + mark;
+    let mut x = area.x + ((area.w - all) / 2.0).max(IDLE_PAD);
+    for (word, w) in words.iter().zip(&widths) {
+        p.text(word, RectF { x, y: area.y, w: *w, h: area.h }, &st);
+        x += w + gap;
+    }
+    if let Some(d) = dot {
+        p.icon(d.glyph, RectF { x: x - gap + 2.0, y: area.y, w: 12.0, h: area.h }, 9.0, d.color);
+    }
+}
+
+/// The text's scale, and how many of the words of those widths fit in `w`:
+/// all of them smaller rather than one fewer, down to the smallest text.
+fn system_fit(w: f32, widths: &[f32], mark: f32) -> (f32, usize) {
+    let room = w - 2.0 * IDLE_PAD - mark;
+    let mut shown = widths.len();
+    loop {
+        let all = widths[..shown].iter().sum::<f32>() + IDLE_GAP * shown.saturating_sub(1) as f32;
+        let k = (room / all.max(1.0)).min(1.0);
+        if k >= IDLE_MIN_SCALE || shown <= 1 {
+            return (k, shown);
+        }
+        shown -= 1;
     }
 }
 
@@ -1819,6 +1860,7 @@ impl App {
         let popup_number = self.popup_drawn.1;
         let popup_before = self.popup_kinds.1.clone();
         let badges = badges(&self.panels);
+        let system = self.cfg.current.island.idle == Idle::System;
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let mut lyrics = None;
@@ -1849,7 +1891,7 @@ impl App {
                         popup_at = Some((at, old.map(|(_, gone)| gone)));
                     }
                 }
-                _ => lyrics = draw_closed(p, full, size, panels, &theme, glow, program_first, capsule_view.as_ref(), &mut hits),
+                _ => lyrics = draw_closed(p, full, size, panels, &theme, glow, program_first, capsule_view.as_ref(), system, &mut hits),
             }
         });
         if !(controls::any_leaving() || controls::any_copied(Self::now_ms()) || motion::busy() || self.going.is_some()) {
@@ -1969,6 +2011,7 @@ impl App {
         let live = self.panels.iter().find_map(|p| p.live());
         let program = self.panels.iter().any(|p| !p.capsules().is_empty());
         let program_first = capsule_first(live.is_some(), program, island.music_line, island.music_title);
+        let system = island.idle == Idle::System;
         let capsule_view = if program_first && popup.is_none() && matches!(size, SizeClass::Collapsed | SizeClass::Music) { self.capsule_snapshot(now) } else { None };
         let base = self.cfg.current.active_theme().clone();
         let tint = music_colour(self.song_colour.map(|(c, _)| c), self.cfg.current.music.tint, size);
@@ -2009,7 +2052,7 @@ impl App {
                 }
                 popup::draw(p, at, k, island.expanded_h, &mut Vec::new());
             }
-            None => lyrics = draw_closed(p, full, size, &self.panels, &base, glow, program_first, capsule_view.as_ref(), &mut no_hits),
+            None => lyrics = draw_closed(p, full, size, &self.panels, &base, glow, program_first, capsule_view.as_ref(), system, &mut no_hits),
         })?;
         t.visual.set_bars(live.filter(|_| matches!(size, SizeClass::Collapsed | SizeClass::Music)).map(|l| bars_place(island, size, scale, l.color)))?;
         if t.visual.bars_shown() {
@@ -2087,6 +2130,8 @@ impl App {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
                 let song = self.panels.iter().find_map(|p| p.live()).map(|l| l.next_ms);
                 let next = song.into_iter().chain(counting.then_some(COUNTDOWN_MS)).min().unwrap_or_else(clock::delay_now);
+                let system = self.size == SizeClass::Idle && self.cfg.current.island.idle == Idle::System;
+                let next = if system { next.min(crate::sysline::EVERY_MS) } else { next };
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, next, None);
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
@@ -4178,6 +4223,10 @@ mod tests {
     #[ignore = "a picture for the README"]
     fn picture_closed() {
         let theme = crate::config::Theme::default();
+        let words: Vec<String> = ["CPU 12%", "RAM 45%", "\u{2193} 12.4M", "\u{2191} 850K"].map(String::from).to_vec();
+        for w in [200.0, 280.0] {
+            crate::ui::painter::shot::clear(&format!("system{w:.0}"), w as u32, 34, |p| draw_system(p, RectF { x: 0.0, y: 0.0, w, h: 34.0 }, &theme, None, &words));
+        }
         crate::ui::painter::shot::clear("closed", 160, 30, |p| draw_idle(p, RectF { x: 0.0, y: 0.0, w: 160.0, h: 30.0 }, &theme, None, None));
     }
 }

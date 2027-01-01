@@ -53,6 +53,7 @@ Built on the code of {}	Opracowane na kodzie {}
 Built-in screen	Wbudowany ekran
 Busy	Zajęte
 CPU	CPU
+CPU & RAM	CPU i RAM
 Calendar	Kalendarz
 Calm	Spokojnie
 Camera	Aparat

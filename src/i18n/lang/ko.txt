@@ -47,6 +47,7 @@ Bluetooth is off	Bluetooth가 꺼져 있음
 Bottom	아래쪽
 Brightness	밝기
 Built-in screen	내장 화면
+CPU & RAM	CPU 및 RAM
 Commands run with your account's rights	명령은 내 계정 권한으로 실행됩니다
 Couldn't start {}: {}	{}을(를) 시작할 수 없음: {}
 Ctrl+Shift+Space	Ctrl+Shift+Space

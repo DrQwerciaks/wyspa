@@ -120,6 +120,9 @@ and a Run tab for OpenIDEA. Both of thridhero's are off until you switch them on
 
 0.3.17 is IAmSympathy's: copying a verification code leaves the notification there, with its other buttons and its text.
 
+0.3.18, asked for on GitHub: with nothing playing, the closed island can show the processor, memory and network speed instead of the clock (Settings,
+Appearance, When nothing is playing, CPU & RAM).
+
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.
 

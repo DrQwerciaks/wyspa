@@ -309,11 +309,12 @@ pub fn pages() -> Vec<Page> {
                     Control::Choice {
                         table: "island",
                         key: "idle",
-                        options: &[("clock", k!("Clock")), ("line", k!("Thin line")), ("pill", k!("Empty pill"))],
+                        options: &[("clock", k!("Clock")), ("line", k!("Thin line")), ("pill", k!("Empty pill")), ("system", k!("CPU & RAM"))],
                         get: |c| match c.island.idle {
                             Idle::Clock => "clock",
                             Idle::Line => "line",
                             Idle::Pill => "pill",
+                            Idle::System => "system",
                         },
                     },
                 ),

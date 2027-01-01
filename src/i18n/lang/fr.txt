@@ -47,6 +47,7 @@ Bluetooth is off	Bluetooth désactivé
 Bottom	Bas
 Brightness	Luminosité
 Built-in screen	Écran intégré
+CPU & RAM	CPU et RAM
 Commands run with your account's rights	Les commandes s'exécutent avec les droits de votre compte
 Couldn't start {}: {}	Impossible de démarrer {} : {}
 Ctrl+Shift+Space	Ctrl+Maj+Espace

@@ -13,6 +13,7 @@
 
 pub mod appbar;
 mod net;
+pub use net::{per_second, speed_lines};
 pub mod badges;
 pub mod bar;
 mod buttons;

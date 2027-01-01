@@ -47,6 +47,7 @@ Bluetooth is off	Bluetooth はオフです
 Bottom	下
 Brightness	明るさ
 Built-in screen	内蔵ディスプレイ
+CPU & RAM	CPU と RAM
 Commands run with your account's rights	コマンドはあなたのアカウントの権限で実行されます
 Couldn't start {}: {}	{} を起動できませんでした: {}
 Ctrl+Shift+Space	Ctrl+Shift+Space

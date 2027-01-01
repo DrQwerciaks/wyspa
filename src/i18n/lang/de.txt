@@ -47,6 +47,7 @@ Bluetooth is off	Bluetooth ist aus
 Bottom	Unten
 Brightness	Helligkeit
 Built-in screen	Integrierter Bildschirm
+CPU & RAM	CPU und RAM
 Commands run with your account's rights	Befehle laufen mit den Rechten deines Kontos
 Couldn't start {}: {}	{} konnte nicht gestartet werden: {}
 Ctrl+Shift+Space	Strg+Umschalt+Leertaste

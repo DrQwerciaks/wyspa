@@ -47,6 +47,7 @@ Bluetooth is off	Bluetooth बंद है
 Bottom	नीचे
 Brightness	चमक
 Built-in screen	बिल्ट-इन स्क्रीन
+CPU & RAM	CPU और RAM
 Commands run with your account's rights	कमांड आपके खाते के अधिकारों से चलते हैं
 Couldn't start {}: {}	{} शुरू नहीं हो सका: {}
 Ctrl+Shift+Space	Ctrl+Shift+Space

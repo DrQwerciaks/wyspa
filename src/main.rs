@@ -45,6 +45,7 @@ mod shelf;
 mod setup;
 mod store;
 mod support;
+mod sysline;
 mod taskbar;
 mod popups;
 mod presence;

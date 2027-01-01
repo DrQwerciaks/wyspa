@@ -47,6 +47,7 @@ Bluetooth is off	O Bluetooth está desativado
 Bottom	Inferior
 Brightness	Brilho
 Built-in screen	Tela integrada
+CPU & RAM	CPU e RAM
 Commands run with your account's rights	Os comandos são executados com as permissões da sua conta
 Couldn't start {}: {}	Não foi possível iniciar {}: {}
 Ctrl+Shift+Space	Ctrl+Shift+Espaço
