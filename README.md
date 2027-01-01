@@ -49,7 +49,8 @@ add-on list and its folders keep that name.
   top edge (Settings, Tabs and Behaviour).
 - **Asks before it deletes**: the first click asks in red, only the second one does it.
 - **Shelf, calendar, notes, weather and timer, screenshots and conversions, notifications, quick controls.**
-- Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, terminal (PowerShell or cmd), screen time.
+- Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, terminal (PowerShell or cmd), screen time, Run (starts what OpenIDEA's projects can run). China's
+  lunar dates and holidays in the calendar are a switch in Settings, Calendar.
 
 It speaks English, Polish and eleven more languages.
 
@@ -70,7 +71,7 @@ are encrypted for your Windows account.
 
 It goes online only for: lyrics (title and artist, to [LRCLIB](https://lrclib.net)), the weather in the Widgets and Clock
 tabs (the places you type, to [Open-Meteo](https://open-meteo.com)), calendars you add by link, and, if you turn that tab on, wallpapers (Bing, Wallhaven, Lorem
-Picsum). Search and AI only open pages in your browser.
+Picsum), and, with China's calendar on, the holidays of years it doesn't come with ([holiday-cn](https://github.com/NateScarlet/holiday-cn), on GitHub or jsDelivr). Search and AI only open pages in your browser.
 To tell where a browser's music comes from, the island reads its tabs' names and the address bar while it plays (in Firefox and its kin, like Zen, the open pages'
 titles and addresses): only on your PC, never what is in the pages, and nothing of it is saved or sent.
 
@@ -79,6 +80,8 @@ of the files opened last. If HyperDownload runs, it asks it on this PC how far i
 
 For a notification's picture and buttons, and with the notification sound on whether a message is a silent one, it looks them up in Windows' own notification database, without changing it.
 The Terminal tab, once you turn it on, runs what you type in PowerShell or cmd with the rights of your account.
+The Run tab, once you turn it on, talks to OpenIDEA on this PC: it reads how to reach it from OpenIDEA's folder, asks it to start and stop what you
+pick, and ends the processes of a program you stop that it didn't start itself.
 
 ## New in 0.3.0
 
@@ -111,6 +114,9 @@ restarts Explorer instead of closing it.
 0.3.14, mostly IAmSympathy's: with Every screen on, notifications and popups show on all of them; the Translator can use Google or DeepL with your own key, has a settings page, and translates what you paste; the right button on a translation offers Copy.
 
 0.3.15 is IAmSympathy's: an arrow unfolds a long notification to all of its text, in the tab and in the popup, and a notification stays while the pointer is on it.
+
+0.3.16: a button copies the verification code from a notification (IAmSympathy's), and thridhero adds China's lunar dates and holidays to the calendar
+and a Run tab for OpenIDEA. Both of thridhero's are off until you switch them on.
 
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.
