@@ -3,7 +3,7 @@
 
 use std::ops::Range;
 
-use crate::config::{MusicShow, Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
+use crate::config::{MusicShow, Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, CapsuleSwitch, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
 use crate::i18n::Lang;
 use crate::layout::{OPEN_WIDTH_MIN, closed_width, open_width, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::{PanelId, panel_order};
@@ -14,6 +14,7 @@ fn panel_words(id: PanelId) -> &'static str {
     match id {
         PanelId::ScreenTime => k!("Off: nothing is counted. It never leaves your PC."),
         PanelId::Terminal => k!("Commands run with your account's rights"),
+        PanelId::Run => k!("Programs OpenIDEA can run"),
         PanelId::Translate => k!("What you translate is sent to the provider you choose"),
         _ => "",
     }
@@ -78,6 +79,8 @@ pub enum Control {
     Sites,
     /// The languages as chips (`general.language`).
     Language,
+    /// The OpenIDEA project folders the Run tab lists (`run.folders`).
+    RunFolders,
 }
 
 /// A preset: its name, and how long the pointer rests, how long the island stays after it left (ms), and the animation's speed.
@@ -146,6 +149,7 @@ impl Control {
                 | Control::AiAdd
                 | Control::Player
                 | Control::Sites
+                | Control::RunFolders
         )
     }
 }
@@ -692,6 +696,28 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Your calendars"), k!("Google Calendar, Outlook or Todoist, by their secret link"), Control::Calendars),
                 row(k!("China"), k!("Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays"), toggle("calendar", "china", |c| c.calendar.china)),
                 row(k!("A note before events"), k!("On the island, 10 minutes before each one starts"), toggle("calendar", "notes", |c| c.calendar.notes)),
+            ],
+        },
+        Page {
+            title: k!("Run"),
+            glyph: '\u{E768}',
+            subtitle: k!("Programs OpenIDEA can run, started from the island"),
+            colour: Rgba(0x2D, 0x9C, 0x7A, 0xFF),
+            rows: vec![
+                row(
+                    k!("Running programs on the closed island"),
+                    k!("With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own"),
+                    Control::Choice {
+                        table: "run",
+                        key: "switch",
+                        options: &[("wheel", k!("Mouse wheel")), ("auto", k!("Auto-scroll"))],
+                        get: |c| match c.run.switch {
+                            CapsuleSwitch::Wheel => "wheel",
+                            CapsuleSwitch::Auto => "auto",
+                        },
+                    },
+                ).apart(),
+                row(k!("Project folders"), k!("OpenIDEA projects whose run configurations the Run tab lists"), Control::RunFolders).apart(),
             ],
         },
         Page {

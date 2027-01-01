@@ -811,3 +811,29 @@ Add your key in Settings > Translator	Thêm khóa trong Cài đặt > Trình d�
 The provider refused your key	Nhà cung cấp đã từ chối khóa của bạn
 China	Trung Quốc
 Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Ngày âm lịch dưới mỗi ngày, và 假 hoặc 班 cho ngày lễ và ngày làm bù
+Run	Chạy
+Starting…	Đang khởi chạy…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA không chạy hoặc máy chủ MCP của nó đang tắt.
+OpenIDEA gave no answer.	OpenIDEA không trả lời.
+OpenIDEA refused.	OpenIDEA đã từ chối.
+Nothing to run in this folder.	Không có gì để chạy trong thư mục này.
+No project folders	Chưa có thư mục dự án
+Add OpenIDEA projects in Settings > Run.	Thêm dự án OpenIDEA trong Cài đặt > Chạy.
+Reading run configurations…	Đang đọc cấu hình chạy…
+Project folders	Thư mục dự án
+OpenIDEA projects whose run configurations the Run tab lists	Các dự án OpenIDEA có cấu hình chạy được liệt kê trong thẻ Chạy
+Programs OpenIDEA can run	Các chương trình OpenIDEA có thể chạy
+Programs OpenIDEA can run, started from the island	Các chương trình OpenIDEA có thể chạy, khởi chạy từ đảo
+Add folder	Thêm thư mục
+No project folders yet.	Chưa có thư mục dự án nào.
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA liệt kê những gì các thư mục này có thể chạy. Hãy thêm một dự án đang mở trong OpenIDEA.
+Running	Đang chạy
+Stopping…	Đang dừng…
+Finished	Đã kết thúc
+All programs in this folder are running.	Tất cả chương trình trong thư mục này đang chạy.
+Favorites	Yêu thích
+Restarting…	Đang khởi động lại…
+Running programs on the closed island	Running programs on the closed island
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
+Mouse wheel	Mouse wheel
+Auto-scroll	Auto-scroll

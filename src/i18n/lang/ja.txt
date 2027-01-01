@@ -811,3 +811,29 @@ Add your key in Settings > Translator	設定 > 翻訳 でキーを追加して�
 The provider refused your key	提供元がキーを拒否しました
 China	中国
 Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	各日の下に旧暦の日付、祝日と振替出勤日に「假」または「班」を表示
+Run	実行
+Starting…	起動中…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA が実行されていないか、MCP サーバーがオフです。
+OpenIDEA gave no answer.	OpenIDEA から応答がありません。
+OpenIDEA refused.	OpenIDEA に拒否されました。
+Nothing to run in this folder.	このフォルダーには実行できる項目がありません。
+No project folders	プロジェクトフォルダーなし
+Add OpenIDEA projects in Settings > Run.	設定 > 実行 で OpenIDEA プロジェクトを追加してください。
+Reading run configurations…	実行構成を読み込み中…
+Project folders	プロジェクトフォルダー
+OpenIDEA projects whose run configurations the Run tab lists	実行タブに実行構成が表示される OpenIDEA プロジェクト
+Programs OpenIDEA can run	OpenIDEA が実行できるプログラム
+Programs OpenIDEA can run, started from the island	OpenIDEA が実行できるプログラムをアイランドから起動
+Add folder	フォルダーを追加
+No project folders yet.	プロジェクトフォルダーはまだありません。
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA がこれらのフォルダーで実行できるものを一覧します。OpenIDEA で開いているプロジェクトを追加してください。
+Running	実行中
+Stopping…	停止中…
+Finished	終了
+All programs in this folder are running.	このフォルダーのプログラムはすべて実行中です。
+Favorites	お気に入り
+Restarting…	再起動中…
+Running programs on the closed island	Running programs on the closed island
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
+Mouse wheel	Mouse wheel
+Auto-scroll	Auto-scroll

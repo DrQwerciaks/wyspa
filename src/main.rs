@@ -25,6 +25,7 @@ mod ai;
 mod app;
 mod autostart;
 mod calendar;
+mod run;
 mod clipboard;
 mod clock;
 mod controls;

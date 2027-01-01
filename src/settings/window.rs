@@ -124,7 +124,14 @@ enum Hit {
 impl Hit {
     /// Takes something off a list: only a second click does it.
     fn removes(&self) -> bool {
-        matches!(self, Hit::Unmute(_) | Hit::Unskip(_) | Hit::Cal(CalHit::Remove(_)) | Hit::Key(KeyHit::Remove(_)) | Hit::Apps(AppsHit::Remove(_) | AppsHit::RemoveSite(_)))
+        matches!(
+            self,
+            Hit::Unmute(_)
+                | Hit::Unskip(_)
+                | Hit::Cal(CalHit::Remove(_))
+                | Hit::Key(KeyHit::Remove(_))
+                | Hit::Apps(AppsHit::Remove(_) | AppsHit::RemoveSite(_) | AppsHit::RemoveFolder(_))
+        )
     }
 }
 
@@ -800,6 +807,18 @@ impl Win {
                     Paste::NotALink => self.view.apps_said = Some(k!("The clipboard has no website link.")),
                 }
             }
+            AppsHit::AddFolder => {
+                if let Some(path) = apps::pick_folder(self.hwnd)
+                    && !cfg.run.folders.iter().any(|f| f.eq_ignore_ascii_case(&path))
+                {
+                    let list: Vec<String> = cfg.run.folders.iter().cloned().chain([path]).collect();
+                    self.write("run", "folders", &toml_array(&list));
+                }
+            }
+            AppsHit::RemoveFolder(i) => {
+                let list: Vec<String> = cfg.run.folders.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, f)| f.clone()).collect();
+                self.write("run", "folders", &toml_array(&list));
+            }
         }
     }
 
@@ -1177,7 +1196,7 @@ impl View {
                 translator::draw(p, &self.ptr, r, by, self.confirm.asks(&Hit::Key(KeyHit::Remove(by))), self.apps_said.map(tr), &mut got);
                 hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Key(h))));
             }
-            Control::AiAssistants | Control::AiAdd | Control::Player | Control::Sites => {
+            Control::AiAssistants | Control::AiAdd | Control::Player | Control::Sites | Control::RunFolders => {
                 let mut got = Vec::new();
                 match row.control {
                     Control::AiAssistants => {
@@ -1188,6 +1207,10 @@ impl View {
                     Control::Sites => {
                         let asked = (0..self.cfg.music.sites.len()).find(|i| self.confirm.asks(&Hit::Apps(AppsHit::RemoveSite(*i))));
                         apps::draw_sites(p, &self.ptr, r, &self.cfg, asked, self.apps_said.map(tr), &mut got);
+                    }
+                    Control::RunFolders => {
+                        let asked = (0..self.cfg.run.folders.len()).find(|i| self.confirm.asks(&Hit::Apps(AppsHit::RemoveFolder(*i))));
+                        apps::draw_folders(p, &self.ptr, r, &self.cfg, asked, &mut got);
                     }
                     _ => apps::draw_player(p, &self.ptr, r, &self.cfg, &mut got),
                 }
@@ -1428,6 +1451,7 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::AiAdd => apps::add_height(cfg, w),
         Control::Player => apps::player_height(cfg, w),
         Control::Sites => apps::sites_height(cfg, w),
+        Control::RunFolders => apps::folders_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
         Control::Updates => 112.0,
@@ -1787,6 +1811,9 @@ mod tests {
         drawn("settings-tabs", &view("Tabs", at(780.0, 190.0)));
         drawn("settings-data", &view("Data & about", at(330.0, 205.0)));
         drawn("settings-calendar", &view("Calendar", Pointer::default()));
+        let mut run = view("Run", Pointer::default());
+        run.cfg.run.folders = vec![r"E:\Projects\shop".into(), r"D:\work\api".into()];
+        drawn("settings-run", &run);
         let mut narrow = view("Taskbar", at(330.0, 210.0));
         narrow.size = (MIN_W, MIN_H - 32.0);
         let mut hits = Vec::new();

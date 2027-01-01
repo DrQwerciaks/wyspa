@@ -811,3 +811,29 @@ Add your key in Settings > Translator	Añade tu clave en Configuración > Traduc
 The provider refused your key	El proveedor rechazó tu clave
 China	China
 Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Fechas lunares bajo cada día y 假 o 班 para festivos y días laborables compensatorios
+Run	Ejecutar
+Starting…	Iniciando…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA no se está ejecutando o su servidor MCP está desactivado.
+OpenIDEA gave no answer.	OpenIDEA no respondió.
+OpenIDEA refused.	OpenIDEA lo rechazó.
+Nothing to run in this folder.	Nada que ejecutar en esta carpeta.
+No project folders	Sin carpetas de proyecto
+Add OpenIDEA projects in Settings > Run.	Añade proyectos de OpenIDEA en Configuración > Ejecutar.
+Reading run configurations…	Leyendo configuraciones de ejecución…
+Project folders	Carpetas de proyecto
+OpenIDEA projects whose run configurations the Run tab lists	Proyectos de OpenIDEA cuyas configuraciones de ejecución muestra la pestaña Ejecutar
+Programs OpenIDEA can run	Programas que OpenIDEA puede ejecutar
+Programs OpenIDEA can run, started from the island	Programas que OpenIDEA puede ejecutar, iniciados desde la isla
+Add folder	Añadir carpeta
+No project folders yet.	Aún no hay carpetas de proyecto.
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA muestra lo que pueden ejecutar estas carpetas. Añade un proyecto abierto en OpenIDEA.
+Running	En ejecución
+Stopping…	Deteniendo…
+Finished	Finalizado
+All programs in this folder are running.	Todos los programas de esta carpeta están en ejecución.
+Favorites	Favoritos
+Restarting…	Reiniciando…
+Running programs on the closed island	Running programs on the closed island
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
+Mouse wheel	Mouse wheel
+Auto-scroll	Auto-scroll

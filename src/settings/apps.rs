@@ -31,6 +31,10 @@ pub enum AppsHit {
     /// Takes the user's own website number `n` away.
     RemoveSite(usize),
     PasteSite,
+    /// Picks another OpenIDEA project folder in Windows' dialog.
+    AddFolder,
+    /// Takes the OpenIDEA project folder number `n` away.
+    RemoveFolder(usize),
 }
 
 /// From the row's top to the first chip; chips' least width, height and gap.
@@ -285,9 +289,83 @@ pub fn draw_player(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, hits:
     }
 }
 
+// --- The Run tab's OpenIDEA project folders -------------------------------
+
+pub fn folders_height(cfg: &Config, w: f32) -> f32 {
+    let n = cfg.run.folders.len();
+    let grid = if n == 0 { LINE_H } else { grid_h(n, w) };
+    TOP + grid + GAP + LINE_H + 8.0 + BUTTON_H + BOTTOM
+}
+
+/// The folders as chips, each with ×; `asked` is the one the first click on
+/// its × asks about.
+pub fn draw_folders(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, asked: Option<usize>, hits: &mut Vec<(RectF, AppsHit)>) {
+    let top = r.y + TOP;
+    for (j, path) in cfg.run.folders.iter().enumerate() {
+        let chip = chip_at(r, top, j);
+        let x = RectF { x: chip.x + chip.w - 30.0, w: 26.0, ..chip };
+        if asked == Some(j) {
+            widgets::asked_chip(p, chip, 12.5);
+            widgets::cross(p, ptr, x, 9.0);
+            hits.push((chip, AppsHit::RemoveFolder(j)));
+            continue;
+        }
+        widgets::own_chip(p, ptr, chip, path, None);
+        widgets::cross(p, ptr, x, 9.0);
+        hits.push((x, AppsHit::RemoveFolder(j)));
+    }
+    let grid = if cfg.run.folders.is_empty() { LINE_H } else { grid_h(cfg.run.folders.len(), r.w) };
+    if cfg.run.folders.is_empty() {
+        note(p, r, top, tr("No project folders yet."));
+    }
+    let mut y = top + grid + GAP;
+    note(p, r, y, tr("OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA."));
+    y += LINE_H + 8.0;
+    let b = widgets::button(p, ptr, r.x + INSET, y, tr("Add folder"));
+    hits.push((b, AppsHit::AddFolder));
+}
+
+/// Shows Windows' folder dialog, owned by `owner`, and gives back the folder
+/// picked (none when it is closed without one).
+pub fn pick_folder(owner: windows::Win32::Foundation::HWND) -> Option<String> {
+    use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree};
+    use windows::Win32::UI::Shell::{FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, SIGDN_FILESYSPATH};
+    use windows::core::w;
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+        dialog.SetOptions(dialog.GetOptions().ok()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).ok()?;
+        dialog.SetTitle(w!("Project folder")).ok()?;
+        // Fails too when it is closed without a choice.
+        dialog.Show(Some(owner)).ok()?;
+        let item = dialog.GetResult().ok()?;
+        let p = item.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
+        let path = p.to_string().unwrap_or_default();
+        CoTaskMemFree(Some(p.0 as *const _));
+        Some(path)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn folders_grow_the_row_and_stay_inside_it() {
+        let r = RectF { x: 0.0, y: 0.0, w: 600.0, h: 400.0 };
+        let mut cfg = Config::default();
+        cfg.run.folders = vec![r"E:\project0".into()];
+        let one = folders_height(&cfg, r.w);
+        cfg.run.folders = (0..7).map(|i| format!(r"E:\project{i}")).collect();
+        let many = folders_height(&cfg, r.w);
+        assert!(many > one);
+        for j in 0..cfg.run.folders.len() {
+            let c = chip_at(r, TOP, j);
+            assert!(c.x >= INSET - 0.01 && c.x + c.w <= r.w - INSET + 0.01);
+        }
+        cfg.run.folders.clear();
+        assert!(folders_height(&cfg, r.w) < one, "the empty note is one line");
+    }
 
     #[test]
     fn hiding_and_showing_an_assistant_writes_the_list_once_each() {

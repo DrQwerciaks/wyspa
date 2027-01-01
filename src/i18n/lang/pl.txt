@@ -805,3 +805,29 @@ Add your key in Settings > Translator	Dodaj swój klucz w Ustawienia > Tłumacz
 The provider refused your key	Dostawca odrzucił twój klucz
 China	Chiny
 Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Daty księżycowe pod każdym dniem oraz 假 lub 班 dla świąt i dni roboczych wyrównawczych
+Run	Uruchom
+Starting…	Uruchamianie…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA nie jest uruchomiona lub jej serwer MCP jest wyłączony.
+OpenIDEA gave no answer.	OpenIDEA nie odpowiedziała.
+OpenIDEA refused.	OpenIDEA odmówiła.
+Nothing to run in this folder.	W tym folderze nie ma nic do uruchomienia.
+No project folders	Brak folderów projektów
+Add OpenIDEA projects in Settings > Run.	Dodaj projekty OpenIDEA w Ustawienia > Uruchom.
+Reading run configurations…	Wczytywanie konfiguracji uruchamiania…
+Project folders	Foldery projektów
+OpenIDEA projects whose run configurations the Run tab lists	Projekty OpenIDEA, których konfiguracje uruchamiania pokazuje karta Uruchom
+Programs OpenIDEA can run	Programy, które może uruchomić OpenIDEA
+Programs OpenIDEA can run, started from the island	Programy, które może uruchomić OpenIDEA, startowane z wyspy
+Add folder	Dodaj folder
+No project folders yet.	Nie ma jeszcze folderów projektów.
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA pokaże, co można uruchomić w tych folderach. Dodaj projekt otwarty w OpenIDEA.
+Running	Działa
+Stopping…	Zatrzymywanie…
+Finished	Zakończono
+All programs in this folder are running.	Wszystkie programy w tym folderze działają.
+Favorites	Ulubione
+Restarting…	Ponowne uruchamianie…
+Running programs on the closed island	Running programs on the closed island
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
+Mouse wheel	Mouse wheel
+Auto-scroll	Auto-scroll

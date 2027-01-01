@@ -12,11 +12,13 @@ About this PC
 Accent colour
 Accessibility
 Activation
+Add OpenIDEA projects in Settings > Run.
 Add a city
 Add a reminder, e.g. Meeting 15:30
 Add a task, e.g. Pay rent friday
 Add a time, like 6pm or tomorrow
 Add alarm
+Add folder
 Add your key in Settings > Translator
 Add your own
 Airplane mode
@@ -26,6 +28,7 @@ All
 All alarms are off
 All apps
 All day
+All programs in this folder are running.
 Allow it in Windows Settings › Privacy & security › Notifications
 Alt+Space
 Always
@@ -44,6 +47,7 @@ Area
 Assistants
 Auto
 Auto-hide
+Auto-scroll
 Automatic
 Background
 Battery opens
@@ -170,11 +174,13 @@ Every screen
 Everything
 Extend
 Fast
+Favorites
 Fetched from LRCLIB using only the song title and artist
 File shelf
 Files
 Find an app
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).
+Finished
 Fit
 Fitted to its apps, or along the whole edge like Windows' taskbar
 Floating
@@ -318,6 +324,7 @@ More display settings
 More files
 Mostly clear
 Mouse
+Mouse wheel
 Move
 Move to {}
 Moved to {}
@@ -362,6 +369,8 @@ No networks found
 No output device
 No paired devices
 No place by that name
+No project folders
+No project folders yet.
 No screenshot
 No sound device
 No wireless displays found
@@ -388,6 +397,7 @@ Nothing on this day
 Nothing playing
 Nothing shows until the pointer rests at the top edge, or a popup comes
 Nothing to do
+Nothing to run in this folder.
 Notification access is off
 Notifications
 Notifications couldn't be set up: {}
@@ -430,6 +440,11 @@ Open height
 Open network
 Open width
 Open {}
+OpenIDEA gave no answer.
+OpenIDEA isn't running, or its MCP server is off.
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.
+OpenIDEA projects whose run configurations the Run tab lists
+OpenIDEA refused.
 Opens Windows' search
 Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
@@ -462,7 +477,10 @@ Press Enter to save
 Preview files with Space
 Printers and scanners
 Privacy and security
+Programs OpenIDEA can run
+Programs OpenIDEA can run, started from the island
 Project
+Project folders
 Project page
 Provider
 Push the pointer against the edge to bring the dock back
@@ -473,6 +491,7 @@ Quick settings button
 Quit
 RAM
 Rain
+Reading run configurations…
 Ready to paste; each one is saved in your Screenshots folder too
 Recent
 Recovery
@@ -483,11 +502,15 @@ Remove?
 Reset
 Rest your eyes
 Restart
+Restarting…
 Right
 Ripple Island Settings
 Ripple's controls on the island, or Windows' quick settings
 Ripple's own dock
 Rose
+Run
+Running
+Running programs on the closed island
 Same as Windows
 Same time as here
 Save
@@ -556,6 +579,7 @@ Start button
 Start on the dock
 Start settings
 Start with Windows
+Starting…
 Startup apps
 Startup, updates and where the island shows
 Sticky keys
@@ -563,6 +587,7 @@ Sticky keys aren't available
 Stop
 Stopped
 Stopped; the rest wasn't converted
+Stopping…
 Stopwatch
 Storage
 Sunset
@@ -755,6 +780,7 @@ With Auto-hide on
 With a DeepL API account, free or paid, create a key and copy it.
 With more than one screen
 With only music, these show from a browser; click to turn one off or on
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working on it…

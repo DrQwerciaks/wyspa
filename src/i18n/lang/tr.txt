@@ -811,3 +811,29 @@ Add your key in Settings > Translator	Ayarlar > Çevirmen bölümünde anahtarı
 The provider refused your key	Sağlayıcı anahtarınızı reddetti
 China	Çin
 Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Her günün altında ay takvimi tarihi, resmî tatiller ve telafi iş günleri için 假 veya 班
+Run	Çalıştır
+Starting…	Başlatılıyor…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA çalışmıyor veya MCP sunucusu kapalı.
+OpenIDEA gave no answer.	OpenIDEA yanıt vermedi.
+OpenIDEA refused.	OpenIDEA reddetti.
+Nothing to run in this folder.	Bu klasörde çalıştırılacak bir şey yok.
+No project folders	Proje klasörü yok
+Add OpenIDEA projects in Settings > Run.	Ayarlar > Çalıştır bölümünden OpenIDEA projeleri ekleyin.
+Reading run configurations…	Çalıştırma yapılandırmaları okunuyor…
+Project folders	Proje klasörleri
+OpenIDEA projects whose run configurations the Run tab lists	Çalıştır sekmesinin çalıştırma yapılandırmalarını listelediği OpenIDEA projeleri
+Programs OpenIDEA can run	OpenIDEA'nın çalıştırabileceği programlar
+Programs OpenIDEA can run, started from the island	OpenIDEA'nın çalıştırabileceği programlar, adadan başlatılır
+Add folder	Klasör ekle
+No project folders yet.	Henüz proje klasörü yok.
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA bu klasörlerde nelerin çalıştırılabileceğini listeler. OpenIDEA'da açık bir proje ekleyin.
+Running	Çalışıyor
+Stopping…	Durduruluyor…
+Finished	Tamamlandı
+All programs in this folder are running.	Bu klasördeki tüm programlar çalışıyor.
+Favorites	Sık kullanılanlar
+Restarting…	Yeniden başlatılıyor…
+Running programs on the closed island	Running programs on the closed island
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
+Mouse wheel	Mouse wheel
+Auto-scroll	Auto-scroll

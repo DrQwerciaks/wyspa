@@ -811,3 +811,29 @@ Add your key in Settings > Translator	请在“设置 > 翻译器”中添加密
 The provider refused your key	提供商拒绝了你的密钥
 China	中国
 Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	每天数字下方显示农历日，节假日和调休在右上角标“假”或“班”
+Run	运行
+Starting…	正在启动…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA 未运行，或其 MCP 服务未开启。
+OpenIDEA gave no answer.	OpenIDEA 没有回应。
+OpenIDEA refused.	OpenIDEA 拒绝了请求。
+Nothing to run in this folder.	此文件夹没有可运行的项目。
+No project folders	没有项目文件夹
+Add OpenIDEA projects in Settings > Run.	在“设置 > 运行”中添加 OpenIDEA 项目。
+Reading run configurations…	正在读取运行配置…
+Project folders	项目文件夹
+OpenIDEA projects whose run configurations the Run tab lists	“运行”标签页会列出这些 OpenIDEA 项目的运行配置
+Programs OpenIDEA can run	OpenIDEA 可运行的程序
+Programs OpenIDEA can run, started from the island	OpenIDEA 可运行的程序，可直接从灵动岛启动
+Add folder	添加文件夹
+No project folders yet.	还没有项目文件夹。
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA 会列出这些文件夹可运行的内容。请添加已在 OpenIDEA 中打开的项目。
+Running	运行中
+Stopping…	正在停止…
+Finished	已结束
+All programs in this folder are running.	此文件夹中的所有程序都在运行中。
+Favorites	收藏
+Restarting…	正在重启…
+Running programs on the closed island	收起的灵动岛上显示运行程序
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	多个程序同时运行时，在胶囊上滚动滚轮可切换上一个或下一个；也可以让它们自动轮播
+Mouse wheel	鼠标滚轮
+Auto-scroll	自动滚动

@@ -811,3 +811,29 @@ Add your key in Settings > Translator	Ajoutez votre clé dans Paramètres > Trad
 The provider refused your key	Le fournisseur a refusé votre clé
 China	Chine
 Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Dates lunaires sous chaque jour et 假 ou 班 pour les jours fériés et les jours travaillés de compensation
+Run	Exécuter
+Starting…	Démarrage…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA n'est pas en cours d'exécution, ou son serveur MCP est désactivé.
+OpenIDEA gave no answer.	OpenIDEA n'a pas répondu.
+OpenIDEA refused.	OpenIDEA a refusé.
+Nothing to run in this folder.	Rien à exécuter dans ce dossier.
+No project folders	Aucun dossier de projet
+Add OpenIDEA projects in Settings > Run.	Ajoutez des projets OpenIDEA dans Paramètres > Exécuter.
+Reading run configurations…	Lecture des configurations d'exécution…
+Project folders	Dossiers de projet
+OpenIDEA projects whose run configurations the Run tab lists	Projets OpenIDEA dont l'onglet Exécuter liste les configurations
+Programs OpenIDEA can run	Programmes qu'OpenIDEA peut exécuter
+Programs OpenIDEA can run, started from the island	Programmes qu'OpenIDEA peut exécuter, lancés depuis l'île
+Add folder	Ajouter un dossier
+No project folders yet.	Aucun dossier de projet pour l'instant.
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA liste ce que ces dossiers peuvent exécuter. Ajoutez un projet ouvert dans OpenIDEA.
+Running	En cours
+Stopping…	Arrêt…
+Finished	Terminé
+All programs in this folder are running.	Tous les programmes de ce dossier sont en cours.
+Favorites	Favoris
+Restarting…	Redémarrage…
+Running programs on the closed island	Running programs on the closed island
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
+Mouse wheel	Mouse wheel
+Auto-scroll	Auto-scroll

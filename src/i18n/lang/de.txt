@@ -811,3 +811,29 @@ Add your key in Settings > Translator	Füge deinen Schlüssel unter Einstellunge
 The provider refused your key	Der Anbieter hat deinen Schlüssel abgelehnt
 China	China
 Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Monddaten unter jedem Tag sowie 假 oder 班 für Feiertage und Ausgleichsarbeitstage
+Run	Ausführen
+Starting…	Wird gestartet…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA läuft nicht, oder sein MCP-Server ist aus.
+OpenIDEA gave no answer.	OpenIDEA hat nicht geantwortet.
+OpenIDEA refused.	OpenIDEA hat abgelehnt.
+Nothing to run in this folder.	In diesem Ordner gibt es nichts auszuführen.
+No project folders	Keine Projektordner
+Add OpenIDEA projects in Settings > Run.	Füge OpenIDEA-Projekte unter Einstellungen > Ausführen hinzu.
+Reading run configurations…	Ausführungskonfigurationen werden gelesen…
+Project folders	Projektordner
+OpenIDEA projects whose run configurations the Run tab lists	OpenIDEA-Projekte, deren Ausführungskonfigurationen der Tab „Ausführen“ auflistet
+Programs OpenIDEA can run	Programme, die OpenIDEA ausführen kann
+Programs OpenIDEA can run, started from the island	Programme, die OpenIDEA ausführen kann, gestartet von der Insel
+Add folder	Ordner hinzufügen
+No project folders yet.	Noch keine Projektordner.
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA listet, was diese Ordner ausführen können. Füge ein in OpenIDEA geöffnetes Projekt hinzu.
+Running	Läuft
+Stopping…	Wird gestoppt…
+Finished	Beendet
+All programs in this folder are running.	Alle Programme in diesem Ordner laufen.
+Favorites	Favoriten
+Restarting…	Wird neu gestartet…
+Running programs on the closed island	Running programs on the closed island
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
+Mouse wheel	Mouse wheel
+Auto-scroll	Auto-scroll

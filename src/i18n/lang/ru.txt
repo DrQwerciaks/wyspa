@@ -811,3 +811,29 @@ Add your key in Settings > Translator	Добавьте ключ в раздел�
 The provider refused your key	Сервис отклонил ваш ключ
 China	Китай
 Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Лунные даты под каждым днём и 假 или 班 для праздников и рабочих выходных
+Run	Запуск
+Starting…	Запуск…
+OpenIDEA isn't running, or its MCP server is off.	OpenIDEA не запущена или её MCP-сервер выключен.
+OpenIDEA gave no answer.	OpenIDEA не ответила.
+OpenIDEA refused.	OpenIDEA отклонила запрос.
+Nothing to run in this folder.	В этой папке нечего запускать.
+No project folders	Нет папок проектов
+Add OpenIDEA projects in Settings > Run.	Добавьте проекты OpenIDEA в разделе «Настройки > Запуск».
+Reading run configurations…	Чтение конфигураций запуска…
+Project folders	Папки проектов
+OpenIDEA projects whose run configurations the Run tab lists	Проекты OpenIDEA, конфигурации запуска которых показывает вкладка «Запуск»
+Programs OpenIDEA can run	Программы, которые может запустить OpenIDEA
+Programs OpenIDEA can run, started from the island	Программы, которые может запустить OpenIDEA, с острова
+Add folder	Добавить папку
+No project folders yet.	Папок проектов пока нет.
+OpenIDEA lists what these folders can run. Add a project that is open in OpenIDEA.	OpenIDEA покажет, что можно запустить в этих папках. Добавьте проект, открытый в OpenIDEA.
+Running	Выполняется
+Stopping…	Остановка…
+Finished	Завершено
+All programs in this folder are running.	Все программы в этой папке запущены.
+Favorites	Избранное
+Restarting…	Перезапуск…
+Running programs on the closed island	Running programs on the closed island
+With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own	With several running, the wheel over the capsule switches to the previous or next one; or they scroll on their own
+Mouse wheel	Mouse wheel
+Auto-scroll	Auto-scroll
