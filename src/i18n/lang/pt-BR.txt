@@ -108,6 +108,7 @@ Copied to {}	Copiado para {}
 Copied, and kept in the Tools tab	Copiado e guardado na guia Ferramentas
 Copies and downloads	Cópias e downloads
 Copy	Copiar
+Copy code	Copiar código
 Copy screenshots	Copiar capturas de tela
 Copy text, links, pictures or files and they show up here	Copie textos, links, imagens ou arquivos e eles aparecem aqui
 Copy the ICS link, then press Paste link.	Copie o link ICS e pressione Colar link.

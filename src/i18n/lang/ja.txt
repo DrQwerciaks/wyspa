@@ -108,6 +108,7 @@ Copied to {}	{} にコピーしました
 Copied, and kept in the Tools tab	コピーしました。ツール タブにも保存されています
 Copies and downloads	コピーとダウンロード
 Copy	コピー
+Copy code	コードをコピー
 Copy screenshots	スクリーンショットをコピー
 Copy text, links, pictures or files and they show up here	テキスト、リンク、画像、ファイルをコピーするとここに表示されます
 Copy the ICS link, then press Paste link.	ICS リンクをコピーして、[リンクを貼り付け] を押します。

@@ -5,6 +5,8 @@
 use windows::Data::Xml::Dom::{XmlDocument, XmlElement};
 use windows::core::{HSTRING, Interface};
 
+use crate::i18n::tr;
+
 /// The picture an app put in its notification.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Picture {
@@ -35,6 +37,8 @@ pub enum Does {
     #[default]
     Open,
     Dismiss,
+    /// Copies the code found in its text (`code`): a button of Ripple's own.
+    Copy(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -60,6 +64,15 @@ impl Toast {
     /// Whether it has something to press.
     pub fn has_controls(&self) -> bool {
         !self.buttons.is_empty()
+    }
+
+    /// Puts a button to copy `code` before the app's own, unless the app has
+    /// one that shows it already.
+    pub fn offer(&mut self, code: String) {
+        let plain = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).collect::<String>();
+        if !self.buttons.iter().any(|b| plain(&b.label).contains(&plain(&code))) {
+            self.buttons.insert(0, Button { label: tr("Copy code").into(), does: Does::Copy(code) });
+        }
     }
 }
 
@@ -218,6 +231,17 @@ mod tests {
         );
         assert_eq!(t.buttons.len(), 1);
         assert_eq!((t.choices[0].id.as_str(), t.choices[0].default, t.choices[0].options.len()), ("when", 1, 2));
+    }
+
+    #[test]
+    fn a_code_is_offered_once_and_first() {
+        let button = |label: &str| Button { label: label.into(), does: Does::Dismiss };
+        let mut t = Toast { buttons: vec![button("Delete")], ..Toast::default() };
+        t.offer("482913".into());
+        assert_eq!((t.buttons.len(), &t.buttons[0].does), (2, &Does::Copy("482913".into())));
+        let mut own = Toast { buttons: vec![button("Copy \"482 913\"")], ..Toast::default() };
+        own.offer("482913".into());
+        assert_eq!(own.buttons.len(), 1);
     }
 
     #[test]

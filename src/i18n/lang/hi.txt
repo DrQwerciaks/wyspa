@@ -108,6 +108,7 @@ Copied to {}	{} में कॉपी किया गया
 Copied, and kept in the Tools tab	कॉपी हुआ और टूल्स टैब में रखा गया
 Copies and downloads	कॉपी और डाउनलोड
 Copy	कॉपी करें
+Copy code	कोड कॉपी करें
 Copy screenshots	स्क्रीनशॉट कॉपी करें
 Copy text, links, pictures or files and they show up here	टेक्स्ट, लिंक, चित्र या फ़ाइलें कॉपी करें, वे यहाँ दिखेंगे
 Copy the ICS link, then press Paste link.	ICS लिंक कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।

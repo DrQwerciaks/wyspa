@@ -5,18 +5,20 @@ use std::collections::{HashMap, HashSet};
 
 use super::controls::{self, Ctl};
 use super::fold::{self, Fold};
+use super::toast::Does;
 #[cfg(test)]
 use super::toast::Toast;
-#[cfg(test)]
-use super::toast::Does;
-use super::activate;
+use super::{activate, code};
 
 use super::windows_settings::{self, Allowed};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use windows::Win32::Foundation::HWND;
+
 use super::listener::{Listener, has_package_identity};
 use super::store::{NotifItem, NotifStore, is_muted, muted_with};
 use crate::clipboard::panel::{relative_time, tick_ms};
+use crate::clipboard::watch::{self, Payload};
 use crate::config::NotifSort;
 use crate::events::AppEvent;
 use crate::i18n::tr;
@@ -85,6 +87,14 @@ pub fn new_popups<'a>(known: &HashSet<u32>, items: &'a [NotifItem], muted: &[Str
         return Vec::new();
     }
     items.iter().filter(|i| !known.contains(&i.id) && !is_muted(&i.app, muted) && banner(i)).collect()
+}
+
+/// With a button to copy the code it gives, if it gives one.
+fn with_code(mut i: NotifItem) -> NotifItem {
+    if let Some(code) = code::find(&i.title, &i.body) {
+        i.toast.offer(code);
+    }
+    i
 }
 
 /// By notification; one that isn't there is folded.
@@ -191,7 +201,7 @@ impl NotifPanel {
         // What was turned off in Windows stays off here too.
         let mut looked: HashMap<String, Allowed> = HashMap::new();
         let mut allowed = |i: &NotifItem| *looked.entry(i.aumid.clone()).or_insert_with(|| windows_settings::for_app(&i.aumid));
-        let kept: Vec<NotifItem> = items.iter().filter(|i| allowed(i) != Allowed::Nothing).cloned().collect();
+        let kept: Vec<NotifItem> = items.iter().filter(|i| allowed(i) != Allowed::Nothing).cloned().map(with_code).collect();
         let without = ctx.cfg.notifications.without_banners;
         let banners: HashSet<u32> = kept.iter().filter(|i| windows_settings::pops(allowed(i), without)).map(|i| i.id).collect();
         let items = &kept[..];
@@ -236,12 +246,18 @@ impl NotifPanel {
 
     /// A button of the notification `id` was pressed: as in Windows, the
     /// notification goes with it, once it has shown that it was pressed.
-    fn run_button(&mut self, id: u32, n: usize) {
+    fn run_button(&mut self, id: u32, n: usize, hwnd: HWND) {
         if controls::leaving(id, 0).is_some() {
             return;
         }
         let Some(item) = self.store.items.iter().find(|i| i.id == id) else { return };
         let Some(button) = item.toast.buttons.get(n) else { return };
+        if let Does::Copy(code) = &button.does {
+            // Not copied: it stays, and can be pressed again.
+            if let Err(e) = watch::write(hwnd, Payload::Passing(code)) {
+                return crate::log::debug(&format!("copying a code failed: {e}"));
+            }
+        }
         activate::perform(&item.aumid, &button.does, controls::chosen(id, &item.toast));
         controls::leave(id, n, tick_ms());
         self.unread.remove(&id);
@@ -475,7 +491,7 @@ impl Panel for NotifPanel {
         if let NotifAction::Press(id, ctl) = *a {
             self.confirm.forget();
             match ctl {
-                Ctl::Button(n) => self.run_button(id, n.into()),
+                Ctl::Button(n) => self.run_button(id, n.into(), ctx.hwnd),
                 _ => controls::press(id, ctl),
             }
             return true;

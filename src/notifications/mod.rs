@@ -2,6 +2,7 @@
 
 pub mod fold;
 pub mod activate;
+pub mod code;
 pub mod controls;
 pub mod listener;
 pub mod windows_settings;
