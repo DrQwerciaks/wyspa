@@ -110,6 +110,7 @@ Copied to {}
 Copied, and kept in the Tools tab
 Copies and downloads
 Copy
+Copy code
 Copy screenshots
 Copy text, links, pictures or files and they show up here
 Copy the ICS link, then press Paste link.

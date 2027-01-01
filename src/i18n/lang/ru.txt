@@ -108,6 +108,7 @@ Copied to {}	Скопировано в {}
 Copied, and kept in the Tools tab	Скопировано и сохранено на вкладке «Инструменты»
 Copies and downloads	Копирование и загрузки
 Copy	Копировать
+Copy code	Копировать код
 Copy screenshots	Копировать снимки экрана
 Copy text, links, pictures or files and they show up here	Скопируйте текст, ссылки, изображения или файлы — они появятся здесь
 Copy the ICS link, then press Paste link.	Скопируйте ссылку ICS и нажмите «Вставить ссылку».

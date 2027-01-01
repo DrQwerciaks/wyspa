@@ -78,7 +78,8 @@ pub fn perform(aumid: &str, does: &Does, chosen: Vec<(String, String)>) {
         Does::Open => {
             crate::taskbar::pins::launch_app(aumid);
         }
-        Does::Launch(_) | Does::Dismiss => {}
+        // (copying is the tab's: it has the window)
+        Does::Launch(_) | Does::Dismiss | Does::Copy(_) => {}
     }
 }
 

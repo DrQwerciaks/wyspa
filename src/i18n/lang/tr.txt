@@ -110,6 +110,7 @@ Copied to {}	{} konumuna kopyalandı
 Copied, and kept in the Tools tab	Kopyalandı ve Araçlar sekmesinde saklandı
 Copies and downloads	Kopyalama ve indirmeler
 Copy	Kopyala
+Copy code	Kodu kopyala
 Copy screenshots	Ekran görüntülerini kopyala
 Copy text, links, pictures or files and they show up here	Metin, bağlantı, resim veya dosya kopyalayın; burada görünürler
 Copy the ICS link, then press Paste link.	ICS bağlantısını kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.

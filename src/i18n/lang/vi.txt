@@ -108,6 +108,7 @@ Copied to {}	Đã sao chép vào {}
 Copied, and kept in the Tools tab	Đã sao chép và lưu trong tab Công cụ
 Copies and downloads	Sao chép và tải xuống
 Copy	Sao chép
+Copy code	Sao chép mã
 Copy screenshots	Sao chép ảnh chụp màn hình
 Copy text, links, pictures or files and they show up here	Sao chép văn bản, liên kết, ảnh hoặc tệp và chúng sẽ hiện ở đây
 Copy the ICS link, then press Paste link.	Sao chép liên kết ICS, rồi nhấn Dán liên kết.

@@ -108,6 +108,7 @@ Copied to {}	{}에 복사됨
 Copied, and kept in the Tools tab	복사됨, 도구 탭에 보관됨
 Copies and downloads	복사 및 다운로드
 Copy	복사
+Copy code	코드 복사
 Copy screenshots	스크린샷 복사
 Copy text, links, pictures or files and they show up here	텍스트, 링크, 사진, 파일을 복사하면 여기에 표시됩니다
 Copy the ICS link, then press Paste link.	ICS 링크를 복사한 다음 링크 붙여넣기를 누르세요.

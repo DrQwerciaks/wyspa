@@ -319,6 +319,8 @@ pub fn send_paste() {
 /// What to put back on the clipboard for an item.
 pub enum Payload<'a> {
     Text(&'a str),
+    /// Text of use only now: Windows' own history (Win+V) doesn't keep it.
+    Passing(&'a str),
     Files(&'a [String]),
     /// PNG bytes plus a DIB of the same picture, for apps that want either.
     Image { png: &'a [u8], dib: &'a [u8] },
@@ -332,9 +334,13 @@ pub fn write(hwnd: HWND, p: Payload) -> Result<()> {
     let res = (|| unsafe {
         EmptyClipboard()?;
         match p {
-            Payload::Text(t) => {
+            Payload::Text(t) | Payload::Passing(t) => {
                 let wide: Vec<u8> = t.encode_utf16().chain([0]).flat_map(|u| u.to_le_bytes()).collect();
                 set(CF_UNICODETEXT.0 as u32, &wide)?;
+                if matches!(p, Payload::Passing(_)) {
+                    set(format("CanIncludeInClipboardHistory"), &0u32.to_le_bytes())?;
+                    set(format("CanUploadToCloudClipboard"), &0u32.to_le_bytes())?;
+                }
             }
             Payload::Files(f) => set(CF_HDROP.0 as u32, &dropfiles_bytes(f))?,
             Payload::Image { png, dib } => {
