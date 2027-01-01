@@ -245,7 +245,8 @@ impl NotifPanel {
     }
 
     /// A button of the notification `id` was pressed: as in Windows, the
-    /// notification goes with it, once it has shown that it was pressed.
+    /// notification goes with it, once it has shown that it was pressed. Only
+    /// copying its code leaves it there.
     fn run_button(&mut self, id: u32, n: usize, hwnd: HWND) {
         if controls::leaving(id, 0).is_some() {
             return;
@@ -253,10 +254,13 @@ impl NotifPanel {
         let Some(item) = self.store.items.iter().find(|i| i.id == id) else { return };
         let Some(button) = item.toast.buttons.get(n) else { return };
         if let Does::Copy(code) = &button.does {
-            // Not copied: it stays, and can be pressed again.
-            if let Err(e) = watch::write(hwnd, Payload::Passing(code)) {
-                return crate::log::debug(&format!("copying a code failed: {e}"));
+            // It stays: its other buttons and the rest of its text may be of use.
+            match watch::write(hwnd, Payload::Passing(code)) {
+                Ok(()) => controls::copied(id, motion::now()),
+                Err(e) => crate::log::debug(&format!("copying a code failed: {e}")),
             }
+            self.unread.remove(&id);
+            return;
         }
         activate::perform(&item.aumid, &button.does, controls::chosen(id, &item.toast));
         controls::leave(id, n, tick_ms());

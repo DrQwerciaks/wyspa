@@ -1852,7 +1852,7 @@ impl App {
                 _ => lyrics = draw_closed(p, full, size, panels, &theme, glow, program_first, capsule_view.as_ref(), &mut hits),
             }
         });
-        if !(controls::any_leaving() || motion::busy() || self.going.is_some()) {
+        if !(controls::any_leaving() || controls::any_copied(Self::now_ms()) || motion::busy() || self.going.is_some()) {
             self.sliding = None;
         } else if self.sliding.is_none() {
             self.sliding = Some(FrameClock::start(self.hwnd()));

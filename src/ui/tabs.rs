@@ -160,7 +160,7 @@ fn pill(all: &[RectF], open: &[f32]) -> Option<RectF> {
     (sum > 0.0).then(|| RectF { x: mean(|r| r.x), w: mean(|r| r.w), ..all[0] })
 }
 
-fn mix(a: Rgba, b: Rgba, t: f32) -> Rgba {
+pub fn mix(a: Rgba, b: Rgba, t: f32) -> Rgba {
     let one = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
     Rgba(one(a.0, b.0), one(a.1, b.1), one(a.2, b.2), one(a.3, b.3))
 }
