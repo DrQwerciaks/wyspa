@@ -809,3 +809,5 @@ Sent to {}: write nothing private	{} hizmetine gönderilir: özel bir şey yazma
 The provider's limit is reached	Sağlayıcının sınırına ulaşıldı
 Add your key in Settings > Translator	Ayarlar > Çevirmen bölümünde anahtarınızı ekleyin
 The provider refused your key	Sağlayıcı anahtarınızı reddetti
+China	Çin
+Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Her günün altında ay takvimi tarihi, resmî tatiller ve telafi iş günleri için 假 veya 班

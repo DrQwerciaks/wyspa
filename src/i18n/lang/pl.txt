@@ -803,3 +803,5 @@ Sent to {}: write nothing private	Idzie do {}: nie pisz nic prywatnego
 The provider's limit is reached	Limit dostawcy został osiągnięty
 Add your key in Settings > Translator	Dodaj swój klucz w Ustawienia > Tłumacz
 The provider refused your key	Dostawca odrzucił twój klucz
+China	Chiny
+Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	Daty księżycowe pod każdym dniem oraz 假 lub 班 dla świąt i dni roboczych wyrównawczych

@@ -13,7 +13,7 @@ pub const CELLS: usize = 42;
 /// Windows' date functions know the years 1601..=30827; far fewer will do.
 const YEARS: std::ops::RangeInclusive<i32> = 1700..=2500;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct Day {
     pub year: i32,
     /// 1..=12

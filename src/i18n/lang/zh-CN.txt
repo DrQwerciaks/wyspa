@@ -809,3 +809,5 @@ Sent to {}: write nothing private	会发送给 {}：不要写私密内容
 The provider's limit is reached	已达到提供商的限额
 Add your key in Settings > Translator	请在“设置 > 翻译器”中添加密钥
 The provider refused your key	提供商拒绝了你的密钥
+China	中国
+Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays	每天数字下方显示农历日，节假日和调休在右上角标“假”或“班”

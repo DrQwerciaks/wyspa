@@ -690,6 +690,7 @@ pub fn pages() -> Vec<Page> {
             colour: Rgba(0xE8, 0x45, 0x45, 0xFF),
             rows: vec![
                 row(k!("Your calendars"), k!("Google Calendar, Outlook or Todoist, by their secret link"), Control::Calendars),
+                row(k!("China"), k!("Lunar dates under each day, and 假 or 班 for public holidays and make-up workdays"), toggle("calendar", "china", |c| c.calendar.china)),
                 row(k!("A note before events"), k!("On the island, 10 minutes before each one starts"), toggle("calendar", "notes", |c| c.calendar.notes)),
             ],
         },
