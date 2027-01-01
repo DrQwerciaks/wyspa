@@ -5,10 +5,13 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use super::panel::NotifAction;
-use super::toast::{Picture, Toast};
+use super::toast::{Does, Picture, Toast};
+use crate::config::Rgba;
 use crate::layout::RectF;
 use crate::ui::app_icons::{self, PICTURE};
 use crate::ui::hit::{Action, HitRegion};
+use crate::ui::motion;
+use crate::ui::tabs::mix;
 use crate::ui::painter::{Align, CONTROL_RADIUS, Painter, TextStyle, ink_on};
 
 /// The height of the row of buttons (DIP).
@@ -61,6 +64,8 @@ struct Picks {
 thread_local! {
     /// By notification: the button pressed and when.
     static LEAVING: RefCell<HashMap<u32, (Option<usize>, u64)>> = RefCell::new(HashMap::new());
+    /// By notification: when its code was last copied.
+    static COPIED: RefCell<HashMap<u32, u64>> = RefCell::new(HashMap::new());
     /// By notification.
     static PICKS: RefCell<HashMap<u32, Picks>> = RefCell::new(HashMap::new());
 }
@@ -77,6 +82,27 @@ fn picked(p: &Picks, toast: &Toast, list: usize) -> usize {
 /// The button `button` of the notification `id` was pressed at `now`.
 pub fn leave(id: u32, button: usize, now: u64) {
     start(id, Some(button), now);
+}
+
+/// A copied code's button shows its check mark for this long; the
+/// notification stays, with all its buttons.
+const COPIED_MS: u64 = 1600;
+
+/// The code of the notification `id` was copied at `now`.
+pub fn copied(id: u32, now: u64) {
+    COPIED.with_borrow_mut(|c| {
+        c.retain(|_, at| now.saturating_sub(*at) < COPIED_MS);
+        c.insert(id, now);
+    });
+}
+
+fn copied_lately(id: u32, now: u64) -> bool {
+    COPIED.with_borrow(|c| c.get(&id).is_some_and(|at| now.saturating_sub(*at) < COPIED_MS))
+}
+
+/// Whether a check mark has yet to go: the island is drawn anew until then.
+pub fn any_copied(now: u64) -> bool {
+    COPIED.with_borrow(|c| c.values().any(|at| now.saturating_sub(*at) < COPIED_MS))
 }
 
 /// Between one row and the next when all are cleared, and how many wait.
@@ -161,6 +187,13 @@ pub fn draw(p: &mut Painter, r: RectF, id: u32, toast: &Toast, hits: &mut Vec<Hi
     let st = TextStyle { size: 11.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
     let state = picks(id);
     let pressed = leaving(id, crate::clipboard::panel::tick_ms()).and_then(|l| l.button);
+    // How much of its check mark the button that copied shows.
+    let now = motion::now();
+    let copied = motion::value("notif-copied", id.into(), if copied_lately(id, now) { 1.0 } else { 0.0 }, now).clamp(0.0, 1.0);
+    let marked = |ctl: &Ctl| match ctl {
+        Ctl::Button(n) if matches!(toast.buttons.get(usize::from(*n)), Some(b) if matches!(b.does, Does::Copy(_))) => copied,
+        _ => 0.0,
+    };
     // (words, what it does, whether it is a list, whether it is the choice made)
     let items: Vec<(String, Ctl, bool, bool)> = match state.open.filter(|n| *n < toast.choices.len() && pressed.is_none()) {
         Some(n) => {
@@ -181,7 +214,7 @@ pub fn draw(p: &mut Painter, r: RectF, id: u32, toast: &Toast, hits: &mut Vec<Hi
         .iter()
         .map(|(words, ctl, list, _)| {
             // Room for the check mark of the one pressed.
-            let mark = if pressed.is_some_and(|n| *ctl == Ctl::Button(n as u8)) { 18.0 } else { 0.0 };
+            let mark = if pressed.is_some_and(|n| *ctl == Ctl::Button(n as u8)) { 18.0 } else { 18.0 * marked(ctl) };
             p.text_width(words, &st).ceil() + mark + if *list { 34.0 } else { 22.0 }
         })
         .collect();
@@ -211,7 +244,17 @@ pub fn draw(p: &mut Painter, r: RectF, id: u32, toast: &Toast, hits: &mut Vec<Hi
             p.button(b);
         }
         let arrow = if *list { 16.0 } else { 0.0 };
-        p.text(words, RectF { x: b.x + 4.0, w: (b.w - 8.0 - arrow).max(0.0), ..b }, &st);
+        let mark = marked(ctl);
+        if mark > 0.0 {
+            let (ink, full) = (ink_on(theme.accent), theme.accent);
+            let seen = |c: Rgba, t: f32| Rgba(c.0, c.1, c.2, (f32::from(c.3) * t).round() as u8);
+            p.round_rect(b, CONTROL_RADIUS, seen(full, mark));
+            let room = 18.0 * mark;
+            p.icon(GLYPH_DONE, RectF { x: b.x + 11.0 - 18.0 + room, w: 14.0, ..b }, 11.0, seen(ink, mark));
+            p.text(words, RectF { x: b.x + 4.0 + room, w: (b.w - 8.0 - room).max(0.0), ..b }, &TextStyle { color: mix(theme.text, ink, mark), ..st });
+        } else {
+            p.text(words, RectF { x: b.x + 4.0, w: (b.w - 8.0 - arrow).max(0.0), ..b }, &st);
+        }
         if *list {
             p.icon(GLYPH_DOWN, RectF { x: b.x + b.w - 20.0, w: 16.0, ..b }, 8.0, theme.subtext);
         }
@@ -250,6 +293,17 @@ mod tests {
         assert_eq!(gone(1_000 + PRESSED_MS + EXIT_MS), [90_002]);
         forget(90_002);
         assert!(!any_leaving());
+    }
+
+    #[test]
+    fn a_copied_code_shows_its_mark_for_a_while_and_the_notification_stays() {
+        copied(90_005, 20_000);
+        assert!(copied_lately(90_005, 20_000 + COPIED_MS - 1) && any_copied(20_100));
+        assert!(!copied_lately(90_006, 20_100));
+        assert_eq!(leaving(90_005, 20_100), None);
+        assert!(!any_copied(20_000 + COPIED_MS));
+        copied(90_005, 30_000);
+        assert!(copied_lately(90_005, 30_100), "and again");
     }
 
     #[test]
