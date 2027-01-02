@@ -1223,12 +1223,12 @@ impl App {
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
-        let hidden = self.presence == Presence::Hidden && !(k.outlasts_opening() && self.popups_over_fullscreen());
+        let hidden = self.presence == Presence::Hidden && !(k.outlasts_opening() && self.popups_while_hidden());
         if self.paused || hidden || self.size == SizeClass::Expanded {
             // A notification that came while it is open shows once it has
             // closed, one behind a game that holds the screen when that ends;
             // while it is hidden otherwise, Windows' own rules hold.
-            let over = self.cfg.current.popups.over_fullscreen;
+            let over = self.may_pop_up_hidden();
             if k.can_wait() || ((self.size == SizeClass::Expanded || over) && !self.paused && k.outlasts_opening()) {
                 self.waiting.push(k);
             }
@@ -1309,7 +1309,7 @@ impl App {
     /// nothing to click and go in their own time.
     fn pointed_at(&self) -> bool {
         // A game that hides the pointer may have left it there.
-        let seen = self.presence != Presence::Hidden || pointer_shows();
+        let seen = self.seen_at(self.size) && (self.presence != Presence::Hidden || pointer_shows());
         self.size.is_popup() && is_notification(self.popups.showing()) && seen && self.cursor_inside()
     }
 
@@ -2825,8 +2825,8 @@ impl App {
         }
         self.update_twins();
         self.set_polling(poll_every(self.paused, self.presence == Presence::Hidden, self.on_every_screen()));
-        // Notifications are still looked for when they show over the app that hides it.
-        let wanted = can_open || (!self.paused && self.cfg.current.popups.over_fullscreen);
+        // Notifications are still looked for when they show over the app that hides it, or on another screen.
+        let wanted = can_open || (!self.paused && self.may_pop_up_hidden());
         for p in self.panels.iter_mut() {
             p.on_visibility(wanted);
         }
@@ -2836,6 +2836,22 @@ impl App {
     /// for a fullscreen app. A game that holds the screen would minimise.
     fn popups_over_fullscreen(&self) -> bool {
         self.cfg.current.popups.over_fullscreen && !monitors::window_would_minimise_game()
+    }
+
+    /// Whether another screen has no fullscreen app, and shows popups while the island is hidden here. The game's own screen is left
+    /// alone: anything over it can turn off the HDR that NVIDIA's driver adds (RTX HDR).
+    fn popups_elsewhere(&self) -> bool {
+        self.on_every_screen() && monitors::enumerate().iter().any(|m| m.id != self.monitor.id && self.presence_on(m.rect) != Presence::Hidden)
+    }
+
+    /// Whether notifications and reminders show somewhere now, though the island is hidden here.
+    fn popups_while_hidden(&self) -> bool {
+        self.popups_over_fullscreen() || self.popups_elsewhere()
+    }
+
+    /// Whether they may at all, by the settings and the screens there are.
+    fn may_pop_up_hidden(&self) -> bool {
+        self.cfg.current.popups.over_fullscreen || self.on_every_screen()
     }
 
     /// Whether the island is on the screen at `size`.
@@ -3026,7 +3042,7 @@ impl App {
         if self.sync_capsule(capsule_now) {
             self.redraw();
         }
-        if !self.called && !self.waiting.is_empty() && (!hidden || self.popups_over_fullscreen()) {
+        if !self.called && !self.waiting.is_empty() && (!hidden || self.popups_while_hidden()) {
             self.show_waiting();
         }
         let follow = matches!(self.cfg.current.general.follow, FollowMode::Follow | FollowMode::Every);
